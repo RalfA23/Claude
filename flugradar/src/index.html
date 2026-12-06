@@ -118,8 +118,9 @@ footer a { color: var(--ui-dim); }
     <div class="box">
       <h2>Tafel</h2>
       <div class="row"><span>Farbe</span><select id="color"><option value="mix">Weiß und Blau</option><option value="amber">Bernstein</option><option value="green">Grün</option></select></div>
+      <div class="row"><span>Nachtruhe</span><select id="quiet"><option value="off">aus</option><option value="22-6">22 bis 6 Uhr</option><option value="23-7">23 bis 7 Uhr</option><option value="0-7">0 bis 7 Uhr</option><option value="21-8">21 bis 8 Uhr</option></select></div>
       <div class="row"><button id="full">⛶ Tafel-Modus</button><button id="next">Nächstes ▸</button></div>
-      <p class="hint">Zeigt nur die Tafel und hält den Bildschirm an. Tipp für Handy und iPad: in Safari „Teilen“ und „Zum Home-Bildschirm“, dann startet die Tafel direkt so.</p>
+      <p class="hint">Zeigt nur die Tafel und hält den Bildschirm an, in der Nachtruhe nicht: dann sperrt sich das Gerät mit der normalen automatischen Sperre (z. B. 2 Minuten) und spart Strom. Tipp für Handy und iPad: in Safari „Teilen“ und „Zum Home-Bildschirm“, dann startet die Tafel direkt so.</p>
     </div>
   </div>
 
@@ -147,7 +148,7 @@ footer a { color: var(--ui-dim); }
 
   // ---------- Einstellungen ----------
   var KEY = "flugradar.v1";
-  var S = {lat: 53.5511, lon: 9.9937, name: "Hamburg", radius: 20, cycle: 10, units: "metric", hideGround: true, color: "mix"};
+  var S = {lat: 53.5511, lon: 9.9937, name: "Hamburg", radius: 20, cycle: 10, units: "metric", hideGround: true, color: "mix", quiet: "23-7"};
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -558,14 +559,20 @@ footer a { color: var(--ui-dim); }
     var s = $(id); s.value = String(S[key]);
     s.addEventListener("change", function () { S[key] = num ? Number(s.value) : s.value; save(); if (key === "radius") { flights = []; poll(); } nextAt = Date.now() + S.cycle * 1000; redraw(); renderList(); });
   }
-  bindSelect("radius", "radius", true); bindSelect("cycle", "cycle", true); bindSelect("units", "units"); bindSelect("color", "color");
+  bindSelect("radius", "radius", true); bindSelect("cycle", "cycle", true); bindSelect("units", "units"); bindSelect("color", "color"); bindSelect("quiet", "quiet");
   $("hideGround").checked = !!S.hideGround;
   $("hideGround").addEventListener("change", function () { S.hideGround = $("hideGround").checked; save(); redraw(); renderList(); });
   $("panel").addEventListener("click", next);
   $("next").addEventListener("click", next);
   var wake = null;
   // Bildschirm anlassen, solange der Tafel-Modus läuft (Safari ab iOS 16.4, Chrome, Edge).
+  function quietNow() {
+    if (!S.quiet || S.quiet === "off") return false;
+    var p = S.quiet.split("-").map(Number), h = new Date().getHours();
+    return p[0] > p[1] ? (h >= p[0] || h < p[1]) : (h >= p[0] && h < p[1]);
+  }
   function keepAwake() {
+    if (quietNow()) { if (wake) { wake.release(); wake = null; } return; }
     if (!navigator.wakeLock || wake || !document.body.classList.contains("tafel") || document.hidden) return;
     navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }).catch(function () {});
   }
@@ -606,6 +613,7 @@ footer a { color: var(--ui-dim); }
   poll();
   setInterval(function () { if (!document.hidden) poll(); }, POLL_MS);
   nextAt = Date.now() + S.cycle * 1000;
+  setInterval(keepAwake, 60000); // Nachtruhe beginnt oder endet
   setInterval(function () {
     if (S.cycle > 0 && !pinned && Date.now() >= nextAt) { idx++; nextAt = Date.now() + S.cycle * 1000; redraw(); renderList(); }
   }, 500);
