@@ -67,3 +67,13 @@ test("Voreinstellung und Trophäen", () => {
   assert.ok(t.find(x => x.id === "perfekt1").geschafft);
   assert.ok(!t.find(x => x.id === "flamme3").geschafft);
 });
+
+test("Runden: nach 66 Tagen beginnt automatisch die nächste", () => {
+  const r1 = HELD.runde("2026-01-01", d("2026-01-01"));
+  assert.equal(r1.nr, 1); assert.equal(r1.tag, 1);
+  const r66 = HELD.runde("2026-01-01", d("2026-03-07")); // Tag 66
+  assert.equal(r66.nr, 1); assert.equal(r66.tag, 66);
+  const r2 = HELD.runde("2026-01-01", d("2026-03-08"));
+  assert.equal(r2.nr, 2); assert.equal(r2.tag, 1); assert.equal(GW.iso(r2.ab), "2026-03-08");
+  assert.equal(HELD.runde("2026-01-01", d("2026-05-13")).nr, 3);
+});

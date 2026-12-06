@@ -130,17 +130,24 @@
     {id: "stufe10", i: "⬆️", t: "Stufe 10", x: "Heldenstufe 10 erreicht.", ok: s => s.stufe.lv >= 10},
     {id: "stufe25", i: "👑", t: "Stufe 25", x: "Heldenstufe 25 erreicht.", ok: s => s.stufe.lv >= 25},
     {id: "attr5", i: "⚖️", t: "Ausgeglichen", x: "Alle fünf Attribute auf mindestens 5.", ok: s => Object.values(s.attr).every(a => a.w >= 5)},
-    {id: "challenge", i: "🏁", t: "Challenge geschafft", x: "Tag 66 erreicht und mindestens 50 perfekte Tage darin.", ok: s => !!s.challengeGeschafft}
+    {id: "challenge", i: "🏁", t: "Challenge geschafft", x: "Tag 66 dieser Runde erreicht, mit mindestens 50 perfekten Tagen.", ok: s => !!s.challengeGeschafft}
   ];
   function trophaeen(s) { return TROPHAEEN.map(t => Object.assign({}, t, {geschafft: !!t.ok(s)})); }
 
-  /* Perfekte Tage innerhalb der laufenden Challenge (Tag 1 bis 66). */
-  function challengeStand(start, heute, perfektTage) {
-    const tag = challengeTag(start, heute);
+  /* Runden: nach 66 Tagen startet automatisch die nächste Runde (Ralf, 2026-12-06).
+     Liefert Rundennummer (1 = erste), Start und Ende der Runde und den Tag darin (1–66). */
+  function runde(start, d) {
+    const n = Math.max(0, challengeTag(start, d) - 1), nr = Math.floor(n / DAUER) + 1;
+    const ab = addDays(parse(start), (nr - 1) * DAUER);
+    return {nr, ab, bis: addDays(ab, DAUER - 1), tag: n % DAUER + 1};
+  }
+  /* Perfekte Tage innerhalb einer Runde. */
+  function challengeStand(ab, heute, perfektTage) {
+    const tag = Math.round((heute - ab) / 864e5) + 1;
     let p = 0;
-    for (let i = 0; i < DAUER; i++) if (perfektTage.has(iso(addDays(parse(start), i)))) p++;
-    return {tag, perfekt: p, fertig: tag > DAUER, geschafft: tag >= DAUER && p >= 50};
+    for (let i = 0; i < DAUER; i++) if (perfektTage.has(iso(addDays(ab, i)))) p++;
+    return {tag, perfekt: p, fertig: tag >= DAUER, geschafft: tag >= DAUER && p >= 50};
   }
 
-  root.HELD = {DAUER, SCHWER, ATTR, RAENGE, BONUS_PERFEKT, standardCfg, cfgVon, bedarf, stufeAus, attrStufe, rang, challengeTag, serie, auswerten, TROPHAEEN, trophaeen, challengeStand};
+  root.HELD = {DAUER, SCHWER, ATTR, RAENGE, BONUS_PERFEKT, standardCfg, cfgVon, bedarf, stufeAus, attrStufe, rang, challengeTag, runde, serie, auswerten, TROPHAEEN, trophaeen, challengeStand};
 })(typeof window !== "undefined" ? window : globalThis);
