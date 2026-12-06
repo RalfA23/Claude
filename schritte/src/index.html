@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#10202a">
 <title>Wegmarken · Schritt- und Lauf-Challenges</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -266,6 +268,29 @@ details.card[open] summary{margin-bottom:10px}
         <label class="f">Schrittlänge (cm)<input type="number" id="setSchritt" min="40" max="130" inputmode="numeric"></label>
       </div>
       <p class="small">Die Schrittlänge rechnet Schritte in Kilometer um, wenn keine Strecke vom iPhone mitkommt. Faustregel: Körpergröße in cm mal 0,415.</p>
+    </section>
+
+    <section class="card stack" id="auto">
+      <h2>Automatisch vom iPhone</h2>
+      <div id="autoAus" hidden><p class="muted">Dafür brauchst du ein Konto: Melde dich im <a href="../">Portal</a> an und komm dann wieder hierher. Ohne Konto geht der Kurzbefehl unten, der die Seite öffnet.</p></div>
+      <div id="autoAn" hidden>
+        <p class="muted">Dein iPhone schickt jeden Abend die Schritte der letzten Tage in dein Konto, ohne dass sich eine Seite öffnet. Wegmarken holt sie sich dort bei jedem Öffnen, auch auf anderen Geräten. Einmal einrichten, danach läuft es von allein.</p>
+        <p class="small" id="autoStand"></p>
+        <div class="row"><button class="btn primary" id="autoKey">🔑 Schlüssel erzeugen</button><button class="btn" id="autoHol">Jetzt abgleichen</button></div>
+        <div id="autoAnl" hidden class="stack">
+          <p class="muted">Dieser Link enthält deinen persönlichen Schlüssel und wird nur jetzt angezeigt. Kopiere ihn gleich in den Kurzbefehl:</p>
+          <p><code id="autoUrl"></code></p>
+          <button class="btn" id="autoKopie">📋 Link kopieren</button>
+          <ol class="steps">
+            <li>App <b>Kurzbefehle</b> → <b>+</b>, Name „Wegmarken“.</li>
+            <li>Aktion <b>Health-Samples suchen</b>: Typ <b>Schritte</b>, Startdatum <b>in den letzten 7 Tagen</b>, Gruppieren nach <b>Tag</b>.</li>
+            <li>Aktion <b>Wiederholen mit jedem Objekt</b>, darin <b>Text</b>: <b>Startdatum</b> (Format Eigenes <code>yyyy-MM-dd</code>), <code>:</code>, <b>Wert</b>.</li>
+            <li>Danach <b>Text kombinieren</b> mit Trennzeichen <code>;</code>.</li>
+            <li>Aktion <b>Inhalt von URL abrufen</b>: der Link von oben, Methode <b>POST</b>, Anfragetext <b>Datei</b> = kombinierter Text.</li>
+            <li>Tab <b>Automation</b> → <b>+</b> → <b>Tageszeit</b> (z. B. 22 Uhr, täglich) → <b>Sofort ausführen</b> → Kurzbefehl „Wegmarken“.</li>
+          </ol>
+        </div>
+      </div>
     </section>
 
     <section class="card stack" id="kurzbefehl">
@@ -739,6 +764,58 @@ details.card[open] summary{margin-bottom:10px}
   }
   let tt;
   function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; clearTimeout(tt); tt = setTimeout(() => el.remove(), 3200); }
+
+
+  /* ---------- Konto: Schritte vom iPhone-Kurzbefehl (Edge Function schritte-sync) ---------- */
+  const kcfg = window.SR_CONFIG || {};
+  let ksb = null, kuid = null;
+  async function kontoInit() {
+    try {
+      if (!kcfg.supabaseUrl || !window.supabase) throw 0;
+      ksb = window.supabase.createClient(kcfg.supabaseUrl, kcfg.supabaseAnonKey);
+      const r = await ksb.auth.getSession();
+      kuid = r.data.session ? r.data.session.user.id : null;
+    } catch (e) { ksb = null; kuid = null; }
+    $("autoAus").hidden = !!kuid; $("autoAn").hidden = !kuid;
+    if (kuid) holeSync(false);
+  }
+  async function holeSync(laut) {
+    if (!ksb || !kuid) return;
+    try {
+      const r = await ksb.from("schach_docs").select("data").eq("user_id", kuid).eq("path", "schritte/sync").maybeSingle();
+      if (r.error) throw r.error;
+      const d = r.data && r.data.data;
+      if (!d || !d.tage) { $("autoStand").textContent = "Noch nichts vom iPhone angekommen."; if (laut) toast("Noch nichts angekommen"); return; }
+      const vorher = schnappschuss();
+      let n = 0;
+      Object.keys(d.tage).forEach(k => {
+        const neu = d.tage[k], alt = st.tage[k] || {};
+        const x = Object.assign({}, alt);
+        if (neu.s !== undefined) x.s = neu.s;
+        if (neu.km !== undefined) x.km = neu.km;
+        if (JSON.stringify(x) !== JSON.stringify(alt)) { st.tage[k] = x; n++; }
+      });
+      st.sync = {zeit: new Date(d.zeit || Date.now()).getTime(), quelle: "iPhone"};
+      $("autoStand").textContent = "Letzter Eingang vom iPhone: " + new Date(d.zeit).toLocaleString("de-DE", {dateStyle: "medium", timeStyle: "short"});
+      speichern(); render();
+      if (n) { feiern(vorher); if (laut) toast(n + " Tage aktualisiert"); } else if (laut) toast("Alles aktuell");
+    } catch (e) { if (laut) toast("Abgleich nicht möglich"); }
+  }
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  $("autoKey").addEventListener("click", async () => {
+    if (!ksb || !kuid) return;
+    if (!confirm("Neuen Schlüssel erzeugen? Ein früherer Schlüssel im Kurzbefehl funktioniert danach nicht mehr.")) return;
+    const roh = hex(crypto.getRandomValues(new Uint8Array(24)));
+    const hash = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(roh)));
+    const r = await ksb.from("schach_docs").upsert({user_id: kuid, path: "schritte/schluessel", data: {hash, zeit: new Date().toISOString()}, updated_at: new Date().toISOString()});
+    if (r.error) { toast("Schlüssel konnte nicht gespeichert werden"); return; }
+    $("autoUrl").textContent = kcfg.supabaseUrl + "/functions/v1/schritte-sync?t=" + roh;
+    $("autoAnl").hidden = false;
+  });
+  $("autoKopie").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("autoUrl").textContent); toast("Link kopiert"); } catch (e) { toast("Bitte den Link von Hand markieren"); } });
+  $("autoHol").addEventListener("click", () => holeSync(true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) holeSync(false); });
+  kontoInit();
 
   window.addEventListener("hashchange", hashImport);
   render();
