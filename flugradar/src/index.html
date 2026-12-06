@@ -8,6 +8,11 @@
 <meta name="description" content="Flugradar: LED-Anzeige mit den Flugzeugen über dir, live mit Airline, Route, Flugzeugtyp, Höhe, Tempo, Kurs und Steigrate.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Flugradar">
 <title>Flugradar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +49,17 @@ h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .01em; }
 .status .warn { color: #f0b44c; }
 .stage:fullscreen { background: #000; justify-content: center; padding: 3vw; }
 .stage:fullscreen .panel { box-shadow: none; }
+/* Tafel-Modus: nur die LED-Tafel, schwarz, mittig, für aufgestelltes Handy oder iPad */
+body.tafel { background: #000; overflow: hidden; }
+body.tafel .wrap > :not(.stage) { display: none !important; }
+body.tafel .wrap { max-width: none; padding: 0; }
+body.tafel .stage { position: fixed; inset: 0; justify-content: center; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); gap: 6px; }
+body.tafel .panel { box-shadow: none; padding: 1.5vmin; width: auto; }
+body.tafel .status { opacity: .55; font-size: 11px; }
+.exit { display: none; position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); background: #111; color: #888; border: 1px solid #222; border-radius: 50%; width: 36px; height: 36px; padding: 0; font-size: 16px; opacity: .5; }
+body.tafel .exit { display: block; }
+.turn { display: none; color: #666; font-size: 13px; }
+@media (orientation: portrait) { body.tafel .turn { display: block; } }
 .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .box { background: #111215; border: 1px solid var(--ui-line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .box h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ui-dim); margin: 0; font-weight: 600; }
@@ -80,6 +96,8 @@ footer a { color: var(--ui-dim); }
   <div class="stage" id="stage">
     <div class="panel" id="panel" title="Weiter zum nächsten Flugzeug"><canvas id="led" aria-label="LED-Anzeige"></canvas></div>
     <div class="status" id="status"><span>Starte …</span></div>
+    <div class="turn">Gerät quer stellen für eine größere Tafel</div>
+    <button class="exit" id="exit" title="Tafel-Modus beenden" aria-label="Tafel-Modus beenden">✕</button>
   </div>
 
   <div class="controls">
@@ -100,8 +118,8 @@ footer a { color: var(--ui-dim); }
     <div class="box">
       <h2>Tafel</h2>
       <div class="row"><span>Farbe</span><select id="color"><option value="mix">Weiß und Blau</option><option value="amber">Bernstein</option><option value="green">Grün</option></select></div>
-      <div class="row"><button id="full">⛶ Vollbild</button><button id="next">Nächstes ▸</button></div>
-      <p class="hint">Im Vollbild bleibt der Bildschirm an, solange die Seite offen ist.</p>
+      <div class="row"><button id="full">⛶ Tafel-Modus</button><button id="next">Nächstes ▸</button></div>
+      <p class="hint">Zeigt nur die Tafel und hält den Bildschirm an. Tipp für Handy und iPad: in Safari „Teilen“ und „Zum Home-Bildschirm“, dann startet die Tafel direkt so.</p>
     </div>
   </div>
 
@@ -173,6 +191,10 @@ footer a { color: var(--ui-dim); }
   var fontReady = false;
   function sizeCanvas() {
     var w = cv.parentElement.clientWidth - 28;
+    if (document.body.classList.contains("tafel")) { // so groß wie möglich, Seitenverhältnis bleibt
+      w = Math.min(window.innerWidth * 0.96, (window.innerHeight - 50) * COLS / ROWS);
+      cv.parentElement.style.width = Math.round(w + 3 * Math.min(window.innerWidth, window.innerHeight) / 100) + "px";
+    } else cv.parentElement.style.width = "";
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var cell = Math.max(2, w / COLS);
     cv.width = Math.round(COLS * cell * dpr); cv.height = Math.round(ROWS * cell * dpr);
@@ -542,24 +564,45 @@ footer a { color: var(--ui-dim); }
   $("panel").addEventListener("click", next);
   $("next").addEventListener("click", next);
   var wake = null;
-  $("full").addEventListener("click", function () {
-    var st = $("stage");
-    if (document.fullscreenElement) { document.exitFullscreen(); return; }
-    (st.requestFullscreen ? st.requestFullscreen() : Promise.reject()).catch(function () {});
-  });
+  // Bildschirm anlassen, solange der Tafel-Modus läuft (Safari ab iOS 16.4, Chrome, Edge).
+  function keepAwake() {
+    if (!navigator.wakeLock || wake || !document.body.classList.contains("tafel") || document.hidden) return;
+    navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }).catch(function () {});
+  }
+  function setTafel(on, fromUser) {
+    document.body.classList.toggle("tafel", on);
+    if (on) {
+      keepAwake();
+      var st = document.documentElement;
+      if (fromUser && st.requestFullscreen && !document.fullscreenElement) st.requestFullscreen().catch(function () {});
+    } else {
+      if (wake) { wake.release(); wake = null; }
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    }
+    setTimeout(function () { sizeCanvas(); redraw(); }, 60);
+  }
+  $("full").addEventListener("click", function () { setTafel(true, true); });
+  $("exit").addEventListener("click", function (e) { e.stopPropagation(); setTafel(false); });
   document.addEventListener("fullscreenchange", function () {
-    setTimeout(function () { sizeCanvas(); redraw(); }, 50);
-    if (document.fullscreenElement && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }).catch(function () {});
-    else if (wake) { wake.release(); wake = null; }
+    if (!document.fullscreenElement && document.body.classList.contains("tafel") && !standalone) setTafel(false);
+    setTimeout(function () { sizeCanvas(); redraw(); }, 60);
   });
+  document.addEventListener("visibilitychange", keepAwake);
+  window.addEventListener("orientationchange", function () { setTimeout(function () { sizeCanvas(); redraw(); }, 300); });
   window.addEventListener("resize", function () { sizeCanvas(); redraw(); });
   document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === " ") { if (e.target === document.body) { e.preventDefault(); next(); } } });
 
   // ---------- Start ----------
+  // Vom Home-Bildschirm gestartet (oder ?tafel in der Adresse): gleich im Tafel-Modus.
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  if (standalone || /[?&]tafel\b/.test(location.search)) document.body.classList.add("tafel");
   $("place").textContent = S.name + " (" + S.lat.toFixed(3) + ", " + S.lon.toFixed(3) + ")";
   sizeCanvas();
   var go = function () { fontReady = true; redraw(); };
   go();
+  if (document.body.classList.contains("tafel")) keepAwake();
+  // iOS erlaubt die Wake-Lock-Anfrage manchmal erst nach einer Berührung.
+  document.addEventListener("touchend", keepAwake, {passive: true});
   poll();
   setInterval(function () { if (!document.hidden) poll(); }, POLL_MS);
   nextAt = Date.now() + S.cycle * 1000;
