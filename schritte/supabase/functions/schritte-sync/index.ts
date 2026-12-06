@@ -51,6 +51,28 @@ function lesen(body: string): Record<string, { s?: number; km?: number }> {
     if (isFinite(s) && s >= 0) o.s = (o.s || 0) + Math.round(s);
     if (isFinite(km) && km > 0) o.km = Math.round(((o.km || 0) + km) * 1000) / 1000;
   }
+  if (Object.keys(out).length) return out;
+  // Rohtext aus Health: pro Zeile ein Datum (ISO, 6.12.2026 oder 6. Dez. 2026) und danach die Schrittzahl.
+  const MON = ["jan", "feb", "mär", "mar", "apr", "mai", "may", "jun", "jul", "aug", "sep", "okt", "oct", "nov", "dez", "dec"];
+  const NR = [1, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10, 10, 11, 12, 12];
+  for (const zeile of t.split(/\n+/)) {
+    let d: string | null = null, rest = zeile;
+    let m = zeile.match(/(\d{4}-\d{1,2}-\d{1,2})/) || zeile.match(/(\d{1,2}\.\d{1,2}\.\d{2,4})/);
+    if (m) { d = datum(m[1]); rest = zeile.replace(m[0], " "); }
+    else {
+      m = zeile.match(/(\d{1,2})\.?\s*([A-Za-zäÄ]{3,})\.?\s*(\d{4})/);
+      if (m) {
+        const i = MON.indexOf(m[2].toLowerCase().slice(0, 3));
+        if (i >= 0) { d = `${m[3]}-${String(NR[i]).padStart(2, "0")}-${m[1].padStart(2, "0")}`; rest = zeile.replace(m[0], " "); }
+      }
+    }
+    if (!d) continue;
+    rest = rest.replace(/\d{1,2}:\d{2}(:\d{2})?/g, " ");
+    const z = rest.match(/\d[\d.,'  ]*/g);
+    if (!z) continue;
+    const s = zahl(z[z.length - 1], true);
+    if (isFinite(s) && s >= 0) out[d] = { s: (out[d]?.s || 0) + Math.round(s) };
+  }
   return out;
 }
 async function sha256(t: string) {
