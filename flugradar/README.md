@@ -11,3 +11,10 @@ LED-Tafel im Browser für die Flugzeuge in der Nähe, angelehnt an Tisch-Flugtra
 - Ohne erreichbare Funktion zeigt die Seite Beispielflüge im Demo-Modus.
 
 Bauen: `node build.mjs`, Ergebnis in `dist/`.
+
+## Ansichten (Reiter über der Tafel, `public/views.js`)
+Eigene Gestaltung, nichts von Marken übernommen. Jede Ansicht zeigt das gewählte Flugzeug oder die Flugzeuge in der Nähe.
+LED-Tafel, Fallblatt (Klappziffern), Plakat (Route groß, Lackierung in Airline-Farben), Radar (Strahl, Kurslinien, Tippen fixiert), Zwei Flugzeuge, Flug verfolgen (Flugnummer, Kennzeichen oder Hex-Code, auch weit weg, per Funktion `flugradar?callsign|reg|hex=`), Anzeigetafel, Karte (Kacheln von CARTO/OpenStreetMap, Großkreis Start–Ziel, Restdistanz), Höhenprofil (Höhe über Entfernung, 3°-Linie), Tower (Flugstreifen), Cockpit (Tempo, Höhe, Kurs, Steigrate), Bauplan (Draufsicht mit Länge und Spannweite, Maße für gängige Typen in `DIMS`), Spotter (Karte, Foto von airport-data.com, Spotterbuch im localStorage), Kinder (Vergleiche mit Eiffelturm und ICE).
+Bedienung: Wischen links/rechts oder Pfeil hoch/runter wechselt die Ansicht, Einstellung „Ansichten wechseln“ rotiert automatisch, `#ansicht=radar` in der Adresse startet direkt in einer Ansicht, Orte lassen sich speichern und umschalten.
+Grenzen: Die Anzeigetafel zeigt Flugzeuge in der Luft, keinen Flugplan eines Flughafens. Bauplan-Maße sind Typmaße oder grob nach Größenklasse geschätzt.
+Test: `test/ansichten.test.cjs` spielt jede Ansicht mit Attrappen für DOM und Canvas durch (prüft auf Fehler, nicht auf das Aussehen).
