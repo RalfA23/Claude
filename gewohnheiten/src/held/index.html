@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0b0a">
+<title>Heldenmodus · 66 Tage</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../konto.js"></script>
+<script src="../logik.js"></script>
+<script src="../held.js"></script>
+<style>
+:root{--bg:#0d0b0a;--card:#171311;--card2:#1f1a17;--line:#352c26;--fg:#f4ece0;--muted:#a3968a;--acc:#ff6a1a;--acc2:#ffb067;--ok:#3ec98d;--blue:#2f8cff;
+  --display:"Archivo Black","Arial Black",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#2a160b 0%,var(--bg) 60%) fixed,var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right,0px)) 110px max(14px,env(safe-area-inset-left,0px))}
+.back{color:var(--muted);text-decoration:none;font-size:.88rem}
+.top{display:flex;gap:8px;align-items:center;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:1rem var(--display);font-variant-numeric:tabular-nums;cursor:pointer;position:relative}
+.chip.flamme{background:#3a1d0c;border-color:#7a3a12}
+.chip .dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.chip.zahn{margin-left:auto;width:44px;justify-content:center;padding:0;font-size:1.2rem}
+.tagzeile{display:flex;align-items:flex-end;gap:10px;margin:16px 0 12px}
+.tagzeile h1{font:clamp(2.4rem,11vw,3.4rem)/.9 var(--display);margin:0;letter-spacing:-.01em}
+.tagzeile h1 small{font-size:.42em;color:var(--muted);margin-left:4px}
+.tagzeile .datum{color:var(--muted);font-size:.85rem;margin-bottom:4px}
+.nav{margin-left:auto;display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-size:1.3rem;cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+
+/* Heldenkarte */
+.held{position:relative;border:2px solid #e9dfd2;border-radius:14px;background:linear-gradient(160deg,#1d1714,#120f0d);padding:16px 16px 14px;overflow:hidden;min-height:250px}
+.held .name{font:1.7rem/1.05 var(--display);margin:0;max-width:60%;word-break:break-word}
+.held .lvl{font:1.25rem var(--display);color:var(--acc);margin-top:10px}
+.held .lvzahl{font:5.4rem/.85 var(--display);color:#f1e6d6;text-shadow:4px 4px 0 var(--acc);font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:4px;margin-top:12px;max-width:62%}
+.seg i{flex:1;height:12px;border-radius:2px;background:#2b2420;transform:skewX(-12deg)}
+.seg i.an{background:var(--acc)}
+.xpfehlt{margin-top:6px;font-size:.92rem;color:#d8ccbd}
+.avatar{position:absolute;right:-10px;top:6px;width:52%;aspect-ratio:1;display:grid;place-items:center;pointer-events:none}
+.avatar svg{position:absolute;inset:0;width:100%;height:100%}
+.avatar .em{font-size:clamp(4rem,19vw,6.4rem);filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));position:relative}
+.attr{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.attr div{min-width:0}
+.attr b{font:.9rem var(--display);display:flex;gap:4px;align-items:baseline;white-space:nowrap}
+.attr b span{font-size:.62rem;color:#cfc3b5;letter-spacing:.04em}
+.attr .bar{height:8px;border-radius:2px;background:#2b2420;margin-top:4px;overflow:hidden}
+.attr .bar i{display:block;height:100%;transform:skewX(-14deg)}
+.rang{position:absolute;right:18px;bottom:84px;display:flex;align-items:center;gap:0}
+.rang .wappen{width:40px;height:44px}
+.rang .band{font:.85rem var(--display);letter-spacing:.06em;color:#140d08;padding:3px 10px 3px 8px;margin-left:-6px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.rang .st{font:1rem var(--display);margin-left:6px}
+.stift{position:absolute;right:10px;top:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:#2b2420;cursor:pointer}
+
+/* Reiter */
+.reiter{display:flex;gap:8px;margin:16px 0 12px}
+.reiter button{flex:1;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font:.92rem var(--display);cursor:pointer;color:var(--muted);white-space:nowrap;padding:0 6px}
+.reiter button[aria-selected="true"]{background:#efe5d6;color:#130e0a;border-color:#efe5d6}
+.reiter button small{font-size:.75em;margin-left:4px}
+.reiter .plus{flex:none;width:48px;color:var(--fg);font-size:1.5rem;font-family:var(--body)}
+
+/* Gewohnheitskarten */
+.karte{position:relative;border:1.5px solid var(--line);border-radius:10px;background:linear-gradient(180deg,var(--card2),var(--card));padding:12px 12px 16px;margin-bottom:10px;overflow:hidden}
+.karte .kopf{display:flex;align-items:center;gap:8px}
+.karte .ser{font:.8rem var(--display);padding:3px 8px;border-radius:4px;border:1.5px solid #8b3a10;background:#3a1a0a;color:#ffd2b3;white-space:nowrap}
+.karte .ic{font-size:1.4rem;margin-left:auto}
+.karte h3{font:1.35rem/1.15 var(--display);margin:10px 0 8px;cursor:pointer;word-break:break-word}
+.karte.erledigt h3{text-decoration:line-through;text-decoration-thickness:3px;color:#cfc3b5}
+.karte.skip h3{color:var(--muted)}
+.karte .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.88rem;color:#d8ccbd;font-weight:700;align-items:center;padding-right:64px}
+.karte .meta span{white-space:nowrap}
+.karte .meta .sb{letter-spacing:-2px;color:var(--acc2)}
+.karte .haken{position:absolute;right:12px;bottom:18px;width:52px;height:52px;border-radius:6px;border:2px solid var(--acc);background:transparent;color:var(--acc);font:1.5rem var(--display);cursor:pointer;display:grid;place-items:center}
+.karte .haken.voll{background:var(--acc);color:#1a0d05}
+.karte .haken.plus1{font-size:1rem}
+.karte .unter{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-right:66px}
+.karte .unter button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:6px 10px;font-size:.82rem;cursor:pointer;min-height:34px}
+.karte .fort{position:absolute;left:0;right:0;bottom:0;height:5px;background:#231d19}
+.karte .fort i{display:block;height:100%;background:var(--blue)}
+.karte.erledigt .fort i{background:var(--ok)}
+.leer{color:var(--muted);text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:10px}
+.status{font-size:.78rem;color:var(--muted);margin-top:10px}
+
+/* Blätter */
+dialog{border:1.5px solid var(--line);border-radius:14px;background:#171311;color:var(--fg);padding:18px;width:min(520px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{font:1.3rem var(--display);margin:0 0 12px}
+.feld{display:grid;gap:4px;margin-bottom:12px}
+.feld label,.feld .lab{font-size:.82rem;color:var(--muted);font-weight:700}
+.feld input,.feld select{font:1rem var(--body);padding:10px;border-radius:8px;border:1.5px solid var(--line);background:#0f0c0b;color:var(--fg);width:100%}
+.zwei{display:grid;grid-template-columns:4.2em 1fr;gap:8px}
+.drei{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.wahl{display:flex;gap:6px;flex-wrap:wrap}
+.wahl button{flex:1;min-width:72px;padding:9px 6px;border-radius:8px;border:1.5px solid var(--line);background:#0f0c0b;cursor:pointer;font-weight:700;font-size:.9rem}
+.wahl button[aria-pressed="true"]{border-color:var(--acc);background:#3a1a0a;color:#ffd2b3}
+.knoepfe{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.btn{font:700 .95rem var(--body);padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);cursor:pointer;min-height:44px}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#1a0d05}
+.btn.weg{margin-right:auto;color:#ff9b8a}
+.hinweis{font-size:.85rem;color:var(--muted);margin:4px 0 12px}
+.trophs{display:grid;gap:8px}
+.troph{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;border:1px solid var(--line);background:#120f0d}
+.troph .ti{font-size:1.6rem;width:1.6em;text-align:center}
+.troph.zu{opacity:.38;filter:grayscale(1)}
+.troph b{display:block}
+.troph .tx{font-size:.85rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:#120f0d;border:1px solid var(--line);border-radius:10px;padding:8px}
+.stats b{font:1.2rem var(--display);display:block}
+.stats span{font-size:.75rem;color:var(--muted)}
+
+/* Belohnung */
+.xpflug{position:fixed;left:50%;top:40%;transform:translate(-50%,0);font:1.6rem var(--display);color:var(--acc2);text-shadow:0 2px 10px #000;pointer-events:none;animation:flug 1.1s ease-out forwards;z-index:20}
+@keyframes flug{from{opacity:0;transform:translate(-50%,20px) scale(.8)}20%{opacity:1}to{opacity:0;transform:translate(-50%,-70px) scale(1.15)}}
+.aufstieg{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,6,3,.82);z-index:30;text-align:center;cursor:pointer}
+.aufstieg div{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.aufstieg p{margin:0;color:var(--acc2);font:1.1rem var(--display);letter-spacing:.1em}
+.aufstieg b{display:block;font:7rem/1 var(--display);color:#f1e6d6;text-shadow:6px 6px 0 var(--acc)}
+.aufstieg span{color:var(--muted)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.xpflug,.aufstieg div{animation:none}}
+@media (max-width:400px){.held .lvzahl{font-size:4.4rem}}
+@media (max-width:350px){.attr b span{display:none}.reiter button{font-size:.8rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Gewohnheiten</a>
+  <div class="top">
+    <button type="button" class="chip flamme" id="cFlamme" title="Perfekte Tage in Folge">🔥 <span id="vFlamme">0</span></button>
+    <button type="button" class="chip" id="cTroph" title="Trophäen">🏆 <span id="vTroph">0</span><span class="dot" id="tNeu" hidden></span></button>
+    <button type="button" class="chip" id="cXp" title="Erfahrungspunkte insgesamt">⚡ <span id="vXp">0</span></button>
+    <button type="button" class="chip zahn" id="cSet" aria-label="Einstellungen">⚙︎</button>
+  </div>
+
+  <div class="tagzeile">
+    <div>
+      <h1 id="tagT">TAG 1<small>/ 66</small></h1>
+      <div class="datum" id="datum"></div>
+    </div>
+    <div class="nav">
+      <button type="button" id="prev" aria-label="Voriger Tag">‹</button>
+      <button type="button" id="next" aria-label="Nächster Tag">›</button>
+    </div>
+  </div>
+
+  <section class="held" aria-label="Deine Heldenkarte">
+    <div class="avatar" aria-hidden="true">
+      <svg viewBox="0 0 200 200"><defs><radialGradient id="glut" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".55"/><stop offset=".6" stop-color="#ff5a00" stop-opacity=".12"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="100" cy="100" r="98" fill="url(#glut)"/>
+        <g id="strahlen" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round" opacity=".55"></g>
+        <circle cx="100" cy="100" r="62" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-dasharray="6 7" opacity=".7"/>
+      </svg>
+      <span class="em" id="avatar">🦁</span>
+    </div>
+    <p class="name" id="hName">Held</p>
+    <div class="lvl">STUFE</div>
+    <div class="lvzahl" id="hLv">1</div>
+    <div class="seg" id="seg"></div>
+    <div class="xpfehlt" id="xpFehlt"></div>
+    <div class="rang" id="rang"></div>
+    <div class="attr" id="attr"></div>
+    <button type="button" class="stift" id="stift" aria-label="Held bearbeiten">✎</button>
+  </section>
+
+  <div class="reiter" role="tablist">
+    <button role="tab" data-r="offen" aria-selected="true">Offen<small id="nOffen">0</small></button>
+    <button role="tab" data-r="erledigt" aria-selected="false">Erledigt<small id="nErl">0</small></button>
+    <button role="tab" data-r="skip" aria-selected="false">Ausgesetzt<small id="nSkip">0</small></button>
+    <button type="button" class="plus" id="plus" aria-label="Gewohnheit hinzufügen">+</button>
+  </div>
+  <div id="karten"></div>
+  <p class="status" id="status"></p>
+</div>
+
+<dialog id="dlgG">
+  <h2 id="gTitel">Neue Gewohnheit</h2>
+  <div class="feld"><span class="lab">Symbol und Name</span>
+    <div class="zwei"><input type="text" id="gIc" maxlength="4" value="⭐" aria-label="Symbol"><input type="text" id="gN" maxlength="40" placeholder="z. B. 2 Liter Wasser trinken" aria-label="Name"></div></div>
+  <div class="feld"><span class="lab">Schwierigkeit</span><div class="wahl" id="gD"></div></div>
+  <div class="feld"><span class="lab">Stärkt das Attribut</span><div class="wahl" id="gA"></div></div>
+  <div class="feld"><span class="lab">Menge pro Tag (leer lassen = einfach abhaken)</span>
+    <div class="drei"><input type="number" id="gZiel" min="0" step="any" placeholder="Ziel: 2" aria-label="Ziel"><input type="text" id="gEinh" maxlength="8" placeholder="Einheit: L" aria-label="Einheit"><input type="number" id="gSchritt" min="0" step="any" placeholder="Schritt: 0,5" aria-label="Schritt pro Tipp"></div></div>
+  <p class="hinweis" id="gHinweis">Gewohnheiten hier sind dieselben wie im Gewohnheiten-Tracker. Haken setzt du in beiden Ansichten.</p>
+  <div class="knoepfe"><button type="button" class="btn weg" id="gWeg" hidden>Entfernen</button><button type="button" class="btn" id="gAbbr">Abbrechen</button><button type="button" class="btn acc" id="gOk">Speichern</button></div>
+</dialog>
+
+<dialog id="dlgH">
+  <h2>Dein Held</h2>
+  <div class="feld"><label for="hN">Name</label><input type="text" id="hN" maxlength="20"></div>
+  <div class="feld"><span class="lab">Bild</span><div class="wahl" id="hAv"></div></div>
+  <div class="feld"><label for="hStart">Tag 1 deiner 66-Tage-Challenge</label><input type="date" id="hStart"></div>
+  <p class="hinweis">66 Tage, weil eine neue Gewohnheit im Schnitt etwa so lange braucht, bis sie von selbst läuft. Stufe, XP und Trophäen zählen alles, was du je abgehakt hast. Die Challenge kannst du jederzeit neu starten.</p>
+  <div class="knoepfe"><button type="button" class="btn" id="hNeu">Challenge ab heute</button><button type="button" class="btn" id="hAbbr">Abbrechen</button><button type="button" class="btn acc" id="hOk">Speichern</button></div>
+</dialog>
+
+<dialog id="dlgT">
+  <h2>Trophäen</h2>
+  <div class="stats" id="tStats"></div>
+  <div class="trophs" id="tListe"></div>
+  <p class="hinweis" style="margin-top:12px">XP: Leicht 10, Mittel 20, Schwer 35, dazu bis zu 10 Bonus für lange Serien. Ein perfekter Tag (alles erledigt, Ausgesetztes zählt nicht dagegen) bringt 25 extra und hält die Flamme am Brennen.</p>
+  <div class="knoepfe"><button type="button" class="btn acc" id="tZu">Schließen</button></div>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {iso, parse, addDays, planTag, istTraining} = GW;
+const TRAIN = "gesundheit/training.", SET = "gesundheit/einstellungen", LISTE = "gewohnheiten/liste", JAHR = "gewohnheiten/jahr.",
+  HELDDOC = "gewohnheiten/held", HTAG = "gewohnheiten/heldtag.";
+const WDL = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const MONL = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const AVATARE = ["🦁", "🐺", "🦅", "🐉", "🦊", "🐻", "🥷", "🧙", "🦸", "🐯"];
+
+let settings = {}, train = {}, liste = [], marks = {}, held = null, htag = {};
+let sicht = null, reiter = "offen", letzterStand = null, bearbeite = null;
+const heute = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+
+/* ---------- Daten ---------- */
+function apply(docs) {
+  for (const [p, v] of Object.entries(docs)) {
+    if (p === SET) settings = Object.assign({}, v || {});
+    else if (p === LISTE) liste = v && Array.isArray(v.liste) ? v.liste : [];
+    else if (p === HELDDOC) held = v || null;
+    else if (p.startsWith(TRAIN)) train[p.slice(TRAIN.length)] = {done: !!(v && v.done)};
+    else if (p.startsWith(JAHR) && /^\d{4}$/.test(p.slice(JAHR.length))) marks[p.slice(JAHR.length)] = v || {};
+    else if (p.startsWith(HTAG) && /^\d{4}$/.test(p.slice(HTAG.length))) htag[p.slice(HTAG.length)] = v || {};
+  }
+}
+function heldStand() {
+  if (!held) held = {name: "", avatar: "🦁", start: iso(heute()), cfg: {}};
+  held.cfg = held.cfg || {};
+  return held;
+}
+function tagEintrag(key, neu) {
+  const y = key.slice(0, 4), md = key.slice(5);
+  const doc = htag[y] || (neu ? (htag[y] = {}) : null);
+  if (!doc) return null;
+  return doc[md] || (neu ? (doc[md] = {s: {}, m: {}}) : null);
+}
+function isDone(id, key) {
+  if (id === "training") return !!(train[key] && train[key].done);
+  const m = marks[key.slice(0, 4)];
+  return !!(m && m[id] && m[id][key.slice(5)]);
+}
+function isSkip(id, key) { const t = tagEintrag(key); return !!(t && t.s && t.s[id]); }
+function menge(id, key) { const t = tagEintrag(key); return t && t.m && t.m[id] || 0; }
+function faellig(id, d) { return id === "training" ? istTraining(planTag(d, settings)) : true; }
+const cfg = g => HELD.cfgVon(g, heldStand().cfg);
+
+async function setzeDone(id, key, on) {
+  if (id === "training") { train[key] = {done: on}; await Konto.put(TRAIN + key, train[key]); return; }
+  const y = key.slice(0, 4), md = key.slice(5), doc = marks[y] || (marks[y] = {});
+  doc[id] = doc[id] || {};
+  if (on) doc[id][md] = 1; else delete doc[id][md];
+  await Konto.put(JAHR + y, doc);
+}
+function speichereTag(key) { const y = key.slice(0, 4); return Konto.put(HTAG + y, htag[y]); }
+function speichereHeld() { return Konto.put(HELDDOC, held); }
+function speichereListe() { return Konto.put(LISTE, {liste}); }
+
+/* ---------- Auswertung ---------- */
+function stand() {
+  const jahre = Object.keys(marks).concat(Object.keys(train).map(k => k.slice(0, 4))).filter(y => /^\d{4}$/.test(y)).sort();
+  const start = parse(heldStand().start);
+  let ab = jahre.length ? new Date(+jahre[0], 0, 1) : start;
+  if (start < ab) ab = start;
+  const s = HELD.auswerten({habits: liste, cfg: heldStand().cfg, done: isDone, skip: isSkip, faellig, ab, bis: heute()});
+  const c = HELD.challengeStand(heldStand().start, heute(), s.perfektTage);
+  s.challenge = c; s.challengeGeschafft = c.geschafft;
+  s.troph = HELD.trophaeen(s);
+  return s;
+}
+
+/* ---------- Darstellung ---------- */
+function strahlen() {
+  const g = $("strahlen"); let h = "";
+  for (let i = 0; i < 16; i++) {
+    const w = i / 16 * Math.PI * 2, r1 = 72, r2 = i % 2 ? 84 : 94;
+    h += '<line x1="' + (100 + Math.cos(w) * r1).toFixed(1) + '" y1="' + (100 + Math.sin(w) * r1).toFixed(1) + '" x2="' + (100 + Math.cos(w) * r2).toFixed(1) + '" y2="' + (100 + Math.sin(w) * r2).toFixed(1) + '"/>';
+  }
+  g.innerHTML = h;
+}
+function wappen(farbe) {
+  return '<svg class="wappen" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 L37 9 V22 C37 32 29 39 20 42 C11 39 3 32 3 22 V9 Z" fill="' + farbe + '" stroke="#140d08" stroke-width="2"/><path d="M20 10 L24 19 L33 19 L26 25 L29 34 L20 28 L11 34 L14 25 L7 19 L16 19 Z" fill="#140d08" opacity=".55"/></svg>';
+}
+function render() {
+  const s = stand(), h = heute(), key = iso(sicht), hs = heldStand();
+  /* Kopf */
+  $("vFlamme").textContent = s.flamme;
+  const geschafft = s.troph.filter(t => t.geschafft);
+  $("vTroph").textContent = geschafft.length;
+  const gesehen = (hs.gesehen || []);
+  $("tNeu").hidden = !geschafft.some(t => !gesehen.includes(t.id));
+  $("vXp").textContent = s.xp.toLocaleString("de-DE");
+  const nr = HELD.challengeTag(hs.start, sicht);
+  $("tagT").innerHTML = (nr >= 1 ? "TAG " + nr : "VORHER") + "<small>/ " + HELD.DAUER + "</small>";
+  $("datum").textContent = (+sicht === +h ? "Heute, " : WDL[sicht.getDay()] + ", ") + sicht.getDate() + ". " + MONL[sicht.getMonth()] +
+    (s.challenge.fertig ? " · Challenge vorbei: " + s.challenge.perfekt + " perfekte Tage" : "");
+  $("next").disabled = +sicht >= +h;
+  /* Held */
+  $("hName").textContent = hs.name || "Dein Held";
+  $("avatar").textContent = hs.avatar || "🦁";
+  $("hLv").textContent = s.stufe.lv;
+  const an = Math.round(s.stufe.rest / s.stufe.bedarf * 12);
+  $("seg").innerHTML = Array.from({length: 12}, (_, i) => '<i class="' + (i < an ? "an" : "") + '"></i>').join("");
+  $("xpFehlt").textContent = s.stufe.fehlt + " XP bis Stufe " + (s.stufe.lv + 1);
+  $("rang").innerHTML = wappen(s.rang.farbe) + '<span class="band" style="background:' + s.rang.farbe + '">' + s.rang.t.toUpperCase() + '</span><span class="st">' + s.rang.stufe + "</span>";
+  $("attr").innerHTML = HELD.ATTR.map(a => { const v = s.attr[a.k]; return '<div title="' + a.lang + '"><b><span>' + a.t + "</span>" + v.w + '</b><div class="bar"><i style="width:' + Math.round(v.anteil * 100) + "%;background:" + a.farbe + '"></i></div></div>'; }).join("");
+  /* Karten */
+  const gruppen = {offen: [], erledigt: [], skip: []};
+  for (const g of liste) {
+    if (!faellig(g.id, sicht) && !isDone(g.id, key)) continue;
+    gruppen[isDone(g.id, key) ? "erledigt" : isSkip(g.id, key) ? "skip" : "offen"].push(g);
+  }
+  $("nOffen").textContent = gruppen.offen.length; $("nErl").textContent = gruppen.erledigt.length; $("nSkip").textContent = gruppen.skip.length;
+  for (const b of document.querySelectorAll(".reiter [role=tab]")) b.setAttribute("aria-selected", b.dataset.r === reiter ? "true" : "false");
+  const box = $("karten"); box.textContent = "";
+  if (!liste.length) { box.innerHTML = '<div class="leer">Noch keine Gewohnheit. Tipp auf <b>+</b> und leg die erste an.</div>'; }
+  else if (!gruppen[reiter].length) {
+    box.innerHTML = '<div class="leer">' + (reiter === "offen" ? (gruppen.erledigt.length ? "Alles erledigt. Perfekter Tag! 🔥" : "Heute ist nichts fällig.") : reiter === "erledigt" ? "Noch nichts erledigt." : "Nichts ausgesetzt.") + "</div>";
+  }
+  for (const g of gruppen[reiter]) box.appendChild(karte(g, key));
+  pruefeAufstieg(s);
+}
+function karte(g, key) {
+  const c = cfg(g), on = isDone(g.id, key), sk = isSkip(g.id, key);
+  const ser = HELD.serie(k => isDone(g.id, k), k => isSkip(g.id, k), d => faellig(g.id, d), sicht);
+  const el = document.createElement("article");
+  el.className = "karte" + (on ? " erledigt" : sk ? " skip" : "");
+  el.innerHTML = '<div class="kopf"><span class="ser"></span><span class="ic" aria-hidden="true"></span></div><h3></h3><div class="meta"></div><button type="button" class="haken"></button><div class="unter"></div><div class="fort"><i></i></div>';
+  el.querySelector(".ser").textContent = "🔥 " + ser + " T";
+  el.querySelector(".ic").textContent = g.i || "⭐";
+  const h3 = el.querySelector("h3"); h3.textContent = g.n; h3.title = "Bearbeiten"; h3.addEventListener("click", () => oeffneG(g));
+  const attr = HELD.ATTR.find(a => a.k === c.a) || HELD.ATTR[3];
+  const balken = "▮".repeat(c.d) + "▯".repeat(3 - c.d);
+  const m = menge(g.id, key), ziel = +c.ziel || 0;
+  let meta = '<span>↻ ' + (g.id === "training" ? "Nach Plan" : "Täglich") + '</span><span><span class="sb">' + balken + "</span> " + HELD.SCHWER[c.d].t + "</span>";
+  if (ziel) meta += "<span>" + fmt(on ? Math.max(m, ziel) : m) + " / " + fmt(ziel) + " " + esc(c.einheit || "") + "</span>";
+  meta += '<span style="color:' + attr.farbe + '">+' + HELD.SCHWER[c.d].xp + " " + attr.t + "</span>";
+  el.querySelector(".meta").innerHTML = meta;
+  const fort = ziel ? (on ? 1 : Math.min(1, m / ziel)) : (on ? 1 : 0);
+  el.querySelector(".fort i").style.width = Math.round(fort * 100) + "%";
+  const b = el.querySelector(".haken"), unter = el.querySelector(".unter");
+  if (on) { b.classList.add("voll"); b.textContent = "✓"; b.setAttribute("aria-label", g.n + " erledigt, zurücknehmen"); b.addEventListener("click", () => abhaken(g, key, false)); }
+  else if (sk) { b.textContent = "↺"; b.setAttribute("aria-label", g.n + " wieder offen"); b.addEventListener("click", () => aussetzen(g, key, false)); }
+  else if (ziel) {
+    const schritt = +c.schritt > 0 ? +c.schritt : 1;
+    b.classList.add("plus1"); b.textContent = "+" + fmt(schritt); b.setAttribute("aria-label", g.n + ": " + fmt(schritt) + " " + (c.einheit || "") + " dazu");
+    b.addEventListener("click", () => mehr(g, key, schritt, ziel));
+  } else { b.setAttribute("aria-label", g.n + " abhaken"); b.addEventListener("click", () => abhaken(g, key, true)); }
+  if (!on && !sk) {
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "Heute aussetzen"; x.addEventListener("click", () => aussetzen(g, key, true)); unter.appendChild(x);
+    if (ziel && m > 0) { const r = document.createElement("button"); r.type = "button"; r.textContent = "↶ Menge zurück"; r.addEventListener("click", () => mehr(g, key, -(+c.schritt > 0 ? +c.schritt : 1), ziel)); unter.appendChild(r); }
+    if (ziel) { const v = document.createElement("button"); v.type = "button"; v.textContent = "Ganz erledigt"; v.addEventListener("click", () => abhaken(g, key, true)); unter.appendChild(v); }
+  }
+  if (!unter.children.length) unter.remove();
+  return el;
+}
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString("de-DE");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+
+/* ---------- Aktionen ---------- */
+function flug(text) {
+  const f = document.createElement("div"); f.className = "xpflug"; f.textContent = text;
+  document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
+}
+async function abhaken(g, key, on) {
+  const vorher = stand().xp;
+  if (on) { const t = tagEintrag(key); if (t && t.s && t.s[g.id]) { delete t.s[g.id]; speichereTag(key); } }
+  const p = setzeDone(g.id, key, on);
+  render();
+  const diff = stand().xp - vorher;
+  if (on && diff > 0) flug("+" + diff + " XP");
+  if (navigator.vibrate && on) navigator.vibrate(30);
+  await p;
+}
+async function aussetzen(g, key, on) {
+  const t = tagEintrag(key, true);
+  if (on) t.s[g.id] = 1; else delete t.s[g.id];
+  render();
+  await speichereTag(key);
+}
+async function mehr(g, key, schritt, ziel) {
+  const t = tagEintrag(key, true);
+  t.m[g.id] = Math.max(0, Math.round(((t.m[g.id] || 0) + schritt) * 100) / 100);
+  if (t.m[g.id] >= ziel) { await Promise.all([speichereTag(key), abhaken(g, key, true)]); return; }
+  render(); await speichereTag(key);
+}
+function pruefeAufstieg(s) {
+  const lv = s.stufe.lv;
+  if (letzterStand !== null && lv > letzterStand) {
+    const o = document.createElement("div"); o.className = "aufstieg";
+    o.innerHTML = "<div><p>STUFE AUFGESTIEGEN</p><b>" + lv + "</b><span>" + s.rang.t + " " + s.rang.stufe + " · Tippen zum Weitermachen</span></div>";
+    o.addEventListener("click", () => o.remove()); document.body.appendChild(o);
+    setTimeout(() => o.remove(), 4000);
+  }
+  letzterStand = lv;
+}
+
+/* ---------- Gewohnheit bearbeiten ---------- */
+function wahl(box, werte, aktiv, beschr) {
+  box.innerHTML = "";
+  for (const w of werte) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = w; b.textContent = beschr(w);
+    b.setAttribute("aria-pressed", String(w) === String(aktiv) ? "true" : "false");
+    b.addEventListener("click", () => { for (const x of box.children) x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    box.appendChild(b);
+  }
+}
+const gewaehlt = box => { const b = [...box.children].find(x => x.getAttribute("aria-pressed") === "true"); return b ? b.dataset.v : null; };
+function oeffneG(g) {
+  bearbeite = g || null;
+  const c = g ? cfg(g) : HELD.standardCfg({id: "", n: ""});
+  $("gTitel").textContent = g ? "Gewohnheit bearbeiten" : "Neue Gewohnheit";
+  $("gIc").value = g ? g.i || "⭐" : "⭐"; $("gN").value = g ? g.n : "";
+  $("gIc").disabled = $("gN").disabled = !!(g && g.id === "training");
+  wahl($("gD"), [1, 2, 3], c.d, v => "▮".repeat(v) + "▯".repeat(3 - v) + " " + HELD.SCHWER[v].t);
+  wahl($("gA"), HELD.ATTR.map(a => a.k), c.a, k => HELD.ATTR.find(a => a.k === k).lang);
+  $("gZiel").value = c.ziel || ""; $("gEinh").value = c.einheit || ""; $("gSchritt").value = c.ziel ? c.schritt || 1 : "";
+  $("gWeg").hidden = !g; $("gWeg").textContent = "Entfernen"; delete $("gWeg").dataset.sicher;
+  $("dlgG").showModal();
+  if (!g) $("gN").focus();
+}
+$("plus").addEventListener("click", () => oeffneG(null));
+$("gAbbr").addEventListener("click", () => $("dlgG").close());
+$("gOk").addEventListener("click", async () => {
+  const n = $("gN").value.trim();
+  if (!n) { $("gN").focus(); return; }
+  const hs = heldStand();
+  let g = bearbeite;
+  if (!g) {
+    g = {id: GW.neueId(n, liste.map(x => x.id)), n, i: $("gIc").value.trim() || "⭐", f: GW.FARBEN[liste.length % GW.FARBEN.length]};
+    liste = liste.concat([g]);
+  } else if (g.id !== "training") {
+    liste = liste.map(x => x.id === g.id ? Object.assign({}, x, {n, i: $("gIc").value.trim() || "⭐"}) : x);
+  }
+  const ziel = parseFloat(String($("gZiel").value).replace(",", ".")) || 0;
+  hs.cfg[g.id] = {d: +gewaehlt($("gD")) || 2, a: gewaehlt($("gA")) || "dis", ziel, einheit: ziel ? $("gEinh").value.trim() : "",
+    schritt: ziel ? (parseFloat(String($("gSchritt").value).replace(",", ".")) || 1) : 1};
+  $("dlgG").close(); reiter = "offen"; render();
+  await Promise.all([speichereListe(), speichereHeld()]);
+});
+$("gWeg").addEventListener("click", async () => {
+  const b = $("gWeg");
+  if (!b.dataset.sicher) { b.dataset.sicher = "1"; b.textContent = "Wirklich? Die Haken bleiben gespeichert"; return; }
+  liste = liste.filter(x => x.id !== bearbeite.id);
+  $("dlgG").close(); render(); await speichereListe();
+});
+
+/* ---------- Held ---------- */
+function oeffneH() {
+  const hs = heldStand();
+  $("hN").value = hs.name || ""; $("hStart").value = hs.start;
+  wahl($("hAv"), AVATARE, hs.avatar || "🦁", v => v);
+  for (const b of $("hAv").children) { b.style.fontSize = "1.5rem"; b.style.minWidth = "48px"; }
+  $("dlgH").showModal();
+}
+$("stift").addEventListener("click", oeffneH);
+$("cSet").addEventListener("click", oeffneH);
+$("hAbbr").addEventListener("click", () => $("dlgH").close());
+$("hNeu").addEventListener("click", () => { $("hStart").value = iso(heute()); });
+$("hOk").addEventListener("click", async () => {
+  const hs = heldStand();
+  hs.name = $("hN").value.trim(); hs.avatar = gewaehlt($("hAv")) || "🦁";
+  if (/^\d{4}-\d\d-\d\d$/.test($("hStart").value)) hs.start = $("hStart").value;
+  $("dlgH").close(); render(); await speichereHeld();
+});
+
+/* ---------- Trophäen ---------- */
+function oeffneT() {
+  const s = stand(), hs = heldStand();
+  $("tStats").innerHTML = "<div><b>" + s.perfekt + "</b><span>perfekte Tage</span></div><div><b>" + s.flammeBest + "</b><span>längste Flamme</span></div><div><b>" + s.haken + "</b><span>Haken</span></div>";
+  $("tListe").innerHTML = "";
+  for (const t of s.troph) {
+    const d = document.createElement("div"); d.className = "troph" + (t.geschafft ? "" : " zu");
+    d.innerHTML = '<span class="ti"></span><div><b></b><span class="tx"></span></div>';
+    d.querySelector(".ti").textContent = t.i; d.querySelector("b").textContent = t.t; d.querySelector(".tx").textContent = t.x;
+    $("tListe").appendChild(d);
+  }
+  hs.gesehen = s.troph.filter(t => t.geschafft).map(t => t.id);
+  $("dlgT").showModal(); render(); speichereHeld();
+}
+$("cTroph").addEventListener("click", oeffneT);
+$("cFlamme").addEventListener("click", oeffneT);
+$("cXp").addEventListener("click", oeffneT);
+$("tZu").addEventListener("click", () => $("dlgT").close());
+
+/* ---------- Navigation ---------- */
+$("prev").addEventListener("click", () => { sicht = addDays(sicht, -1); render(); });
+$("next").addEventListener("click", () => { if (sicht < heute()) { sicht = addDays(sicht, 1); render(); } });
+for (const b of document.querySelectorAll(".reiter [role=tab]")) b.addEventListener("click", () => { reiter = b.dataset.r; render(); });
+Konto.onState(s => { $("status").textContent = s === "db" ? "Im Konto gespeichert" : "Gerade nur auf diesem Gerät gespeichert"; });
+
+async function laden() {
+  const [a, b, c] = await Promise.all([Konto.list(SET), Konto.list(TRAIN), Konto.list("gewohnheiten/")]);
+  apply(Object.assign({}, a, b, c));
+}
+(async () => {
+  strahlen();
+  sicht = heute();
+  const u = await Konto.init();
+  if (!u) $("status").textContent = "Nicht angemeldet: alles bleibt auf diesem Gerät.";
+  await laden();
+  if (!held) { heldStand(); speichereHeld(); }
+  render();
+})();
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  if (+sicht === +addDays(heute(), -1)) sicht = heute();
+  await laden(); render();
+});
+</script>
+</body>
+</html>

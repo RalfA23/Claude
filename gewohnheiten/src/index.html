@@ -22,6 +22,10 @@
 .c-acc{--c:var(--acc)} .c-acc2{--c:var(--acc2)} .c-ok{--c:var(--ok)} .c-dusk{--c:var(--dusk)} .c-gold{--c:var(--gold)}
 .k-kraft{--k:var(--acc)} .k-ausdauer{--k:var(--acc2)} .k-intervall{--k:var(--dusk)} .k-lang{--k:var(--ok)}
 
+.heldlink{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:#171311;color:#f4ece0;text-decoration:none;border:1.5px solid #ff6a1a}
+.heldlink b{font-family:var(--display)}
+.heldlink span{flex:1;font-size:.86rem;color:#d8ccbd}
+.heldlink i{font-style:normal;font-size:1.4rem;color:#ff6a1a}
 /* Heute */
 .heute{margin-top:18px}
 .hrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -149,6 +153,7 @@ footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
   <p class="eyebrow">Lebensplattform</p>
   <h1>Gewohnheiten</h1>
   <p class="lede">Jeden Tag ein Punkt für das, was du geschafft hast. Die Kette sichtbar machen und nie zweimal hintereinander aussetzen.</p>
+  <a class="heldlink" href="held/">🔥 <b>Heldenmodus</b><span>66-Tage-Challenge mit Stufen, XP und Trophäen</span><i aria-hidden="true">›</i></a>
   <div class="gate" id="gate" hidden><p>Du bist nicht angemeldet. Die Punkte bleiben nur auf diesem Gerät. Melde dich im <a href="../">Portal</a> an, dann liegen sie in deinem Konto.</p></div>
 
   <section class="card leerstart" id="leer" hidden>
