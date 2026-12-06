@@ -51,12 +51,12 @@ h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .01em; }
 .stage:fullscreen .panel { box-shadow: none; }
 /* Tafel-Modus: nur die LED-Tafel, schwarz, mittig, für aufgestelltes Handy oder iPad */
 body.tafel { background: #000; overflow: hidden; }
-body.tafel .wrap > :not(.stage) { display: none !important; }
+body.tafel .wrap > :not(.stage):not(.viewbox) { display: none !important; }
 body.tafel .wrap { max-width: none; padding: 0; }
 body.tafel .stage { position: fixed; inset: 0; justify-content: center; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); gap: 6px; }
 body.tafel .panel { box-shadow: none; padding: 1.5vmin; width: auto; }
 body.tafel .status { opacity: .55; font-size: 11px; }
-.exit { display: none; position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); background: #111; color: #888; border: 1px solid #222; border-radius: 50%; width: 36px; height: 36px; padding: 0; font-size: 16px; opacity: .5; }
+.exit { display: none; position: fixed; z-index: 60; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); background: #111; color: #888; border: 1px solid #222; border-radius: 50%; width: 36px; height: 36px; padding: 0; font-size: 16px; opacity: .5; }
 body.tafel .exit { display: block; }
 .turn { display: none; color: #666; font-size: 13px; }
 @media (orientation: portrait) { body.tafel .turn { display: block; } }
@@ -85,6 +85,129 @@ th.num { text-align: right; }
 .empty { color: var(--ui-dim); font-size: 14px; padding: 8px 2px; }
 footer { color: var(--ui-dim); font-size: 12px; line-height: 1.5; }
 footer a { color: var(--ui-dim); }
+/* Ansichten: Reiter und Fläche; die Darstellung der einzelnen Ansichten steht in views.js */
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; align-items: center; }
+.tabs button { flex: 0 0 auto; white-space: nowrap; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
+.tabs button.on { background: #123a4a; border-color: #1f6b86; color: #fff; }
+.tabs .chip { flex: 0 0 auto; margin-left: auto; background: #3a2a10; border-color: #8a5a10; color: #ffd28a; }
+.viewbox { position: relative; height: clamp(440px, 72vh, 780px); background: #07080a; border: 1px solid var(--ui-line); border-radius: 10px; overflow: hidden; }
+body[data-view]:not([data-view="led"]) .stage { display: none !important; }
+body.tafel .tabs { display: none !important; }
+body.tafel .viewbox { position: fixed; inset: 0; z-index: 5; height: auto; border: 0; border-radius: 0; background: #000; }
+
+/* ---- Inhalt der Ansichten ---- */
+.vcv { display: block; position: absolute; left: 0; top: 0; }
+.vpane { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; container-type: inline-size; }
+.vstat { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 10px; font: 11px/1.4 var(--f-mono); color: #8b8984; background: linear-gradient(transparent, rgba(0,0,0,.7)); pointer-events: none; text-align: center; }
+.vtoast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 3; }
+.vtoast.on { opacity: 1; }
+.dim { color: #8b8984; }
+.vempty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ui-fg); font-size: 16px; text-align: center; padding: 20px; }
+.vempty .big { font-size: 54px; opacity: .6; }
+.lgo { width: 38px; height: 38px; object-fit: contain; border-radius: 7px; background: #fff; padding: 2px; }
+.lgo.big { width: 64px; height: 64px; border-radius: 12px; }
+canvas.livery { width: 100%; max-width: 360px; height: auto; aspect-ratio: 5 / 2; display: block; margin: 0 auto; }
+canvas.livery.plak { max-width: 560px; }
+.pst { background: rgba(255,255,255,.07); border-radius: 10px; padding: 8px 10px; text-align: left; }
+.pst .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9aa; }
+.pst .v { font-size: 17px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+/* Fallblatt */
+.pflap { background: #0d0d0e; display: flex; align-items: center; justify-content: center; }
+.flap { width: min(100%, 1100px); padding: 3cqw; box-sizing: border-box; display: flex; flex-direction: column; gap: .7cqw; container-type: inline-size; }
+.flaprow { display: grid; grid-template-columns: repeat(20, 1fr); gap: .5cqw; }
+.fl { aspect-ratio: .68; background: linear-gradient(#202022 49.5%, #000 49.5%, #000 50.5%, #28282b 50.5%); border-radius: .5cqw; display: flex; align-items: center; justify-content: center; color: #f1ede4; font: 600 clamp(14px, 4.4cqw, 52px)/1 "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.fl.f { animation: flip .045s linear; }
+@keyframes flip { 0% { transform: scaleY(1); } 50% { transform: scaleY(.25); } 100% { transform: scaleY(1); } }
+.flapfoot { color: #55565a; font-size: 12px; text-align: center; margin-top: 8px; letter-spacing: .1em; text-transform: uppercase; }
+/* Plakat */
+.pposter { background: #0a0a0c; }
+.poster { min-height: 100%; box-sizing: border-box; padding: clamp(14px, 4cqw, 40px); background: linear-gradient(165deg, color-mix(in srgb, var(--pc) 85%, #000) 0%, #0a0a0c 62%); display: flex; flex-direction: column; align-items: center; gap: 1.4cqw; text-align: center; cursor: pointer; }
+.ptop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.pair { font-size: clamp(18px, 4cqw, 34px); font-weight: 600; }
+.pcs { font: 500 clamp(13px, 2.4cqw, 20px) var(--f-mono); color: #ffffffb0; border: 1px solid #ffffff55; border-radius: 6px; padding: 2px 8px; }
+.proute { display: flex; align-items: baseline; gap: 3cqw; justify-content: center; }
+.proute .code { font: 700 clamp(48px, 17cqw, 180px)/1 "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .02em; }
+.proute .arrow { font-size: clamp(30px, 9cqw, 100px); color: var(--ps); }
+.pcity { font-size: clamp(14px, 3cqw, 26px); color: #ffffffb8; margin-top: -1cqw; }
+.ptype { font-size: clamp(16px, 3.4cqw, 28px); font-weight: 500; }
+.pstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(100%, 900px); }
+.poster .pst { text-align: center; background: rgba(0,0,0,.35); }
+.poster .pst .v { font-size: clamp(14px, 3cqw, 26px); }
+.pfoot { color: #ffffff80; font-size: 13px; }
+@container (max-width: 520px) { .pstats { grid-template-columns: repeat(2, 1fr); } }
+/* Zwei Flugzeuge */
+.pduo { background: #0a0b0d; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; min-height: 100%; box-sizing: border-box; }
+@container (max-width: 720px) { .duo { grid-template-columns: 1fr; } }
+.dcard { background: linear-gradient(160deg, color-mix(in srgb, var(--pc, #234) 60%, #000), #101216 70%); border: 1px solid #ffffff1a; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+.dcard.none { align-items: center; justify-content: center; color: #8b8984; cursor: default; }
+.dtop { display: flex; align-items: center; gap: 10px; }
+.dair { font-size: 18px; font-weight: 600; flex: 1; }
+.dcs { font: 13px var(--f-mono); color: #ffffffa0; }
+.droute { font: 700 clamp(30px, 8cqw, 54px)/1.1 "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; text-align: center; }
+.dtype { text-align: center; font-weight: 500; }
+.dstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dfoot { color: #ffffff80; font-size: 13px; text-align: center; }
+/* Flugsuche */
+.psearch { background: #0a0b0d; }
+.search { max-width: 640px; margin: 0 auto; padding: 22px 16px; display: flex; flex-direction: column; gap: 12px; }
+.search h2 { margin: 0; font-size: 22px; }
+.search input { flex: 1 1 200px; font-size: 16px; padding: 10px 12px; }
+.srow { display: flex; gap: 8px; flex-wrap: wrap; }
+.smsg { font-size: 14px; color: #9ad; min-height: 20px; }
+.smsg.warn { color: #f0b44c; }
+.sres { background: #101216; border: 1px solid var(--ui-line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.sres .sh { font-size: 18px; font-weight: 600; }
+/* Anzeigetafel */
+.pboard { background: #0b0c0e; }
+.board { padding: 14px; font-family: var(--f-mono); min-height: 100%; box-sizing: border-box; }
+.bt { color: #ffb000; font-size: clamp(13px, 2.4cqw, 20px); letter-spacing: .12em; margin-bottom: 10px; }
+.br { display: grid; grid-template-columns: 1.1fr 1.7fr 1.3fr 1.1fr .9fr 1.1fr; gap: 8px; padding: 8px 6px; border-bottom: 1px solid #23252a; color: #ffcf5a; font-size: clamp(11px, 2cqw, 16px); cursor: pointer; align-items: center; }
+.br span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br.bh { color: #8b8984; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; cursor: default; }
+.br.on { background: #251d08; }
+.br .st { font-weight: 600; }
+.br .st.Steigflug { color: #5be38c; } .br .st.Sinkflug { color: #ff9a4d; } .br .st.Reiseflug { color: #9ad; } .br .st.amBoden { color: #888; }
+.bf { color: #55565a; font-size: 12px; margin-top: 12px; }
+@container (max-width: 560px) { .br { grid-template-columns: 1fr 1.4fr 1.2fr .8fr; } .br span:nth-child(4), .br span:nth-child(5) { display: none; } }
+/* Tower */
+.ptower { background: #101214; }
+.tower { padding: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 100%; box-sizing: border-box; }
+.tt { color: #9ab; font: 12px var(--f-mono); letter-spacing: .12em; margin-bottom: 4px; }
+.strip { display: grid; grid-template-columns: 1.4fr .7fr 1fr 1fr .7fr 1.3fr 1fr .8fr; background: #f1e6b8; color: #1a1a14; border-left: 10px solid #c9a227; border-radius: 4px; font-family: var(--f-mono); cursor: pointer; box-shadow: 0 1px 0 #0006; }
+.strip.Steigflug { border-left-color: #2f9a58; } .strip.Sinkflug { border-left-color: #d9732a; } .strip.amBoden { border-left-color: #777; background: #d9d6c8; }
+.strip.on { outline: 3px solid #5fd3ff; }
+.sc { padding: 6px 8px; border-right: 1px solid #0002; min-width: 0; display: flex; flex-direction: column; }
+.sc small { font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em; color: #5a5a40; }
+.sc b { font-size: clamp(11px, 2cqw, 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc.cs b { font-size: clamp(14px, 2.6cqw, 20px); }
+@container (max-width: 640px) { .strip { grid-template-columns: 1.4fr 1fr 1fr 1fr; } .sc:nth-child(n+5) { display: none; } }
+/* Spotter */
+.pspot { background: #0b0c0e; }
+.spot { max-width: 760px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.scard, .sbook { background: #121418; border: 1px solid var(--ui-line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.plate { align-self: center; background: #f4d03f; color: #111; border: 3px solid #111; border-radius: 8px; padding: 4px 18px; font: 700 clamp(26px, 7cqw, 44px) "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .08em; }
+.sphoto { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; }
+.sfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.sf { background: #ffffff0d; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 0; }
+.sf small { font-size: 10.5px; text-transform: uppercase; color: #9aa; letter-spacing: .06em; }
+.sf b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sseen { color: #9ad; font-size: 13px; text-align: center; }
+.sbook h3 { margin: 0; font-size: 16px; }
+.scnt { display: flex; gap: 10px; }
+.scnt > div { flex: 1; background: #ffffff0d; border-radius: 10px; padding: 8px; text-align: center; display: flex; flex-direction: column; }
+.scnt b { font-size: 26px; } .scnt small { color: #9aa; }
+.srow2 { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid #1c1e22; align-items: baseline; }
+.srow2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b8b6b0; }
+.srow2 small { color: #8b8984; }
+/* Kinder */
+.pkids { background: linear-gradient(#17406b, #2b7bb9 60%, #6bb4de); }
+.kids { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 12px; align-items: center; font-family: "Trebuchet MS", system-ui, sans-serif; }
+.kbig { font-size: clamp(64px, 18cqw, 120px); line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); animation: flyby 4s ease-in-out infinite alternate; }
+@keyframes flyby { from { transform: translateX(-24px) rotate(-3deg); } to { transform: translateX(24px) rotate(3deg); } }
+.ktitle { font-size: clamp(22px, 5.4cqw, 36px); font-weight: 800; color: #fff; text-align: center; text-shadow: 0 2px 0 #0004; }
+.kline { background: #ffffffee; color: #14324a; border-radius: 16px; padding: 10px 16px; font-size: clamp(16px, 3.6cqw, 22px); width: 100%; box-sizing: border-box; box-shadow: 0 3px 0 #0003; }
+.knext { background: #ffcf33; color: #3a2a00; border: 0; border-radius: 999px; padding: 12px 26px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 0 #b88a00; margin-top: 6px; }
 </style>
 <div class="wrap">
   <a class="back" href="../spiele/">← Spiele</a>
@@ -97,8 +220,10 @@ footer a { color: var(--ui-dim); }
     <div class="panel" id="panel" title="Weiter zum nächsten Flugzeug"><canvas id="led" aria-label="LED-Anzeige"></canvas></div>
     <div class="status" id="status"><span>Starte …</span></div>
     <div class="turn">Gerät quer stellen für eine größere Tafel</div>
-    <button class="exit" id="exit" title="Tafel-Modus beenden" aria-label="Tafel-Modus beenden">✕</button>
   </div>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Ansichten"></div>
+  <div class="viewbox" id="viewbox" hidden></div>
 
   <div class="controls">
     <div class="box">
@@ -106,6 +231,7 @@ footer a { color: var(--ui-dim); }
       <div class="place" id="place">–</div>
       <div class="row"><button class="primary" id="geo">📍 Mein Standort</button></div>
       <div class="row"><input type="text" id="city" placeholder="Ort oder 53.55, 9.99"><button id="citygo">Setzen</button></div>
+      <div class="row"><select id="places" title="Gespeicherte Orte"></select><button id="placesave" title="Aktuellen Ort speichern">＋ Speichern</button><button id="placedel" title="Gewählten Ort löschen" aria-label="Gewählten Ort löschen">🗑</button></div>
       <p class="hint" id="geohint"></p>
     </div>
     <div class="box">
@@ -113,6 +239,7 @@ footer a { color: var(--ui-dim); }
       <div class="row"><span>Umkreis</span><select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="40">40 km</option><option value="80">80 km</option></select></div>
       <div class="row"><span>Wechsel alle</span><select id="cycle"><option value="6">6 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="0">nie</option></select></div>
       <div class="row"><span>Einheiten</span><select id="units"><option value="metric">Metrisch (m, km/h)</option><option value="aviation">Luftfahrt (ft, kn)</option></select></div>
+      <div class="row"><span>Ansichten wechseln</span><select id="rotate"><option value="0">nie</option><option value="15">alle 15 s</option><option value="30">alle 30 s</option><option value="60">jede Minute</option><option value="180">alle 3 Minuten</option></select></div>
       <label class="chk"><input type="checkbox" id="hideGround"> Flugzeuge am Boden ausblenden</label>
     </div>
     <div class="box">
@@ -135,8 +262,9 @@ footer a { color: var(--ui-dim); }
     <div class="empty" id="listempty" hidden>Gerade kein Flugzeug im Umkreis. Vergrößere den Umkreis oder warte einen Moment.</div>
   </div>
 
-  <footer>Positionen: freie ADS-B-Empfängernetze (airplanes.live, adsb.lol, adsb.fi) über eine Zwischenstation der Plattform, alle 10 Sekunden. Routen und Airlines: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>, Logos: Sammlung airline-logos auf GitHub und avs.io, Marken gehören den Airlines, die Route ist der Flugplan zur Flugnummer und kann bei Sonderflügen abweichen. Ortssuche: Open-Meteo. Dein Standort bleibt nur in diesem Browser.</footer>
+  <footer>Positionen: freie ADS-B-Empfängernetze (airplanes.live, adsb.lol, adsb.fi) über eine Zwischenstation der Plattform, alle 10 Sekunden. Routen und Airlines: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>, Logos: Sammlung airline-logos auf GitHub und avs.io, Marken gehören den Airlines, die Route ist der Flugplan zur Flugnummer und kann bei Sonderflügen abweichen. Ortssuche: Open-Meteo. Karte: © OpenStreetMap-Mitwirkende, © CARTO. Fotos im Spotter: airport-data.com. Dein Standort bleibt nur in diesem Browser.</footer>
 </div>
+<button class="exit" id="exit" title="Tafel-Modus beenden" aria-label="Tafel-Modus beenden">✕</button>
 <script>
 (function () {
   "use strict";
@@ -363,7 +491,7 @@ footer a { color: var(--ui-dim); }
   }
 
   // ---------- Routen und Airlines (adsbdb, mit Zwischenspeicher) ----------
-  var RKEY = "flugradar.routes.v1";
+  var RKEY = "flugradar.routes.v2";
   var routes = {}; try { routes = JSON.parse(localStorage.getItem(RKEY) || "{}"); } catch (e) {}
   var pending = {};
   var DAY = 864e5;
@@ -382,6 +510,8 @@ footer a { color: var(--ui-dim); }
       if (fr) {
         routes[cs] = {t: Date.now(), from: fr.origin && (fr.origin.iata_code || fr.origin.icao_code), to: fr.destination && (fr.destination.iata_code || fr.destination.icao_code),
           fromCity: fr.origin && fr.origin.municipality, toCity: fr.destination && fr.destination.municipality,
+          fromLat: fr.origin && fr.origin.latitude, fromLon: fr.origin && fr.origin.longitude, toLat: fr.destination && fr.destination.latitude, toLon: fr.destination && fr.destination.longitude,
+          fromName: fr.origin && fr.origin.name, toName: fr.destination && fr.destination.name,
           op: fr.airline ? {name: fr.airline.name, iata: fr.airline.iata, icao: fr.airline.icao} : null};
       } else routes[cs] = {t: Date.now(), none: true};
       saveRoutes(); redraw();
@@ -393,12 +523,13 @@ footer a { color: var(--ui-dim); }
     infoPending[hex] = true;
     fetch(ADSBDB + "aircraft/" + encodeURIComponent(hex)).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
       var a = j && j.response && j.response.aircraft;
-      infos[hex] = a ? {type: a.type, owner: a.registered_owner, flag: a.registered_owner_operator_flag_code} : {none: true};
+      infos[hex] = a ? {type: a.type, icaoType: a.icao_type, mfr: a.manufacturer, owner: a.registered_owner, flag: a.registered_owner_operator_flag_code, country: a.registered_owner_country_name, photo: a.url_photo_thumbnail || a.url_photo} : {none: true};
       redraw();
     }).catch(function () {}).then(function () { delete infoPending[hex]; });
   }
 
   // ---------- Daten ----------
+  var trackedFlight = null, dataHooks = [];
   var flights = [], idx = 0, pinned = null, lastFetch = 0, source = "", error = "", demo = false, nextAt = 0;
   function enrich(a) {
     a.dist = dist(S.lat, S.lon, a.lat, a.lon);
@@ -437,6 +568,7 @@ footer a { color: var(--ui-dim); }
       flights = o.j.ac.filter(function (a) { return dist(S.lat, S.lon, a.lat, a.lon) <= S.radius * 1.02; });
       flights.forEach(function (a) { var cs = a.flight && a.flight.replace(/\s+/g, "").toUpperCase(); if (cs && /^[A-Z]{3}\d/.test(cs)) lookup(cs); });
       redraw(); renderList();
+      dataHooks.forEach(function (fn) { try { fn(visible()); } catch (e) {} });
     }).catch(function (e) {
       error = e && e.message ? e.message : "offline";
       if (!flights.length || demo) { demo = true; flights = demoFlights(); redraw(); renderList(); }
@@ -455,6 +587,7 @@ footer a { color: var(--ui-dim); }
 
   // ---------- Zeichnen ----------
   function current(list) {
+    if (trackedFlight) return enrich(trackedFlight);
     if (pinned) { var p = list.filter(function (a) { return a.hex === pinned; })[0]; if (p) return p; }
     if (!list.length) return null;
     if (idx >= list.length) idx = 0;
@@ -490,6 +623,7 @@ footer a { color: var(--ui-dim); }
     }
     present();
     statusLine(list.length);
+    if (window.FR && FR.afterRedraw) FR.afterRedraw();
   }
   function statusLine(count) {
     var st = $("status"); st.replaceChildren();
@@ -599,6 +733,21 @@ footer a { color: var(--ui-dim); }
   window.addEventListener("resize", function () { sizeCanvas(); redraw(); });
   document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === " ") { if (e.target === document.body) { e.preventDefault(); next(); } } });
 
+  // ---------- Schnittstelle für die Ansichten (views.js) ----------
+  window.FR = {
+    $: $, S: S, PROXY: PROXY, ADSBDB: ADSBDB, BRAND: BRAND, TYPES: TYPES, routes: routes, infos: infos, logos: logos,
+    fmt: {num: fmtNum, alt: alt, speed: speed, vrate: vrate, km: km, dir: dirName, type: typeName, airline: airlineName, route: routeText},
+    list: visible, current: current, enrich: enrich, dist: dist, bearing: bearing, lookup: lookup, lookupAircraft: lookupAircraft,
+    opOf: opOf, logoFor: logoFor, hashColor: hashColor, save: save, setPlace: setPlace, poll: poll,
+    idx: function () { return idx; }, pinnedHex: function () { return pinned; }, isDemo: function () { return demo; },
+    pin: function (hex) { pinned = hex; redraw(); renderList(); }, next: next,
+    setTracked: function (a) { trackedFlight = a; pinned = null; redraw(); renderList(); }, tracked: function () { return trackedFlight; },
+    onData: function (fn) { dataHooks.push(fn); },
+    redrawAll: function () { sizeCanvas(); redraw(); renderList(); },
+    statusText: function () { return $("status").textContent; },
+    afterRedraw: null
+  };
+
   // ---------- Start ----------
   // Vom Home-Bildschirm gestartet (oder ?tafel in der Adresse): gleich im Tafel-Modus.
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -620,5 +769,6 @@ footer a { color: var(--ui-dim); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
 })();
 </script>
+<script src="views.js"></script>
 </body>
 </html>
