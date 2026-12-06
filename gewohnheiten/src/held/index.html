@@ -201,7 +201,7 @@ dialog h2{font:1.3rem var(--display);margin:0 0 12px}
   <div class="feld"><label for="hN">Name</label><input type="text" id="hN" maxlength="20"></div>
   <div class="feld"><span class="lab">Bild</span><div class="wahl" id="hAv"></div></div>
   <div class="feld"><label for="hStart">Tag 1 deiner 66-Tage-Challenge</label><input type="date" id="hStart"></div>
-  <p class="hinweis">66 Tage, weil eine neue Gewohnheit im Schnitt etwa so lange braucht, bis sie von selbst läuft. Stufe, XP und Trophäen zählen alles, was du je abgehakt hast. Die Challenge kannst du jederzeit neu starten.</p>
+  <p class="hinweis">66 Tage, weil eine neue Gewohnheit im Schnitt etwa so lange braucht, bis sie von selbst läuft. Stufe, XP und Trophäen zählen ab Tag 1 der Challenge. Startest du sie neu, fängst du wieder bei Stufe 1 an.</p>
   <div class="knoepfe"><button type="button" class="btn" id="hNeu">Challenge ab heute</button><button type="button" class="btn" id="hAbbr">Abbrechen</button><button type="button" class="btn acc" id="hOk">Speichern</button></div>
 </dialog>
 
@@ -272,10 +272,8 @@ function speichereListe() { return Konto.put(LISTE, {liste}); }
 
 /* ---------- Auswertung ---------- */
 function stand() {
-  const jahre = Object.keys(marks).concat(Object.keys(train).map(k => k.slice(0, 4))).filter(y => /^\d{4}$/.test(y)).sort();
-  const start = parse(heldStand().start);
-  let ab = jahre.length ? new Date(+jahre[0], 0, 1) : start;
-  if (start < ab) ab = start;
+  /* Stufe, XP und Trophäen zählen ab Tag 1 der Challenge (Ralf, 2026-12-06): ein echter Neustart. */
+  const ab = parse(heldStand().start);
   const s = HELD.auswerten({habits: liste, cfg: heldStand().cfg, done: isDone, skip: isSkip, faellig, ab, bis: heute()});
   const c = HELD.challengeStand(heldStand().start, heute(), s.perfektTage);
   s.challenge = c; s.challengeGeschafft = c.geschafft;
