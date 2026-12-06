@@ -63,6 +63,7 @@ tbody tr { cursor: pointer; }
 tbody tr:hover { background: #15171b; }
 tbody tr.on { background: #10303c; }
 td.num { text-align: right; }
+img.lg { width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; margin-right: 7px; object-fit: contain; background: #fff1; }
 th.num { text-align: right; }
 .tablewrap { overflow-x: auto; }
 .empty { color: var(--ui-dim); font-size: 14px; padding: 8px 2px; }
@@ -115,7 +116,7 @@ footer a { color: var(--ui-dim); }
     <div class="empty" id="listempty" hidden>Gerade kein Flugzeug im Umkreis. Vergrößere den Umkreis oder warte einen Moment.</div>
   </div>
 
-  <footer>Positionen: freie ADS-B-Empfängernetze (airplanes.live, adsb.lol, adsb.fi) über eine Zwischenstation der Plattform, alle 10 Sekunden. Routen und Airlines: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>, die Route ist der Flugplan zur Flugnummer und kann bei Sonderflügen abweichen. Ortssuche: Open-Meteo. Dein Standort bleibt nur in diesem Browser.</footer>
+  <footer>Positionen: freie ADS-B-Empfängernetze (airplanes.live, adsb.lol, adsb.fi) über eine Zwischenstation der Plattform, alle 10 Sekunden. Routen und Airlines: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>, Logos: Sammlung airline-logos auf GitHub und avs.io, Marken gehören den Airlines, die Route ist der Flugplan zur Flugnummer und kann bei Sonderflügen abweichen. Ortssuche: Open-Meteo. Dein Standort bleibt nur in diesem Browser.</footer>
 </div>
 <script>
 (function () {
@@ -245,15 +246,52 @@ footer a { color: var(--ui-dim); }
     ox.fillStyle = color;
     rows.forEach(function (row, yy) { for (var xx = 0; xx < row.length; xx++) if (row[xx] === "#") ox.fillRect(x + xx * scale, y + yy * scale, scale, scale); });
   }
+  // Echte Airline-Logos: quadratische Logos aus der Sammlung Jxck-S/airline-logos (nach ICAO), sonst pics.avs.io (nach IATA).
+  // Beide Quellen erlauben CORS, darum darf das Bild in die LED-Rasterung. Ohne Logo bleibt die Kachel mit Kürzel.
+  var LOGO_URLS = [
+    function (o) { return o.icao ? "https://raw.githubusercontent.com/Jxck-S/airline-logos/main/radarbox_logos/" + o.icao + ".png" : null; },
+    function (o) { return o.iata ? "https://pics.avs.io/al_square/64/64/" + o.iata + ".png" : null; }
+  ];
+  var logos = {}; // key -> {img, ok, fail}
+  function opOf(f) {
+    var icao = f.op && f.op.icao ? f.op.icao : f.cs && /^[A-Z]{3}\d/.test(f.cs) ? f.cs.slice(0, 3) : null;
+    var iata = f.op && f.op.iata ? f.op.iata : null;
+    return icao || iata ? {icao: icao, iata: iata, key: icao || iata} : null;
+  }
+  function logoFor(o, cb) {
+    var L = logos[o.key];
+    if (L) { if (L.ok) return L.img; if (L.fail || L.loading) return null; }
+    L = logos[o.key] = {step: L ? L.step : 0, loading: true};
+    (function tryNext() {
+      var url = null;
+      while (L.step < LOGO_URLS.length && !url) url = LOGO_URLS[L.step++](o);
+      if (!url) { L.loading = false; L.fail = true; return; }
+      var img = new Image(); img.crossOrigin = "anonymous";
+      img.onload = function () { if (img.naturalWidth < 8) { tryNext(); return; } L.img = img; L.ok = true; L.loading = false; cb && cb(); };
+      img.onerror = tryNext;
+      img.src = url;
+    })();
+    return null;
+  }
   function logo(f, P) {
-    var code = f.op && f.op.iata ? f.op.iata : f.op && f.op.icao ? f.op.icao : null;
-    var b = f.op && BRAND[f.op.icao];
-    var bg = b ? b[0] : f.op ? hashColor(f.op.icao || code) : "#0d2a3a", fg = b ? b[1] : "#ffffff";
+    var o = opOf(f);
+    var img = o ? logoFor(o, function () { redraw(); renderList(); }) : null;
+    if (img) {
+      ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = "high";
+      var r = img.naturalWidth / img.naturalHeight, w = 34, h = 34;
+      if (r > 1) h = Math.round(34 / r); else w = Math.round(34 * r);
+      ox.drawImage(img, 1 + Math.floor((34 - w) / 2), 1 + Math.floor((34 - h) / 2), w, h);
+      return;
+    }
+    var code = f.op && f.op.iata ? f.op.iata : f.op && f.op.icao ? f.op.icao : o ? o.icao : null;
+    var icao = f.op && f.op.icao ? f.op.icao : o && o.icao;
+    var b = icao && BRAND[icao];
+    var bg = b ? b[0] : code ? hashColor(icao || code) : "#0d2a3a", fg = b ? b[1] : "#ffffff";
     ox.fillStyle = bg; ox.fillRect(1, 1, 34, 33);
     if (code) {
       code = String(code).slice(0, 3);
-      var k = code.length <= 2 ? 2 : 1, w = width(code, k) - k;
-      text(code, 1 + Math.floor((34 - w) / 2), k === 2 ? 10 : 14, fg, k);
+      var k = code.length <= 2 ? 2 : 1, tw = width(code, k) - k;
+      text(code, 1 + Math.floor((34 - tw) / 2), k === 2 ? 10 : 14, fg, k);
     } else {
       bitmap(f.heli ? HELI : PLANE, 5, 5, P.hi, 3);
     }
@@ -444,15 +482,20 @@ footer a { color: var(--ui-dim); }
     $("listempty").hidden = list.length > 0;
     $("listhead").textContent = "Flugzeuge in der Nähe (" + list.length + ")";
     list.slice(0, 40).forEach(function (a, i) {
+      var lo = opOf(a); if (lo) logoFor(lo, renderListSoon);
       var tr = document.createElement("tr");
       if ((pinned && pinned === a.hex) || (!pinned && i === idx)) tr.className = "on";
       [a.cs || a.reg || (a.hex || "").toUpperCase(), airlineName(a), a.route && a.route.from ? a.route.from + "–" + a.route.to : "–", typeName(a), alt(a), speed(a), km(a.dist) + " " + dirName(a.dir)].forEach(function (v, j) {
-        var td = document.createElement("td"); td.textContent = v; if (j >= 4) td.className = "num"; tr.appendChild(td);
+        var td = document.createElement("td"); if (j >= 4) td.className = "num";
+        if (j === 1) { var o = opOf(a), im = o && logos[o.key] && logos[o.key].ok ? logos[o.key].img : null; if (im) { var li = document.createElement("img"); li.src = im.src; li.alt = ""; li.className = "lg"; td.appendChild(li); } }
+        td.appendChild(document.createTextNode(v)); tr.appendChild(td);
       });
       tr.addEventListener("click", function () { pinned = pinned === a.hex ? null : a.hex; if (!pinned) idx = i; redraw(); renderList(); });
       tb.appendChild(tr);
     });
   }
+  var listTimer = 0;
+  function renderListSoon() { clearTimeout(listTimer); listTimer = setTimeout(function () { renderList(); redraw(); }, 300); }
   function next() {
     pinned = null; idx++; nextAt = Date.now() + S.cycle * 1000; redraw(); renderList();
   }
