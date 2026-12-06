@@ -1,4 +1,4 @@
-// Builds dist/ for Wegmarken (Schritt- und Lauf-Challenges): Seite, Logik, Routen, Manifest und Icon. Daten bleiben im Browser.
+// Builds dist/ for Schrittweise um die Welt: Seite, Logik, Routen, Manifest und Icon. Daten bleiben im Browser.
 import { mkdirSync, cpSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
