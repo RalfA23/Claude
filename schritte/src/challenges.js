@@ -185,5 +185,36 @@
       ]
     }
   ];
+  /* Kategorien der ersten zehn Routen. */
+  const KAT = {alster: "stadt", sylt: "natur", marathon: "kultur", elbe: "natur", alpen: "natur", wall: "kultur", hanse: "kultur", tokaido: "kultur", camino: "kultur", seide: "kultur"};
+  CHALLENGES.forEach(c => { c.kat = KAT[c.id]; });
+
+  /* Neue Routen werden kompakt beschrieben und hier gebaut. Wegmarke: [Name, Breite, Länge, kurz, lang, Art, Fahrplantag].
+     Art: "r" real, "m" Mythos, "d" Dichtung (nur Kultur-Routen), sonst real.
+     Kilometer: aus den Koordinaten (Luftlinie mal 1,3) oder, mit gesamt, auf die gewählte Gesamtstrecke gestreckt; mit nachTag verteilt nach Fahrplantag. */
+  const rad = x => x * Math.PI / 180;
+  const luft = (a, b) => { const dl = rad(b[2] - a[2]), dp = rad(b[1] - a[1]); const h = Math.sin(dp / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dl / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  function bau(d) {
+    const st = d.stopps;
+    let cum = [0];
+    for (let i = 1; i < st.length; i++) cum.push(cum[i - 1] + luft(st[i - 1], st[i]));
+    const nat = cum[cum.length - 1] * (d.faktor || 1.3);
+    const total = d.gesamt || Math.round(nat * 10) / 10;
+    const lastD = st[st.length - 1][6];
+    const km = cum.map((c, i) => {
+      if (i === 0) return 0;
+      const v = d.nachTag ? total * st[i][6] / lastD : total * c / (cum[cum.length - 1] || 1);
+      return Math.round(v * 10) / 10;
+    });
+    for (let i = 1; i < st.length; i++) { // Längengrade fortlaufend, damit Linien nicht quer über die Karte springen
+      while (st[i][2] - st[i - 1][2] > 180) st[i][2] -= 360;
+      while (st[i][2] - st[i - 1][2] < -180) st[i][2] += 360;
+    }
+    const out = Object.assign({}, d, {stopps: st.map((s, i) => [s[0], s[1], s[2], km[i], s[3], s[4], s[5] || "r"].concat(d.nachTag ? [s[6]] : []))});
+    delete out.gesamt; delete out.faktor; delete out.nachTag;
+    CHALLENGES.push(out);
+    return out;
+  }
+  root.SCHRITTE_BAU = bau;
   root.SCHRITTE_CHALLENGES = CHALLENGES;
 })(typeof window !== "undefined" ? window : globalThis);

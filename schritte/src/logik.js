@@ -133,26 +133,53 @@
 
   const gesamtKm = ch => ch.stopps[ch.stopps.length - 1][3];
 
-  /* Stand einer Challenge ab Startdatum (einschließlich) bis heute oder Fristende. */
+  /* Kategorien der Routen (Auswahl beim Start). */
+  const KATEGORIEN = [
+    {id: "stadt", emoji: "🏙️", title: "Stadt-Challenge", text: "Zu Fuß durch eine große Stadt, von Wahrzeichen zu Wahrzeichen.", farben: ["#0e7490", "#fde68a"]},
+    {id: "natur", emoji: "🌲", title: "Natur-Challenge", text: "Fernwanderwege, Küsten und Gebirge.", farben: ["#166534", "#bbf7d0"]},
+    {id: "comic", emoji: "💬", title: "Comic-Challenge", text: "Reale Orte, an denen berühmte Comic-Geschichten spielen.", farben: ["#be185d", "#fbcfe8"]},
+    {id: "kultur", emoji: "📜", title: "Kultur-Challenge", text: "Epen, Heldenreisen und historische Reisen, gemeinfrei und frei erzählt.", farben: ["#7c2d12", "#fed7aa"]}
+  ];
+
+  /* Soll-Kilometer am Tag n des Fahrplans (Stopps mit Tag in Feld 7), linear dazwischen. */
+  function planKm(ch, n) {
+    const st = ch.stopps.filter(x => x[7] !== undefined);
+    if (!st.length) return null;
+    if (n <= 0) return 0;
+    if (n >= st[st.length - 1][7]) return st[st.length - 1][3];
+    let a = [0, 0, 0, 0, 0, 0, 0, 0];
+    for (const b of st) { if (n <= b[7]) return a[3] + (b[3] - a[3]) * ((n - a[7]) / ((b[7] - a[7]) || 1)); a = b; }
+    return st[st.length - 1][3];
+  }
+
+  /* Stand einer Challenge. aktiv: {id, start, art, fest, pause, fertigAm}.
+     fest = Kilometer aus früheren Zeiträumen (Route war pausiert), pause = zählt gerade nicht, weich = Frist nur zur Orientierung. */
   function fortschritt(ch, aktiv, tage, schrittCm, heute) {
     const total = gesamtKm(ch);
     const art = aktiv.art || ch.art;
+    const weich = !!ch.weich;
     const ende = ch.tage ? addDays(aktiv.start, ch.tage - 1) : null;
-    const bis = ende && ende < heute ? ende : heute;
-    let km = 0, fertigAm = null;
-    const keys = Object.keys(tage).filter(k => k >= aktiv.start && k <= bis).sort();
-    for (const k of keys) {
-      km += kmTag(tage[k], art, schrittCm);
-      if (!fertigAm && km >= total - 1e-9) fertigAm = k;
+    let km = aktiv.fest || 0, fertigAm = aktiv.fertigAm || null;
+    if (!fertigAm && !aktiv.pause) {
+      const bis = !weich && ende && ende < heute ? ende : heute;
+      const keys = Object.keys(tage).filter(k => k >= aktiv.start && k <= bis).sort();
+      for (const k of keys) {
+        km += kmTag(tage[k], art, schrittCm);
+        if (!fertigAm && km >= total - 1e-9) fertigAm = k;
+      }
     }
+    if (fertigAm) km = Math.max(km, total);
     let stopp = 0;
     ch.stopps.forEach((s, i) => { if (km >= s[3] - 1e-9) stopp = i; });
     const naechster = ch.stopps[stopp + 1] || null;
     const tageUebrig = ende ? Math.max(0, diffDays(heute, ende) + 1) : null;
+    const tagNr = diffDays(aktiv.start, heute) + 1;
+    const plan = ch.fahrplan && !aktiv.pause && !fertigAm ? planKm(ch, tagNr) : null;
     return {
       km: Math.min(km, total), kmRoh: km, total, pct: Math.min(1, km / total), stopp, naechster,
       bisNaechster: naechster ? naechster[3] - km : 0, fertig: !!fertigAm, fertigAm,
-      ende, tageUebrig, abgelaufen: !fertigAm && !!ende && heute > ende, art
+      ende, tageUebrig, abgelaufen: !fertigAm && !weich && !!ende && heute > ende, art, pause: !!aktiv.pause,
+      puenktlich: fertigAm && ende ? fertigAm <= ende : null, tagNr, plan, vorsprung: plan === null ? null : km - plan
     };
   }
 
@@ -212,5 +239,5 @@
   const fmtKm = km => (km >= 100 ? Math.round(km).toLocaleString("de-DE") : (Math.round(km * 10) / 10).toLocaleString("de-DE")) + " km";
   const fmtZahl = n => Math.round(n).toLocaleString("de-DE");
 
-  root.SCHRITTE = {pad, iso, parse, addDays, diffDays, zahl, datum, parseKurz, parseCSV, merge, kmTag, gesamtKm, fortschritt, position, serie, laengsteSerie, summen, MEILENSTEINE, meilensteine, fmtKm, fmtZahl};
+  root.SCHRITTE = {pad, iso, parse, addDays, diffDays, zahl, datum, parseKurz, parseCSV, merge, kmTag, gesamtKm, fortschritt, position, serie, laengsteSerie, summen, MEILENSTEINE, meilensteine, KATEGORIEN, planKm, fmtKm, fmtZahl};
 })(typeof window !== "undefined" ? window : globalThis);

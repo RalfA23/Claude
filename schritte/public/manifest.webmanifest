@@ -1,7 +1,7 @@
 {
-  "name": "Wegmarken",
-  "short_name": "Wegmarken",
-  "description": "Schritt- und Lauf-Challenges mit Etappen, Karte und Abzeichen.",
+  "name": "Schrittweise um die Welt",
+  "short_name": "Schrittweise",
+  "description": "Routen zu Fuß um die Welt: Wegmarken, Postkarten und Abzeichen.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

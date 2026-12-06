@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#10202a">
-<title>Wegmarken · Schritt- und Lauf-Challenges</title>
+<title>Schrittweise um die Welt</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
-/* Wegmarken: eigene Etappen-Challenges. Daten bleiben im Browser (localStorage „schritte.v1“). */
+/* Schrittweise um die Welt: Routen mit Wegmarken. Daten bleiben im Browser (localStorage „schritte.v1“). */
 :root{
   --bg:#f4f1ea; --surface:#fffdf8; --fg:#1b2a31; --muted:#62707a; --line:#ddd6c8; --chip:#ece6d9;
   --accent:#0f7c6e; --accent2:#e2673a; --ok:#2e7d4f; --gold:#c99a2e;
@@ -178,13 +178,30 @@ details.card[open] summary{margin-bottom:10px}
 .tage td:first-child,.tage th:first-child{text-align:left}
 .tage tr{cursor:pointer}
 .tage tr:hover td{background:var(--chip)}
+
+/* Arten, Postkarten, Fahrplan */
+.arten{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.art-karte{border:0;border-radius:18px;padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit;min-height:150px}
+.art-karte .e{font-size:2.2rem;line-height:1}
+.art-karte b{font-family:var(--display);font-size:1.2rem}
+.art-karte span{font-size:.88rem;opacity:.92}
+.art-karte .n{margin-top:auto;font-weight:700}
+.pk{width:100%;height:auto;display:block;border-radius:9px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.postgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.postbtn{background:none;border:0;padding:0;cursor:pointer}
+.plan{background:var(--chip);border-radius:12px;padding:10px 12px;margin-top:12px}
+.hinweis{margin-top:10px;background:var(--chip);border-radius:10px;padding:8px 10px}
+.art-tag{font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.stopps details{margin-top:4px}
+.stopps summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.88rem}
+.celebrate details p{font-size:.92rem}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <a class="back" href="../gesundheit/">← Gesundheit</a>
-    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Wegmarken</div>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Schrittweise um die Welt</div>
     <span style="width:80px"></span>
   </div>
 
@@ -194,7 +211,7 @@ details.card[open] summary{margin-bottom:10px}
       <input type="text" id="codeIn" placeholder="Code eingeben und Challenge starten" aria-label="Challenge-Code" maxlength="20">
       <button type="submit" aria-label="Challenge starten">→</button>
     </form>
-    <p class="muted" style="margin-top:8px">Noch keinen Code? <button class="link" data-go="challenges">Alle Challenges ansehen</button></p>
+    <p class="muted" style="margin-top:8px">Noch keinen Code? <button class="link" data-go="challenges">Route nach Art wählen</button></p>
 
     <section class="sec">
       <div class="sechead"><h2>Heute</h2><button class="link" data-go="eintragen">Eintragen</button></div>
@@ -213,7 +230,7 @@ details.card[open] summary{margin-bottom:10px}
     </section>
 
     <section class="sec">
-      <div class="sechead"><h2>Deine Challenges</h2></div>
+      <div class="sechead"><h2>Deine Route</h2></div>
       <div class="stack" id="aktivListe"></div>
     </section>
 
@@ -235,17 +252,17 @@ details.card[open] summary{margin-bottom:10px}
     </section>
 
     <section class="sec">
-      <h2 style="font-size:1.7rem">Bleib in Bewegung</h2>
-      <p class="muted" style="margin:4px 0 12px">Wohin geht deine nächste Reise?</p>
+      <h2 style="font-size:1.7rem">Wohin geht die nächste Reise?</h2>
+      <p class="muted" style="margin:4px 0 12px">Lern Orte kennen, Schritt für Schritt.</p>
       <div class="scroller" id="empfehlung"></div>
     </section>
   </main>
 
   <!-- CHALLENGES -->
   <main id="v-challenges" hidden>
-    <h1>Challenges</h1>
-    <p class="muted" style="margin:6px 0 16px">Jede Challenge ist eine echte Route mit Etappen. Ab dem Start zählen alle Schritte und Läufe, die du einträgst. Mehrere Challenges laufen gleichzeitig. 🏃 heißt: nur Läufe zählen.</p>
-    <div class="katalog" id="katalog"></div>
+    <h1>Route wählen</h1>
+    <p class="muted" style="margin:6px 0 16px">Erst die Art, dann die Route. Jede Route hat Wegmarken mit kurzen und ausführlichen Infos, eine Postkarte pro Wegmarke und am Ende ein Abzeichen. Deine Schritte zählen immer für die aktive Route. 🏃 heißt: nur Läufe zählen.</p>
+    <div id="katalog"></div>
   </main>
 
   <!-- ABZEICHEN -->
@@ -274,7 +291,7 @@ details.card[open] summary{margin-bottom:10px}
       <h2>Automatisch vom iPhone</h2>
       <div id="autoAus" hidden><p class="muted">Dafür brauchst du ein Konto: Melde dich im <a href="../">Portal</a> an und komm dann wieder hierher. Ohne Konto geht der Kurzbefehl unten, der die Seite öffnet.</p></div>
       <div id="autoAn" hidden>
-        <p class="muted">Dein iPhone schickt jeden Abend die Schritte der letzten Tage in dein Konto, ohne dass sich eine Seite öffnet. Wegmarken holt sie sich dort bei jedem Öffnen, auch auf anderen Geräten. Einmal einrichten, danach läuft es von allein.</p>
+        <p class="muted">Dein iPhone schickt jeden Abend die Schritte der letzten Tage in dein Konto, ohne dass sich eine Seite öffnet. Die Seite holt sie sich dort bei jedem Öffnen, auch auf anderen Geräten. Einmal einrichten, danach läuft es von allein.</p>
         <p class="small" id="autoStand"></p>
         <div class="row"><button class="btn primary" id="autoKey">🔑 Schlüssel erzeugen</button><button class="btn" id="autoHol">Jetzt abgleichen</button></div>
         <div id="autoAnl" hidden class="stack">
@@ -282,12 +299,12 @@ details.card[open] summary{margin-bottom:10px}
           <p><code id="autoUrl"></code></p>
           <button class="btn" id="autoKopie">📋 Link kopieren</button>
           <ol class="steps">
-            <li>App <b>Kurzbefehle</b> → <b>+</b>, Name „Wegmarken“.</li>
+            <li>App <b>Kurzbefehle</b> → <b>+</b>, Name „Schritte senden“.</li>
             <li>Aktion <b>Health-Samples suchen</b>: Typ <b>Schritte</b>, Startdatum <b>in den letzten 7 Tagen</b>, Gruppieren nach <b>Tag</b>.</li>
             <li>Aktion <b>Wiederholen mit jedem Objekt</b>, darin <b>Text</b>: <b>Startdatum</b> (Format Eigenes <code>yyyy-MM-dd</code>), <code>:</code>, <b>Wert</b>.</li>
             <li>Danach <b>Text kombinieren</b> mit Trennzeichen <code>;</code>.</li>
             <li>Aktion <b>Inhalt von URL abrufen</b>: der Link von oben, Methode <b>POST</b>, Anfragetext <b>Datei</b> = kombinierter Text.</li>
-            <li>Tab <b>Automation</b> → <b>+</b> → <b>Tageszeit</b> (z. B. 22 Uhr, täglich) → <b>Sofort ausführen</b> → Kurzbefehl „Wegmarken“.</li>
+            <li>Tab <b>Automation</b> → <b>+</b> → <b>Tageszeit</b> (z. B. 22 Uhr, täglich) → <b>Sofort ausführen</b> → Kurzbefehl „Schritte senden“.</li>
           </ol>
         </div>
       </div>
@@ -297,16 +314,16 @@ details.card[open] summary{margin-bottom:10px}
       <h2>iPhone: Schritte per Kurzbefehl</h2>
       <p class="muted">Eine Webseite kann Apple Health nicht direkt lesen. Ein Kurzbefehl kann das aber und schickt die Zahlen hierher. Einmal einrichten, danach ein Tippen (oder automatisch jeden Abend).</p>
       <ol class="steps">
-        <li>App <b>Kurzbefehle</b> öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen, Name „Wegmarken“.</li>
+        <li>App <b>Kurzbefehle</b> öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen, Name „Schritte senden“.</li>
         <li>Aktion <b>Health-Samples suchen</b> hinzufügen: Typ <b>Schritte</b>, Filter <b>Startdatum ist in den letzten 7 Tagen</b>, <b>Gruppieren nach Tag</b>, Einheit Anzahl.</li>
         <li>Aktion <b>Wiederholen mit jedem Objekt</b>. Darin die Aktion <b>Text</b> mit diesem Inhalt: Variable <b>Wiederholungsobjekt</b> → antippen → <b>Startdatum</b>, Datumsformat <b>Eigenes</b> mit <code>yyyy-MM-dd</code>, dann ein Doppelpunkt <code>:</code>, dann nochmal <b>Wiederholungsobjekt</b> → <b>Wert</b>.</li>
         <li>Nach dem Wiederholen: Aktion <b>Text kombinieren</b> (Ergebnisse von Wiederholen, Trennzeichen <b>Eigenes</b>: <code>;</code>).</li>
         <li>Aktion <b>In Zwischenablage kopieren</b> mit dem kombinierten Text.</li>
         <li>Aktion <b>URL</b> mit <code id="urlVorlage"></code> und dahinter dem kombinierten Text, dann <b>URLs öffnen</b>.</li>
       </ol>
-      <p class="muted">Safari öffnet diese Seite und übernimmt die Tage sofort. Nutzt du Wegmarken als App auf dem Home-Bildschirm, tippe dort auf <b>📋 Aus Zwischenablage</b>, denn Home-Bildschirm-Apps haben auf dem iPhone einen eigenen Speicher.</p>
+      <p class="muted">Safari öffnet diese Seite und übernimmt die Tage sofort. Nutzt du die Seite als App auf dem Home-Bildschirm, tippe dort auf <b>📋 Aus Zwischenablage</b>, denn Home-Bildschirm-Apps haben auf dem iPhone einen eigenen Speicher.</p>
       <p class="muted"><b>Optional, genauer:</b> eine zweite Abfrage <b>Distanz (Gehen + Laufen)</b> in km, ebenfalls nach Tag gruppiert, und pro Tag <code>Datum:Schritte:km</code> schreiben. Dann zählt die gemessene Strecke statt der Schrittlänge.</p>
-      <p class="muted"><b>Automatisch:</b> Kurzbefehle → Automation → Tageszeit, z. B. 21 Uhr, „Sofort ausführen“, Kurzbefehl „Wegmarken“.</p>
+      <p class="muted"><b>Automatisch:</b> Kurzbefehle → Automation → Tageszeit, z. B. 21 Uhr, „Sofort ausführen“, Kurzbefehl „Schritte senden“.</p>
       <div class="row"><button class="btn" id="testLink">Beispiel-Link testen</button></div>
     </section>
 
@@ -370,6 +387,11 @@ details.card[open] summary{margin-bottom:10px}
 
 <script src="logik.js"></script>
 <script src="challenges.js"></script>
+<script src="routen-stadt.js"></script>
+<script src="routen-natur.js"></script>
+<script src="routen-comic.js"></script>
+<script src="routen-kultur-a.js"></script>
+<script src="routen-kultur-b.js"></script>
 <script>
 (function () {
   "use strict";
@@ -386,6 +408,7 @@ details.card[open] summary{margin-bottom:10px}
   st.einst = Object.assign({ziel: 8000, schritt: 75}, st.einst);
   function speichern() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("Speichern im Browser nicht möglich"); } }
 
+  const KATS = S.KATEGORIEN;
   const chById = id => CH.find(c => c.id === id);
   const aktivVon = id => st.aktiv.find(a => a.id === id);
   const fort = (ch, a) => S.fortschritt(ch, a, st.tage, st.einst.schritt, heute());
@@ -444,29 +467,58 @@ details.card[open] summary{margin-bottom:10px}
       <text x="150" y="40" text-anchor="end" font-size="30">${ch.emoji}</text>
     </svg>`;
   }
+  const ARTEN = {r: ["📍", "Realer Ort"], m: ["✨", "Mythos und Sage"], d: ["📖", "Dichtung"]};
+  function samen(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } let x = h >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return (x % 1000) / 1000; }; }
+  /* Postkarte: eigene kleine Zeichnung (Himmel, Hügel, Sonne), ein Kartenausschnitt mit der Route und der Wegmarke, Briefmarke und Stempel. Keine fremden Bilder. */
+  function postkarteSVG(ch, i) {
+    const s = ch.stopps[i], [a, b] = ch.farben, id = "p" + (++uid), rnd = samen(ch.id + s[0]);
+    const p = projektion(ch, 112, 70, 8), q = p(s[1], s[2]);
+    const line = ch.stopps.map(x => p(x[1], x[2]).map(v => v.toFixed(1)).join(",")).join(" ");
+    let h1 = "M0 150", h2 = "M0 170";
+    for (let x = 0; x <= 300; x += 30) { h1 += `L${x} ${(118 + rnd() * 32).toFixed(0)}`; h2 += `L${x} ${(146 + rnd() * 26).toFixed(0)}`; }
+    h1 += "L300 200L0 200Z"; h2 += "L300 200L0 200Z";
+    const name = s[0], teile = name.length > 18 && name.includes(" ") ? (() => { const m = name.split(" "); let k = 0, best = 99, acc = 0; for (let j = 0; j < m.length - 1; j++) { acc += m[j].length + 1; const dd = Math.abs(name.length / 2 - acc); if (dd < best) { best = dd; k = j + 1; } } return [m.slice(0, k).join(" "), m.slice(k).join(" ")]; })() : [name];
+    const fs = Math.max(...teile.map(t => t.length)) > 17 ? 15 : Math.max(...teile.map(t => t.length)) > 12 ? 18 : 22;
+    const art = (s[6] && ARTEN[s[6]]) ? ARTEN[s[6]][0] : "📍";
+    return `<svg class="pk" viewBox="0 0 300 200" role="img" aria-label="Postkarte ${esc(name)}" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(a, 8)}"/><stop offset="1" stop-color="${shade(b, -6)}"/></linearGradient><clipPath id="${id}c"><rect x="6" y="6" width="288" height="188" rx="6"/></clipPath></defs>
+      <rect width="300" height="200" rx="9" fill="#fbf7ee"/>
+      <g clip-path="url(#${id}c)"><rect width="300" height="200" fill="url(#${id})"/>
+      <circle cx="${70 + Math.round(rnd() * 90)}" cy="${44 + Math.round(rnd() * 22)}" r="${16 + Math.round(rnd() * 8)}" fill="${b}" fill-opacity=".85"/>
+      <path d="${h1}" fill="${shade(a, -18)}" fill-opacity=".85"/><path d="${h2}" fill="${shade(a, -34)}"/></g>
+      <rect x="6" y="6" width="288" height="188" rx="6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <text x="16" y="30" font-family="'Bricolage Grotesque',Georgia,serif" font-style="italic" font-size="12" fill="#fff" fill-opacity=".92">Gruß aus</text>
+      ${teile.map((t, j) => `<text x="16" y="${52 + j * (fs + 3)}" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="${fs}" fill="#fff" paint-order="stroke" stroke="#000" stroke-opacity=".28" stroke-width="3">${esc(t)}</text>`).join("")}
+      <text x="16" y="${52 + teile.length * (fs + 3) + 6}" font-size="11" fill="#fff" fill-opacity=".9">${art} ${esc(ch.title)}</text>
+      <g transform="translate(22 156)"><text font-size="30">${ch.emoji}</text></g>
+      <g transform="translate(168 112)"><rect width="120" height="76" rx="6" fill="#fff" fill-opacity=".88" stroke="#fff"/><g transform="translate(4 3)"><polyline points="${line}" fill="none" stroke="${shade(a, -10)}" stroke-width="1.6" stroke-dasharray="2 2.5" stroke-linejoin="round"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7" fill="${b}" fill-opacity=".5"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.6" fill="#c2410c" stroke="#fff" stroke-width="1.2"/></g></g>
+      <g transform="translate(240 14)"><rect width="46" height="54" fill="${b}" stroke="#fff" stroke-width="3" stroke-dasharray="3 2"/><text x="23" y="32" text-anchor="middle" font-size="22">${ch.emoji}</text><text x="23" y="48" text-anchor="middle" font-size="8" font-weight="700" fill="#3b2a12">${i + 1}/${ch.stopps.length}</text></g>
+      <g transform="translate(212 46) rotate(-12)"><circle r="19" fill="none" stroke="#3b2a12" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="3 2"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="#3b2a12" fill-opacity=".65">${esc(S.fmtKm(s[3]))}</text></g>
+    </svg>`;
+  }
+  /* Karte der Route (schematisch, ohne Kartenkacheln): gelaufen = durchgezogen in Orange, noch offen = gestrichelt grau, passierte Wegmarken ausgefüllt. */
   function kartenSVG(ch, f) {
     const W = 640, H = 360, p = projektion(ch, W, H, 40);
     const pts = ch.stopps.map(s => p(s[1], s[2]));
-    const line = pts.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ");
-    // erledigter Teil bis zur aktuellen Position
+    const fmt = a => a.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ");
     const pos = S.position(ch, f ? f.km : 0), pp = p(pos[0], pos[1]);
     const done = [];
-    ch.stopps.forEach((s, i) => { if (f && s[3] <= f.km) done.push(pts[i]); });
-    done.push(pp);
+    ch.stopps.forEach((s, i) => { if (f && s[3] <= f.km + 1e-9) done.push(pts[i]); });
+    if (f) done.push(pp);
     let g = "";
     for (let x = 0; x <= W; x += 40) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
     for (let y = 0; y <= H; y += 40) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
     const dots = pts.map((q, i) => {
-      const da = f && ch.stopps[i][3] <= f.km;
-      return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i === 0 || i === pts.length - 1 ? 7 : 5}" fill="${da ? ch.farben[0] : "var(--surface)"}" stroke="${ch.farben[0]}" stroke-width="2.5"><title>${esc(ch.stopps[i][0])}</title></circle>`;
+      const da = f && ch.stopps[i][3] <= f.km + 1e-9, gross = i === 0 || i === pts.length - 1;
+      return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${gross ? 8 : 6}" fill="${da ? "var(--accent2)" : "var(--surface)"}" stroke="${da ? "#fff" : "var(--muted)"}" stroke-width="2.5"><title>${esc(ch.stopps[i][0])}</title></circle>`;
     }).join("");
-    const lbl = [0, pts.length - 1].map(i => `<text x="${Math.min(W - 90, Math.max(90, pts[i][0])).toFixed(1)}" y="${(pts[i][1] < 30 ? pts[i][1] + 26 : pts[i][1] - 13).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--chip)" stroke-width="4">${esc(ch.stopps[i][0])}</text>`).join("");
-    return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Route mit deiner Position">
+    const lbl = [0, pts.length - 1].map(i => `<text x="${Math.min(W - 90, Math.max(90, pts[i][0])).toFixed(1)}" y="${(pts[i][1] < 30 ? pts[i][1] + 28 : pts[i][1] - 14).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--chip)" stroke-width="4">${esc(ch.stopps[i][0])}</text>`).join("");
+    return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Karte der Route mit deiner Position">
       <g stroke="var(--line)" stroke-width="1" opacity=".6">${g}</g>
-      <polyline points="${line}" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      <polyline points="${done.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${ch.farben[0]}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${fmt(pts)}" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/>
+      ${f && done.length > 1 ? `<polyline points="${fmt(done)}" fill="none" stroke="var(--accent2)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
       ${dots}${lbl}
-      ${f ? `<g transform="translate(${pp[0].toFixed(1)} ${pp[1].toFixed(1)})"><circle r="15" fill="var(--accent2)" fill-opacity=".25"/><circle r="9" fill="var(--accent2)" stroke="#fff" stroke-width="3"/></g>` : ""}
+      ${f ? `<g transform="translate(${pp[0].toFixed(1)} ${pp[1].toFixed(1)})"><circle r="16" fill="var(--accent)" fill-opacity=".25"/><circle r="9" fill="var(--accent)" stroke="#fff" stroke-width="3"/></g>` : ""}
     </svg>`;
   }
 
@@ -474,7 +526,7 @@ details.card[open] summary{margin-bottom:10px}
   const VIEWS = ["start", "challenges", "abzeichen", "mehr"];
   function gehe(v, anker) {
     if (v === "eintragen") return eintragen();
-    $("detail").hidden = true; document.body.classList.remove("im-detail");
+    $("detail").hidden = true; offeneId = null; document.body.classList.remove("im-detail");
     VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
     document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.go === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     render();
@@ -487,6 +539,7 @@ details.card[open] summary{margin-bottom:10px}
 
   /* ---------- Rendern ---------- */
   function render() {
+    if (offeneId && !$("detail").hidden) detail(offeneId, true);
     renderHeute(); renderAktiv(); renderAbzeichen(); renderKatalog(); renderSync(); renderMehr();
   }
   function renderHeute() {
@@ -507,25 +560,55 @@ details.card[open] summary{margin-bottom:10px}
       `<div class="zl" style="bottom:${(ziel / max * 70).toFixed(1)}px"></div>`;
     $("bars").style.position = "relative";
   }
-  function renderAktiv() {
-    const box = $("aktivListe");
-    if (!st.aktiv.length) {
-      box.innerHTML = `<div class="card"><p><b>Noch keine Challenge gestartet.</b></p><p class="muted" style="margin-top:4px">Fang mit der Alster-Runde an (Code <b>ALSTER</b>, 7,6 km) oder such dir eine große Reise aus.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-start="alster">Alster-Runde starten</button><button class="btn" data-go="challenges">Alle ansehen</button></div></div>`;
-      return;
+  /* ---------- Welche Route zählt gerade? Es gibt immer nur eine aktive Route. ---------- */
+  function pausiere(a) {
+    const ch = chById(a.id); if (!ch || a.pause || a.fertigAm) return;
+    const f = S.fortschritt(ch, a, st.tage, st.einst.schritt, S.addDays(heute(), -1));
+    a.fest = Math.min(f.kmRoh, S.gesamtKm(ch)); a.pause = true;
+  }
+  function aktuell() {
+    for (let i = st.aktiv.length - 1; i >= 0; i--) {
+      const a = st.aktiv[i], ch = chById(a.id);
+      if (!ch || a.pause || a.fertigAm) continue;
+      const f = fort(ch, a);
+      if (f.fertig || f.abgelaufen) continue;
+      return {a, ch, f};
     }
-    const liste = st.aktiv.map(a => ({a, ch: chById(a.id)})).filter(x => x.ch).map(x => Object.assign(x, {f: fort(x.ch, x.a)}));
-    liste.sort((x, y) => (x.f.fertig - y.f.fertig) || (y.f.pct - x.f.pct));
-    box.innerHTML = liste.map(({ch, f}) => `<button class="card aktiv" data-detail="${ch.id}">
-      ${badgeSVG(Object.assign({}, ch, {}), "")}
-      <div><h3>${esc(ch.title)}${f.art === "lauf" ? '<span class="pill lauf">🏃 Lauf</span>' : ""}${f.fertig ? '<span class="pill done">Geschafft</span>' : ""}</h3>
+    return null;
+  }
+  function normalisiere() {
+    st.aktiv.forEach(a => { const ch = chById(a.id); if (ch && !a.fertigAm && !a.pause) { const f = fort(ch, a); if (f.fertig) a.fertigAm = f.fertigAm; } });
+    const lauf = st.aktiv.filter(a => !a.pause && !a.fertigAm && chById(a.id) && !fort(chById(a.id), a).abgelaufen);
+    lauf.slice(0, -1).forEach(pausiere);
+  }
+
+  function renderAktiv() {
+    const box = $("aktivListe"), cur = aktuell();
+    const alle = st.aktiv.map(a => ({a, ch: chById(a.id)})).filter(x => x.ch).map(x => Object.assign(x, {f: fort(x.ch, x.a)}));
+    const karte = ({ch, f}, pill) => `<button class="card aktiv" data-detail="${ch.id}">
+      ${badgeSVG(ch, "")}
+      <div><h3>${esc(ch.title)}${pill || ""}</h3>
       <div class="meter"><div style="width:${(f.pct * 100).toFixed(1)}%"></div></div>
       <p class="small"><b style="color:var(--fg)">${S.fmtKm(f.km)}</b> von ${S.fmtKm(f.total)} · ${Math.floor(f.pct * 100)} %</p>
-      <p class="small">${f.fertig ? "Ziel erreicht am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") : f.abgelaufen ? "Zeit abgelaufen. Neu starten?" : "Nächste Etappe: " + esc(f.naechster[0]) + " in " + S.fmtKm(f.bisNaechster)}${f.tageUebrig !== null && !f.fertig && !f.abgelaufen ? " · noch " + f.tageUebrig + " Tage" : ""}</p></div>
-    </button>`).join("");
+      <p class="small">${f.fertig ? "Ziel erreicht" + (f.fertigAm ? " am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") : "") : f.abgelaufen ? "Zeit abgelaufen. Neu starten?" : f.pause ? "Pausiert. Zum Fortsetzen öffnen." : "Nächste Wegmarke: " + esc(f.naechster[0]) + " in " + S.fmtKm(f.bisNaechster)}${f.tageUebrig !== null && !f.fertig && !f.abgelaufen && !f.pause && !ch.weich ? " · noch " + f.tageUebrig + " Tage" : ""}${f.plan !== null ? " · Tag " + f.tagNr + " von " + ch.tage : ""}</p></div>
+    </button>`;
+    let html = "";
+    if (cur) html += karte(cur, '<span class="pill">läuft</span>' + (cur.f.art === "lauf" ? '<span class="pill lauf">🏃 Lauf</span>' : ""));
+    else html += `<div class="card"><p><b>${alle.length ? "Gerade läuft keine Route." : "Noch keine Challenge gewählt."}</b></p><p class="muted" style="margin-top:4px">Such dir zuerst die Art aus: ${KATS.map(k => k.emoji + " " + k.title.replace("-Challenge", "")).join(", ")}. Danach wählst du die Route.</p><div class="row" style="margin-top:12px">${KATS.map(k => `<button class="btn" data-kat="${k.id}">${k.emoji} ${esc(k.title.replace("-Challenge", ""))}</button>`).join("")}</div></div>`;
+    const rest = alle.filter(x => !cur || x.a !== cur.a);
+    rest.sort((x, y) => (x.f.fertig - y.f.fertig) || (y.f.pct - x.f.pct));
+    html += rest.map(x => karte(x, x.f.fertig ? '<span class="pill done">Geschafft</span>' : x.f.pause ? '<span class="pill">pausiert</span>' : "")).join("");
+    html += `<button class="btn" data-go="challenges">${cur ? "Andere Route wählen" : "Route wählen"}</button>`;
+    box.innerHTML = html;
     box.querySelectorAll(".aktiv svg").forEach(s => { s.style.width = "88px"; s.style.height = "88px"; });
   }
   function abzeichenListe() {
-    const ch = CH.map(c => { const a = aktivVon(c.id); const f = a ? fort(c, a) : null; return Object.assign({}, c, {erreicht: !!(f && f.fertig), datum: f && f.fertigAm}); });
+    const ch = [];
+    CH.forEach(c => {
+      const a = aktivVon(c.id); const f = a ? fort(c, a) : null, fertig = !!(f && f.fertig);
+      ch.push(Object.assign({}, c, {erreicht: fertig, datum: f && f.fertigAm, text: c.weich ? "Ziel erreicht, auch mit Verspätung." : "Ziel erreicht."}));
+      if (c.weich) ch.push(Object.assign({}, c, {id: c.id + "-gold", title: "Pünktlich: " + c.title, farben: ["#92400e", "#fde047"], erreicht: !!(f && f.fertig && f.puenktlich), datum: f && f.puenktlich ? f.fertigAm : null, nurDetail: c.id, text: "In " + c.tage + " Tagen geschafft."}));
+    });
     const ms = S.meilensteine(st.tage, st.einst.schritt, st.einst.ziel).map(m => Object.assign(m, {form: "kreis"}));
     return {ch, ms};
   }
@@ -534,23 +617,37 @@ details.card[open] summary{margin-bottom:10px}
     const alle = ch.concat(ms), erreicht = alle.filter(x => x.erreicht);
     const kurz = $("abzKurz");
     if (!erreicht.length) {
-      kurz.innerHTML = `<div class="intro"><div class="badges">${[ch[0], ch[3], ch[8]].map(c => `<span class="badge">${badgeSVG(c)}</span>`).join("")}</div><p>Sammle digitale Abzeichen, indem du Challenges schaffst und Meilensteine erreichst. Los geht's!</p></div>`;
+      kurz.innerHTML = `<div class="intro"><div class="badges">${[CH.find(c => c.id === "alster"), CH.find(c => c.id === "odyssee"), CH.find(c => c.id === "paris")].filter(Boolean).map(c => `<span class="badge">${badgeSVG(c)}</span>`).join("")}</div><p>Sammle digitale Abzeichen, indem du Routen schaffst und Meilensteine erreichst. Los geht's!</p></div>`;
     } else {
       kurz.innerHTML = `<div class="badges">${erreicht.map(x => `<button class="badge" data-abz="${x.id}">${badgeSVG(x)}${esc(x.title)}</button>`).join("")}</div><p class="small" style="margin-top:6px">${erreicht.length} von ${alle.length} gesammelt</p>`;
     }
     const kachel = x => `<button class="badge ${x.erreicht ? "" : "zu"}" data-abz="${x.id}">${badgeSVG(x)}<b>${esc(x.title)}</b>${x.erreicht ? (x.datum ? S.parse(x.datum).toLocaleDateString("de-DE") : "erreicht") : (x.stopps ? S.fmtKm(S.gesamtKm(x)) : esc(x.text))}</button>`;
-    $("abzCh").innerHTML = ch.map(kachel).join("");
+    $("abzCh").innerHTML = KATS.map(k => `<h3 style="margin:16px 0 8px">${k.emoji} ${esc(k.title)}</h3><div class="badgegrid">${ch.filter(x => x.kat === k.id).map(kachel).join("")}</div>`).join("");
     $("abzMs").innerHTML = ms.map(kachel).join("");
   }
   function tile(ch) {
     const a = aktivVon(ch.id), f = a ? fort(ch, a) : null;
-    const tag = f ? (f.fertig ? "✓ Geschafft" : Math.floor(f.pct * 100) + " %") : (ch.art === "lauf" ? "🏃 Lauf" : "") + (ch.tage ? " · " + ch.tage + " Tage" : "");
+    const tag = f ? (f.fertig ? "✓ Geschafft" : f.pause ? "pausiert " + Math.floor(f.pct * 100) + " %" : Math.floor(f.pct * 100) + " %") : (ch.art === "lauf" ? "🏃 Lauf" : "") + (ch.tage ? " · " + ch.tage + " Tage" : "");
     return `<button class="tile" data-detail="${ch.id}">${artSVG(ch)}${tag.trim() ? `<span class="tag">${tag}</span>` : ""}<span class="lbl"><b>${esc(ch.title)}</b><span>${S.fmtKm(S.gesamtKm(ch))} · ${esc(ch.ort)}</span></span></button>`;
   }
+  let wahlKat = null;
   function renderKatalog() {
-    $("katalog").innerHTML = CH.map(tile).join("");
-    const offen = CH.filter(c => !aktivVon(c.id));
-    $("empfehlung").innerHTML = (offen.length ? offen : CH).map(tile).join("");
+    const cur = aktuell();
+    let html = cur ? `<p class="muted" style="margin-bottom:12px">Gerade läuft: <b>${esc(cur.ch.title)}</b>. Wenn du eine andere Route startest, wird sie pausiert und behält ihren Stand. Es zählt immer nur die aktive Route.</p>` : "";
+    if (!wahlKat) {
+      html += `<h2 style="margin-bottom:10px">1. Welche Art von Challenge?</h2><div class="arten">${KATS.map(k => {
+        const n = CH.filter(c => c.kat === k.id);
+        return `<button class="art-karte" data-kat="${k.id}" style="background:linear-gradient(135deg,${k.farben[0]},${shade(k.farben[0], -20)});color:#fff"><span class="e">${k.emoji}</span><b>${esc(k.title)}</b><span>${esc(k.text)}</span><span class="n">${n.length} Routen</span></button>`;
+      }).join("")}</div>`;
+    } else {
+      const k = KATS.find(x => x.id === wahlKat);
+      html += `<button class="link" data-kat="" style="margin-bottom:8px">← Andere Art wählen</button><h2 style="margin-bottom:4px">${k.emoji} ${esc(k.title)}</h2><p class="muted" style="margin-bottom:12px">2. Wähle eine Route. ${esc(k.text)}</p><div class="katalog">${CH.filter(c => c.kat === k.id).map(tile).join("")}</div>`;
+    }
+    $("katalog").innerHTML = html;
+    // Empfehlung: pro Art die erste noch nicht gestartete Route
+    const rec = []; KATS.forEach(k => { const c = CH.find(x => x.kat === k.id && !aktivVon(x.id)); if (c) rec.push(c); });
+    CH.filter(c => !aktivVon(c.id) && !rec.includes(c)).slice(0, 4).forEach(c => rec.push(c));
+    $("empfehlung").innerHTML = rec.map(tile).join("");
   }
   function renderSync() {
     if (st.sync) {
@@ -571,32 +668,54 @@ details.card[open] summary{margin-bottom:10px}
   const basisUrl = () => location.href.split("#")[0].split("?")[0];
 
   /* ---------- Detail ---------- */
-  function detail(id) {
+  function planStopp(ch, tag) { const l = ch.stopps.filter(x => x[7] !== undefined && x[7] <= tag); return l.length ? l[l.length - 1] : ch.stopps[0]; }
+  function fahrplanHTML(ch, f) {
+    const proTag = S.gesamtKm(ch) / ch.tage, schritte = Math.round(proTag * 100000 / st.einst.schritt);
+    let t = `<p class="small">Fahrplan wie bei Fogg: ${S.fmtKm(proTag)} pro Tag, bei deiner Schrittlänge etwa ${S.fmtZahl(schritte)} Schritte.</p>`;
+    if (f.plan === null) return t;
+    const d = f.vorsprung, n = Math.round(Math.abs(d) * 100000 / st.einst.schritt);
+    const ps = planStopp(ch, f.tagNr);
+    const kopf = f.tagNr > ch.tage ? `Tag ${f.tagNr}, ${f.tagNr - ch.tage} über den ${ch.tage} Tagen` : `Tag ${f.tagNr} von ${ch.tage}`;
+    t = `<div class="plan"><b>${kopf}</b><p>Nach Fahrplan wärst du jetzt bei <b>${esc(ps[0])}</b> (${S.fmtKm(f.plan)}). ${Math.abs(d) < 0.05 ? "Du liegst genau im Plan." : d > 0 ? "Du bist <b>" + S.fmtKm(d) + " voraus</b>, das sind etwa " + S.fmtZahl(n) + " Schritte Vorsprung." : "Du liegst <b>" + S.fmtKm(-d) + " hinter dem Plan</b>, etwa " + S.fmtZahl(n) + " Schritte. Das holst du mit ein paar längeren Tagen wieder auf."}</p><p class="small">Kein Druck: Auch mit Verspätung bekommst du das Abzeichen, pünktlich gibt es die goldene Stufe.</p></div>` + t;
+    return t;
+  }
+  function stoppHTML(ch, s, i, f, a) {
+    const da = f && f.km >= s[3] - 1e-9, next = f && !da && f.naechster === s;
+    const zu = f ? !da && !next : i > 1;
+    const art = s[6] && ARTEN[s[6]] ? `<span class="art-tag" title="${ARTEN[s[6]][1]}">${ARTEN[s[6]][0]} ${ARTEN[s[6]][1]}</span>` : "";
+    return `<li class="${da ? "da" : next ? "next" : zu ? "zu" : ""}"><span class="dot">${da ? "✓" : i + 1}</span><span class="txt"><b>${esc(s[0])}</b> ${ch.kat === "kultur" ? art : ""}<p>${esc(s[4])}</p>${!zu && s[5] ? `<details><summary>Mehr erfahren</summary><p>${esc(s[5])}</p></details>` : ""}${da ? `<button class="link" data-post="${ch.id}:${i}">✉️ Postkarte ansehen</button>` : ""}</span><span class="km">${S.fmtKm(s[3])}</span></li>`;
+  }
+  let offeneId = null;
+  function detail(id, still) {
     const ch = chById(id); if (!ch) return;
+    offeneId = id;
     const a = aktivVon(id), f = a ? fort(ch, a) : null;
-    $("dHero").innerHTML = artSVG(ch) + `<button class="x" id="dZu">← Zurück</button><div class="in"><p class="small" style="color:#fff;opacity:.85">${esc(ch.ort)} · ${S.fmtKm(S.gesamtKm(ch))}${ch.art === "lauf" ? " · nur Läufe" : ""}${ch.tage ? " · " + ch.tage + " Tage Zeit" : ""}</p><h1>${esc(ch.title)}</h1></div>`;
-    let kopf = `<div class="card"><div style="display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center">${badgeSVG(ch).replace("<svg", '<svg style="width:96px;height:96px"')}<div><p>${esc(ch.text)}</p><p class="small" style="margin-top:6px">${ch.stopps.length - 1} Etappen · Code <b>${ch.code}</b></p></div></div>`;
+    const k = KATS.find(x => x.id === ch.kat);
+    $("dHero").innerHTML = artSVG(ch) + `<button class="x" id="dZu">← Zurück</button><div class="in"><p class="small" style="color:#fff;opacity:.85">${k ? k.emoji + " " + esc(k.title) + " · " : ""}${esc(ch.ort)} · ${S.fmtKm(S.gesamtKm(ch))}${ch.art === "lauf" ? " · nur Läufe" : ""}${ch.tage ? " · " + ch.tage + " Tage Zeit" : ""}</p><h1>${esc(ch.title)}</h1></div>`;
+    let kopf = `<div class="card"><div style="display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center">${badgeSVG(ch).replace("<svg", '<svg style="width:96px;height:96px"')}<div><p>${esc(ch.text)}</p><p class="small" style="margin-top:6px">${ch.stopps.length - 1} Etappen · Code <b>${ch.code}</b></p></div></div>${ch.echt ? `<p class="small hinweis"><b>Was ist echt?</b> ${esc(ch.echt)}</p>` : ""}${ch.fahrplan ? fahrplanHTML(ch, f || {plan: null}) : ""}`;
+    const cur = aktuell();
     if (f) {
       kopf += `<div class="meter" style="height:14px;margin-top:14px"><div style="width:${(f.pct * 100).toFixed(1)}%"></div></div>
-        <p><b>${S.fmtKm(f.km)}</b> von ${S.fmtKm(f.total)} · gestartet am ${S.parse(a.start).toLocaleDateString("de-DE")}${f.tageUebrig !== null && !f.fertig ? (f.abgelaufen ? " · Zeit abgelaufen" : " · noch " + f.tageUebrig + " Tage") : ""}</p>
-        <p class="muted">${f.fertig ? "🏁 Geschafft am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") + "!" : "Noch " + S.fmtKm(f.total - f.km) + " bis zum Ziel. " + (S.summen(st.tage).tage ? "Bei deinem Schnitt der letzten 14 Tage etwa " + prognose(ch, a, f) : "")}</p>
-        <div class="row" style="margin-top:12px"><button class="btn" data-neu="${id}">Neu starten</button><button class="btn warn" data-weg="${id}">Entfernen</button></div>`;
+        <p><b>${S.fmtKm(f.km)}</b> von ${S.fmtKm(f.total)}${f.pause || f.fertig ? "" : " · gestartet am " + S.parse(a.start).toLocaleDateString("de-DE")}${f.tageUebrig !== null && !f.fertig && !f.pause && !ch.weich ? (f.abgelaufen ? " · Zeit abgelaufen" : " · noch " + f.tageUebrig + " Tage") : ""}</p>
+        <p class="muted">${f.fertig ? "🏁 Geschafft" + (f.fertigAm ? " am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") : "") + (f.puenktlich === true ? " und pünktlich" : f.puenktlich === false ? " mit etwas Verspätung" : "") + "!" : f.pause ? "Diese Route ist pausiert, deine Schritte zählen gerade für eine andere." : "Noch " + S.fmtKm(f.total - f.km) + " bis zum Ziel. " + (S.summen(st.tage).tage ? "Bei deinem Schnitt der letzten 14 Tage etwa " + prognose(ch, a, f) : "")}</p>
+        <div class="row" style="margin-top:12px">${f.pause && !f.fertig ? `<button class="btn primary" data-fort="${id}">Fortsetzen</button>` : ""}${f.fertig ? "" : `<button class="btn" data-neu="${id}">Neu starten</button>`}<button class="btn warn" data-weg="${id}">Entfernen</button></div>`;
     } else {
       kopf += `<div class="grid2" style="margin-top:14px"><label class="f">Startdatum<input type="date" id="dStart" value="${heute()}" max="${heute()}"></label>
         ${ch.art === "lauf" ? `<p class="small" style="align-self:end">🏃 Hier zählen nur gelaufene km.</p>` : `<label class="f" style="align-self:end"><input type="checkbox" id="dLauf" style="width:auto;margin-right:6px">Nur Läufe zählen</label>`}</div>
-        <p class="small" style="margin-top:6px">Ein Startdatum in der Vergangenheit zählt deine bisher eingetragenen Tage mit.</p>
+        <p class="small" style="margin-top:6px">Ein Startdatum in der Vergangenheit zählt deine bisher eingetragenen Tage mit.${cur ? " Deine aktuelle Route „" + esc(cur.ch.title) + "“ wird dabei " + (cur.ch.tage ? "beendet, weil sie ein Zeitlimit hat." : "pausiert und behält ihren Stand.") : ""}</p>
         <div class="row" style="margin-top:12px"><button class="btn primary" data-los="${id}">Challenge starten</button></div>`;
     }
     kopf += `</div>`;
-    const karte = `<div>${kartenSVG(ch, f)}</div>`;
-    const stopps = `<div class="card"><h2 style="margin-bottom:6px">Etappen</h2><ol class="stopps">${ch.stopps.map((s, i) => {
-      const da = f && f.km >= s[3] - 1e-9, next = f && !da && f.naechster && f.naechster === s;
-      const zu = f ? !da && !next : i > 1;
-      return `<li class="${da ? "da" : next ? "next" : zu ? "zu" : ""}"><span class="dot">${da ? "✓" : i + 1}</span><span class="txt"><b>${esc(s[0])}</b><p>${esc(s[4])}</p></span><span class="km">${S.fmtKm(s[3])}</span></li>`;
-    }).join("")}</ol></div>`;
-    $("dBody").innerHTML = kopf + karte + stopps;
-    $("detail").hidden = false; document.body.classList.add("im-detail"); window.scrollTo(0, 0);
-    $("dZu").onclick = () => { $("detail").hidden = true; document.body.classList.remove("im-detail"); render(); };
+    const karte = `<div>${kartenSVG(ch, f)}<p class="small" style="margin-top:6px">Orange: gelaufene Strecke. Gestrichelt: noch offen. Ausgefüllte Punkte: passierte Wegmarken.</p></div>`;
+    const stopps = `<div class="card"><h2 style="margin-bottom:6px">Wegmarken</h2><ol class="stopps">${ch.stopps.map((s, i) => stoppHTML(ch, s, i, f, a)).join("")}</ol></div>`;
+    let post = "";
+    if (f && f.fertig) {
+      const tage = a && a.fertigAm && a.start ? S.diffDays(a.start, a.fertigAm) + 1 : null;
+      post = `<div class="card"><h2>Deine Postkarten</h2><p class="muted" style="margin:6px 0 12px">${ch.stopps.length} Wegmarken, ${S.fmtKm(f.total)}${tage ? " in " + tage + (tage === 1 ? " Tag" : " Tagen") : ""}. Tippe auf eine Karte, um sie groß zu sehen.</p><div class="postgrid">${ch.stopps.map((s, i) => `<button class="postbtn" data-post="${ch.id}:${i}" aria-label="Postkarte ${esc(s[0])}">${postkarteSVG(ch, i)}</button>`).join("")}</div></div>`;
+    }
+    $("dBody").innerHTML = kopf + karte + stopps + post;
+    $("detail").hidden = false; document.body.classList.add("im-detail"); if (!still) window.scrollTo(0, 0);
+    $("dZu").onclick = () => { $("detail").hidden = true; offeneId = null; document.body.classList.remove("im-detail"); render(); };
   }
   function prognose(ch, a, f) {
     const h = heute(); let km = 0;
@@ -606,25 +725,47 @@ details.card[open] summary{margin-bottom:10px}
     const n = Math.ceil((f.total - f.km) / proTag);
     return (n === 1 ? "1 Tag" : n + " Tage") + " (" + S.fmtKm(proTag) + " pro Tag), also um den " + S.parse(S.addDays(h, n)).toLocaleDateString("de-DE") + ".";
   }
+  function postkarteZeigen(id, i) {
+    const ch = chById(id), s = ch.stopps[i];
+    info(`<div class="celebrate">${postkarteSVG(ch, i)}<h2 style="margin-top:10px">${esc(s[0])}</h2><p class="muted">${esc(s[4])}</p>${s[5] ? `<details style="text-align:left;margin-top:8px"><summary><b>Mehr erfahren</b></summary><p class="muted" style="margin-top:6px">${esc(s[5])}</p></details>` : ""}</div>`);
+  }
   document.addEventListener("click", e => {
+    const kt = e.target.closest("[data-kat]");
+    if (kt) { wahlKat = kt.dataset.kat || null; if (!$("v-challenges").hidden) renderKatalog(); else gehe("challenges"); return; }
+    const po = e.target.closest("[data-post]"); if (po) { const [id, i] = po.dataset.post.split(":"); return postkarteZeigen(id, +i); }
     const d = e.target.closest("[data-detail]"); if (d) return detail(d.dataset.detail);
     const s = e.target.closest("[data-start]"); if (s) return detail(s.dataset.start);
     const l = e.target.closest("[data-los]");
     if (l) {
       const id = l.dataset.los, ch = chById(id);
+      const cur = aktuell();
       const start = ($("dStart") && $("dStart").value) || heute();
+      if (cur && cur.ch.id !== id) {
+        if (cur.ch.tage) { if (!confirm("„" + cur.ch.title + "“ hat ein Zeitlimit und wird beendet. Trotzdem wechseln?")) return; st.aktiv = st.aktiv.filter(x => x !== cur.a); delete st.gesehen[cur.ch.id]; }
+        else pausiere(cur.a);
+      }
       const a = {id, start: start > heute() ? heute() : start};
       if ($("dLauf") && $("dLauf").checked) a.art = "lauf";
       st.aktiv = st.aktiv.filter(x => x.id !== id).concat(a);
       st.gesehen[id] = fort(ch, a).stopp; // bereits erreichte Etappen nicht nachträglich feiern
       speichern(); toast("„" + ch.title + "“ gestartet. Viel Spaß!"); detail(id); render(); return;
     }
+    const fo = e.target.closest("[data-fort]");
+    if (fo) {
+      const id = fo.dataset.fort, a = aktivVon(id), ch = chById(id), cur = aktuell();
+      if (cur && cur.ch.id !== id) {
+        if (cur.ch.tage) { if (!confirm("„" + cur.ch.title + "“ hat ein Zeitlimit und wird beendet. Trotzdem wechseln?")) return; st.aktiv = st.aktiv.filter(x => x !== cur.a); }
+        else pausiere(cur.a);
+      }
+      a.pause = false; a.start = heute(); st.gesehen[id] = Math.max(st.gesehen[id] || 0, fort(ch, a).stopp);
+      speichern(); toast("„" + ch.title + "“ läuft wieder"); detail(id); render(); return;
+    }
     const n = e.target.closest("[data-neu]");
-    if (n) { const id = n.dataset.neu; if (!confirm("Challenge neu starten? Der Fortschritt beginnt ab heute bei 0.")) return; const a = aktivVon(id); a.start = heute(); st.gesehen[id] = 0; st.gefeiert = st.gefeiert.filter(x => x !== id); speichern(); detail(id); render(); return; }
+    if (n) { const id = n.dataset.neu; if (!confirm("Challenge neu starten? Der Fortschritt beginnt ab heute bei 0.")) return; const a = aktivVon(id); const cur = aktuell(); if (cur && cur.ch.id !== id) { if (cur.ch.tage) st.aktiv = st.aktiv.filter(x => x !== cur.a); else pausiere(cur.a); } a.start = heute(); a.fest = 0; a.pause = false; a.fertigAm = null; st.gesehen[id] = 0; st.gefeiert = st.gefeiert.filter(x => x !== id); speichern(); detail(id); render(); return; }
     const w = e.target.closest("[data-weg]");
     if (w) { const id = w.dataset.weg; if (!confirm("Challenge entfernen? Das Abzeichen verschwindet auch.")) return; st.aktiv = st.aktiv.filter(x => x.id !== id); delete st.gesehen[id]; st.gefeiert = st.gefeiert.filter(x => x !== id); speichern(); detail(id); render(); return; }
     const z = e.target.closest("[data-abz]");
-    if (z) { const {ch, ms} = abzeichenListe(); const x = ch.concat(ms).find(y => y.id === z.dataset.abz); if (x && x.stopps) return detail(x.id); if (x) info(`<div class="celebrate">${x.erreicht ? badgeSVG(x, "b") : badgeSVG(x, "b").replace("<svg", '<svg style="filter:grayscale(1);opacity:.4"')}<h2>${esc(x.title)}</h2><p class="muted">${esc(x.text)}</p><p style="margin-top:8px"><b>${x.erreicht ? "Erreicht!" : "Noch nicht erreicht."}</b></p></div>`); return; }
+    if (z) { const {ch, ms} = abzeichenListe(); const x = ch.concat(ms).find(y => y.id === z.dataset.abz); if (x && x.stopps) return detail(x.nurDetail || x.id); if (x) info(`<div class="celebrate">${x.erreicht ? badgeSVG(x, "b") : badgeSVG(x, "b").replace("<svg", '<svg style="filter:grayscale(1);opacity:.4"')}<h2>${esc(x.title)}</h2><p class="muted">${esc(x.text)}</p><p style="margin-top:8px"><b>${x.erreicht ? "Erreicht!" : "Noch nicht erreicht."}</b></p></div>`); return; }
     const tr = e.target.closest("tr[data-tag]"); if (tr) return eintragen(tr.dataset.tag);
   });
 
@@ -734,14 +875,16 @@ details.card[open] summary{margin-bottom:10px}
   function feiern(vorher) {
     const meldungen = [];
     st.aktiv.forEach(a => {
-      const ch = chById(a.id); if (!ch) return;
+      const ch = chById(a.id); if (!ch || a.pause) return;
       const f = fort(ch, a), alt = st.gesehen[a.id] || 0;
       if (f.fertig && !st.gefeiert.includes(a.id)) {
-        st.gefeiert.push(a.id);
-        meldungen.push(`<div class="celebrate">${badgeSVG(ch, "b")}<h2>Geschafft: ${esc(ch.title)}!</h2><p class="muted">${S.fmtKm(f.total)} in ${S.diffDays(a.start, f.fertigAm) + 1} Tagen. Das Abzeichen gehört dir.</p></div>`);
+        st.gefeiert.push(a.id); a.fertigAm = a.fertigAm || f.fertigAm;
+        const gold = ch.weich && f.puenktlich;
+        const bd = gold ? Object.assign({}, ch, {farben: ["#92400e", "#fde047"], title: "Pünktlich: " + ch.title}) : ch;
+        meldungen.push(`<div class="celebrate">${badgeSVG(bd, "b")}<h2>Geschafft: ${esc(ch.title)}!</h2><p class="muted">${S.fmtKm(f.total)} in ${S.diffDays(a.start, f.fertigAm) + 1} Tagen${gold ? ", pünktlich zum Fahrplan. Du bekommst die goldene Stufe." : ch.weich ? ", mit etwas Verspätung, aber geschafft." : "."} Das Abzeichen gehört dir, alle Postkarten findest du in der Route.</p>${postkarteSVG(ch, ch.stopps.length - 1)}</div>`);
       } else if (f.stopp > alt) {
-        const s = ch.stopps[f.stopp];
-        meldungen.push(`<div class="celebrate"><p class="small">${esc(ch.title)} · Etappe ${f.stopp} von ${ch.stopps.length - 1}</p><div style="font-size:3rem;margin:6px 0">${ch.emoji}</div><h2>${esc(s[0])}</h2><p class="muted" style="margin-top:6px">${esc(s[4])}</p>${f.naechster ? `<p class="small" style="margin-top:10px">Weiter nach ${esc(f.naechster[0])}: ${S.fmtKm(f.bisNaechster)}</p>` : ""}</div>`);
+        const s = ch.stopps[f.stopp], mehr = f.stopp - alt - 1;
+        meldungen.push(`<div class="celebrate"><p class="small">${esc(ch.title)} · Wegmarke ${f.stopp} von ${ch.stopps.length - 1}</p>${postkarteSVG(ch, f.stopp)}<h2 style="margin-top:10px">${esc(s[0])}</h2><p class="muted" style="margin-top:6px">${esc(s[4])}</p>${s[5] ? `<details style="text-align:left;margin-top:8px"><summary><b>Mehr erfahren</b></summary><p class="muted" style="margin-top:6px">${esc(s[5])}</p></details>` : ""}${mehr > 0 ? `<p class="small" style="margin-top:8px">Dazu ${mehr} weitere Postkarte${mehr > 1 ? "n" : ""} auf dem Weg, in der Route.</p>` : ""}${f.naechster ? `<p class="small" style="margin-top:10px">Weiter nach ${esc(f.naechster[0])}: ${S.fmtKm(f.bisNaechster)}</p>` : ""}</div>`);
       }
       st.gesehen[a.id] = Math.max(alt, f.stopp);
     });
@@ -818,6 +961,7 @@ details.card[open] summary{margin-bottom:10px}
   kontoInit();
 
   window.addEventListener("hashchange", hashImport);
+  normalisiere(); speichern();
   render();
   hashImport();
 })();

@@ -2,6 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../src/logik.js";
 import "../src/challenges.js";
+import "../src/routen-stadt.js";
+import "../src/routen-natur.js";
+import "../src/routen-comic.js";
+import "../src/routen-kultur-a.js";
+import "../src/routen-kultur-b.js";
 
 const S = globalThis.SCHRITTE;
 const CH = globalThis.SCHRITTE_CHALLENGES;
@@ -77,4 +82,63 @@ test("Challenges sind gültig", () => {
   }
   const p = S.position(CH[0], 0.4);
   assert.ok(p[0] > 53.55 && p[0] < 53.56);
+});
+
+test("Alle Routen: Art, Koordinaten, Kilometer, Infos in zwei Stufen", () => {
+  const ids = new Set(), arten = new Set(S.KATEGORIEN.map(k => k.id));
+  assert.ok(CH.length >= 33);
+  for (const c of CH) {
+    assert.ok(!ids.has(c.id), "doppelte id " + c.id); ids.add(c.id);
+    assert.ok(arten.has(c.kat), c.id + " ohne Art");
+    assert.ok(c.stopps.length >= 7, c.id + " zu wenige Wegmarken");
+    c.stopps.forEach((s, i) => {
+      assert.ok(Math.abs(s[1]) <= 90 && s[2] >= -360 && s[2] <= 720, c.id + " " + s[0]);
+      assert.ok(typeof s[4] === "string" && s[4].length > 10, c.id + " " + s[0] + " ohne Kurzinfo");
+      if (i > 0) assert.ok(s[3] > c.stopps[i - 1][3], c.id + " km " + s[0]);
+    });
+  }
+  for (const c of CH.filter(x => x.kat !== undefined && !["alster","sylt","marathon","elbe","alpen","wall","hanse","tokaido","camino","seide"].includes(x.id))) {
+    assert.ok(c.stopps.every(s => s[5] && s[5].length > 60), c.id + " braucht ausführliche Infos");
+    assert.ok(S.gesamtKm(c) >= 14, c.id + " zu kurz");
+  }
+  const codes = CH.map(c => c.code); assert.equal(new Set(codes).size, codes.length);
+  for (const k of S.KATEGORIEN) assert.ok(CH.filter(c => c.kat === k.id).length >= 4, k.id);
+  assert.equal(CH.filter(c => c.kat === "stadt").length, 7);
+  for (const c of CH.filter(x => x.kat === "kultur" && x.echt)) assert.ok(c.stopps.every(s => ["r", "m", "d"].includes(s[6])), c.id);
+});
+
+test("In 80 Tagen: Fahrplan, Vorsprung, Pünktlichkeit", () => {
+  const f = CH.find(c => c.id === "80tage");
+  assert.equal(f.tage, 80); assert.equal(S.gesamtKm(f), 450);
+  assert.equal(f.stopps[0][0].slice(0, 6), "London"); assert.equal(f.stopps.at(-1)[0].slice(0, 6), "London");
+  assert.equal(S.planKm(f, 0), 0); assert.equal(S.planKm(f, 80), 450); assert.equal(S.planKm(f, 7), f.stopps.find(s => s[0] === "Suez")[3]);
+  // 7 km am Tag: nach 40 Tagen 280 km statt 225
+  const tage = {}; for (let i = 0; i < 40; i++) tage[S.addDays("2026-12-01", i)] = {km: 7};
+  const a = {id: "80tage", start: "2026-12-01"};
+  const x = S.fortschritt(f, a, tage, 75, S.addDays("2026-12-01", 39));
+  assert.equal(x.tagNr, 40); assert.ok(x.vorsprung > 50); assert.equal(x.fertig, false);
+  // fertig nach 70 Tagen: pünktlich; nach 85 Tagen: weiche Frist, trotzdem geschafft
+  const viel = {}; for (let i = 0; i < 90; i++) viel[S.addDays("2026-12-01", i)] = {km: i < 70 ? 6.5 : 1};
+  assert.equal(S.fortschritt(f, a, viel, 75, "2027-02-28").puenktlich, true);
+  const lang = {}; for (let i = 0; i < 90; i++) lang[S.addDays("2026-12-01", i)] = {km: 5.3};
+  const y = S.fortschritt(f, a, lang, 75, "2027-03-02");
+  assert.equal(y.fertig, true); assert.equal(y.puenktlich, false); assert.equal(y.abgelaufen, false);
+});
+
+test("Pausierte Routen behalten ihren Stand, nur die aktive zählt", () => {
+  const alster = CH.find(c => c.id === "alster");
+  const tage = {"2026-12-01": {km: 3}, "2026-12-02": {km: 2}, "2026-12-03": {km: 5}};
+  // aktive Route ab 12-01, pausiert nach 12-02 (fest = 5), später fortgesetzt ab 12-03
+  const pausiert = {id: "alster", start: "2026-12-01", fest: 5, pause: true};
+  assert.equal(S.fortschritt(alster, pausiert, tage, 75, "2026-12-03").km, 5);
+  const fortgesetzt = {id: "alster", start: "2026-12-03", fest: 5};
+  const f = S.fortschritt(alster, fortgesetzt, tage, 75, "2026-12-03");
+  assert.equal(f.fertig, true); assert.equal(f.fertigAm, "2026-12-03");
+  const fertig = {id: "alster", start: "2026-12-01", fertigAm: "2026-12-03", pause: true};
+  assert.equal(S.fortschritt(alster, fertig, {}, 75, "2027-01-01").fertig, true);
+});
+
+test("Längengrade laufen über den Datumsstreifen fortlaufend", () => {
+  const f = CH.find(c => c.id === "80tage");
+  for (let i = 1; i < f.stopps.length; i++) assert.ok(Math.abs(f.stopps[i][2] - f.stopps[i - 1][2]) < 180, f.stopps[i][0]);
 });
