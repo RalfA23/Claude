@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10202a">
+<title>Wegmarken · Schritt- und Lauf-Challenges</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Wegmarken: eigene Etappen-Challenges. Daten bleiben im Browser (localStorage „schritte.v1“). */
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --fg:#1b2a31; --muted:#62707a; --line:#ddd6c8; --chip:#ece6d9;
+  --accent:#0f7c6e; --accent2:#e2673a; --ok:#2e7d4f; --gold:#c99a2e;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e1a20; --surface:#15252d; --fg:#e8eef0; --muted:#9aacb4; --line:#27404b; --chip:#1d3039;
+  --accent:#3fc1ad; --accent2:#ff8a5c; --ok:#62c08a; --gold:#e8c15a; color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h2{font-size:1.25rem}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:820px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.back{color:var(--muted);text-decoration:none;font-size:.9rem}
+.brand{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand svg{width:30px;height:30px}
+.muted{color:var(--muted);font-size:.92rem}
+.small{font-size:.82rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stack>*+*{margin-top:14px}
+.sec{margin-top:26px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:10px}
+.sechead h2{color:var(--accent)}
+.link{background:none;border:0;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.btn{font-weight:700;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.warn{color:#b3261e}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=number],input[type=date],textarea{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:.85rem}
+label.f{display:block;font-size:.85rem;color:var(--muted);font-weight:700}
+label.f input{margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Code-Feld */
+.code{display:flex;gap:8px}
+.code input{text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.code input::placeholder{text-transform:none;letter-spacing:0;font-weight:400}
+.code button{flex:none;width:52px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-size:1.3rem;cursor:pointer}
+
+/* Heute */
+.heute{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:104px;height:104px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.25rem;line-height:1.05}
+.ring .v small{font-family:var(--body);font-weight:400;font-size:.7rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.stat b{display:block;font-family:var(--display);font-size:1.15rem}
+.stat span{font-size:.74rem;color:var(--muted);line-height:1.2;display:block}
+.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:14px}
+.bars div{flex:1;background:var(--chip);border-radius:4px 4px 0 0;position:relative;min-height:3px}
+.bars div.ok{background:var(--accent)}
+.bars div.t{outline:2px solid var(--accent2);outline-offset:1px}
+.bars div i{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-style:normal;font-size:.62rem;color:var(--muted)}
+.bars div.zl{position:absolute;left:0;right:0;border-top:1px dashed var(--accent2);background:none;height:0;min-height:0;border-radius:0}
+
+/* Aktive Challenges */
+.aktiv{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;cursor:pointer;text-align:left;width:100%;font:inherit}
+.aktiv:hover{border-color:var(--accent)}
+.aktiv h3{font-size:1.1rem}
+.meter{height:10px;border-radius:6px;background:var(--chip);overflow:hidden;margin:8px 0 6px}
+.meter div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .6s}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted);margin-left:6px;vertical-align:middle}
+.pill.lauf{background:#fde4d8;color:#9a3412}
+.pill.done{background:#d8f3e3;color:#14532d}
+@media (prefers-color-scheme: dark){.pill.lauf{background:#4a2617;color:#ffb894}.pill.done{background:#173a26;color:#8fe0af}}
+
+/* Abzeichen */
+.badges{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.badges::-webkit-scrollbar{display:none}
+.badge{flex:none;width:84px;text-align:center;font-size:.72rem;color:var(--muted);background:none;border:0;padding:0;cursor:pointer}
+.badge svg{width:84px;height:84px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.badge.zu svg{filter:grayscale(1);opacity:.32}
+.badgegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px}
+.badgegrid .badge{width:auto}
+.badgegrid .badge svg{width:100%;height:auto;max-width:120px;margin:0 auto}
+.badgegrid .badge b{display:block;color:var(--fg);font-size:.82rem;margin-top:4px}
+.intro{display:flex;gap:14px;align-items:center}
+.intro .badges{flex:none;overflow:visible}
+.intro .badge{width:58px}.intro .badge svg{width:58px;height:58px}
+
+/* Verbindung */
+.conn{background:linear-gradient(135deg,#0f5c55,#123a4a);color:#eaf6f3;border:0;position:relative;overflow:hidden}
+.conn::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.16),transparent 45%),repeating-linear-gradient(115deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px);pointer-events:none}
+.conn h2{color:#ffd58a}
+.conn .muted,.conn .small{color:#c6ddd8}
+.conn .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;position:relative;z-index:1}
+.conn .btn.primary{background:#ffd58a;color:#123a4a;border-color:#ffd58a}
+.sync{display:flex;align-items:center;gap:12px;margin:10px 0 14px}
+.sync .ic{width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:1.5rem;flex:none}
+
+/* Katalog */
+.scroller{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.tile{flex:none;width:170px;height:210px;border-radius:16px;overflow:hidden;position:relative;scroll-snap-align:start;border:0;padding:0;cursor:pointer;color:#fff;text-align:left;font:inherit}
+.tile svg.art{position:absolute;inset:0;width:100%;height:100%}
+.tile .lbl{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.62))}
+.tile .lbl b{display:block;font-family:var(--display);font-size:1.05rem;line-height:1.15}
+.tile .lbl span{font-size:.76rem;opacity:.9}
+.tile .tag{position:absolute;top:10px;left:10px;font-size:.7rem;font-weight:700;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:99px}
+.katalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.katalog .tile{width:auto}
+
+/* Detail */
+.detail{background:var(--bg);padding-bottom:40px}
+body.im-detail>.wrap,body.im-detail>nav.tabs{display:none}
+body.im-detail{padding-bottom:0}
+.hero{position:relative;height:220px;color:#fff}
+.hero svg.art{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:absolute;inset:auto 0 0 0;padding:18px max(16px,calc(50% - 394px));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.hero h1{font-size:1.9rem}
+.hero .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:99px;padding:8px 14px;font-weight:700;cursor:pointer}
+.map{width:100%;height:auto;display:block;background:var(--chip);border-radius:14px}
+.stopps{list-style:none;padding:0;margin:0;position:relative}
+.stopps li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.stopps .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.7rem;margin-top:2px;background:var(--surface)}
+.stopps li.da .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.stopps li.next .dot{border-color:var(--accent2);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent2) 25%,transparent)}
+.stopps li.zu .txt{color:var(--muted)}
+.stopps li.zu .txt p{filter:blur(3.5px);user-select:none}
+.stopps .km{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.stopps b{display:block}
+.stopps p{font-size:.9rem;color:var(--muted);margin-top:2px}
+
+/* Navigation */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
+nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.68rem;color:var(--muted);cursor:pointer;padding:4px 10px;min-width:58px}
+nav.tabs button span{font-size:1.35rem;line-height:1.2}
+nav.tabs button[aria-current=page]{color:var(--accent);font-weight:700}
+nav.tabs button.plus span{width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:1.6rem;margin-top:-4px}
+
+/* Dialog und Meldungen */
+dialog{border:0;border-radius:20px;padding:20px;background:var(--surface);color:var(--fg);width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgba(5,15,20,.55)}
+dialog h2{margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.celebrate{text-align:center}
+.celebrate svg.b{width:150px;height:150px;margin:4px auto 8px;display:block;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){.confetti{display:none}.celebrate svg.b{animation:none}.meter div{transition:none}}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 0}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 34px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:.8rem;display:grid;place-items:center}
+code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:.86em;word-break:break-all}
+details.card summary{cursor:pointer;font-weight:700;font-family:var(--display);font-size:1.1rem}
+details.card[open] summary{margin-bottom:10px}
+.tage{width:100%;border-collapse:collapse;font-size:.9rem}
+.tage td,.tage th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+.tage td:first-child,.tage th:first-child{text-align:left}
+.tage tr{cursor:pointer}
+.tage tr:hover td{background:var(--chip)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../gesundheit/">← Gesundheit</a>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Wegmarken</div>
+    <span style="width:80px"></span>
+  </div>
+
+  <!-- START -->
+  <main id="v-start">
+    <form class="code" id="codeForm" autocomplete="off">
+      <input type="text" id="codeIn" placeholder="Code eingeben und Challenge starten" aria-label="Challenge-Code" maxlength="20">
+      <button type="submit" aria-label="Challenge starten">→</button>
+    </form>
+    <p class="muted" style="margin-top:8px">Noch keinen Code? <button class="link" data-go="challenges">Alle Challenges ansehen</button></p>
+
+    <section class="sec">
+      <div class="sechead"><h2>Heute</h2><button class="link" data-go="eintragen">Eintragen</button></div>
+      <div class="card">
+        <div class="heute">
+          <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--chip)" stroke-width="11"/><circle id="ringArc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 264"/></svg><div class="v"><span id="hS">0</span><small id="hZ">von 8.000</small></div></div>
+          <div class="stats">
+            <div class="stat"><b id="hKm">0 km</b><span>heute</span></div>
+            <div class="stat"><b id="hSerie">0</b><span>Tage Ziel in Folge</span></div>
+            <div class="stat"><b id="hWoche">0</b><span>Schritte in 7 Tagen</span></div>
+          </div>
+        </div>
+        <div class="bars" id="bars" aria-label="Schritte der letzten 14 Tage"></div>
+        <div style="height:16px"></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sechead"><h2>Deine Challenges</h2></div>
+      <div class="stack" id="aktivListe"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sechead"><h2>Abzeichen</h2><button class="link" data-go="abzeichen">Alle ansehen</button></div>
+      <div class="card" id="abzKurz"></div>
+    </section>
+
+    <section class="sec">
+      <div class="card conn">
+        <h2>Deine Verbindung</h2>
+        <div class="sync"><div class="ic">❤️</div><div><b id="syncTitel">Noch nichts importiert</b><p class="small" id="syncTxt">Schritte kommen per Kurzbefehl vom iPhone, als CSV oder von Hand.</p></div></div>
+        <div class="row">
+          <button class="btn primary" id="pasteBtn">📋 Aus Zwischenablage</button>
+          <button class="btn" id="csvBtn">CSV laden</button>
+          <button class="btn" data-go="mehr" data-anker="kurzbefehl">Kurzbefehl einrichten</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2 style="font-size:1.7rem">Bleib in Bewegung</h2>
+      <p class="muted" style="margin:4px 0 12px">Wohin geht deine nächste Reise?</p>
+      <div class="scroller" id="empfehlung"></div>
+    </section>
+  </main>
+
+  <!-- CHALLENGES -->
+  <main id="v-challenges" hidden>
+    <h1>Challenges</h1>
+    <p class="muted" style="margin:6px 0 16px">Jede Challenge ist eine echte Route mit Etappen. Ab dem Start zählen alle Schritte und Läufe, die du einträgst. Mehrere Challenges laufen gleichzeitig. 🏃 heißt: nur Läufe zählen.</p>
+    <div class="katalog" id="katalog"></div>
+  </main>
+
+  <!-- ABZEICHEN -->
+  <main id="v-abzeichen" hidden>
+    <h1>Abzeichen</h1>
+    <p class="muted" style="margin:6px 0 16px">Für jede geschaffte Challenge gibt es ein eigenes Abzeichen, dazu Meilensteine für Tage, Serien und Kilometer.</p>
+    <h2 style="margin-bottom:10px">Challenges</h2>
+    <div class="badgegrid" id="abzCh"></div>
+    <h2 style="margin:24px 0 10px">Meilensteine</h2>
+    <div class="badgegrid" id="abzMs"></div>
+  </main>
+
+  <!-- MEHR -->
+  <main id="v-mehr" hidden class="stack">
+    <h1>Daten und Einstellungen</h1>
+    <section class="card stack">
+      <h2>Deine Werte</h2>
+      <div class="grid2">
+        <label class="f">Tagesziel (Schritte)<input type="number" id="setZiel" min="1000" step="500" inputmode="numeric"></label>
+        <label class="f">Schrittlänge (cm)<input type="number" id="setSchritt" min="40" max="130" inputmode="numeric"></label>
+      </div>
+      <p class="small">Die Schrittlänge rechnet Schritte in Kilometer um, wenn keine Strecke vom iPhone mitkommt. Faustregel: Körpergröße in cm mal 0,415.</p>
+    </section>
+
+    <section class="card stack" id="kurzbefehl">
+      <h2>iPhone: Schritte per Kurzbefehl</h2>
+      <p class="muted">Eine Webseite kann Apple Health nicht direkt lesen. Ein Kurzbefehl kann das aber und schickt die Zahlen hierher. Einmal einrichten, danach ein Tippen (oder automatisch jeden Abend).</p>
+      <ol class="steps">
+        <li>App <b>Kurzbefehle</b> öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen, Name „Wegmarken“.</li>
+        <li>Aktion <b>Health-Samples suchen</b> hinzufügen: Typ <b>Schritte</b>, Filter <b>Startdatum ist in den letzten 7 Tagen</b>, <b>Gruppieren nach Tag</b>, Einheit Anzahl.</li>
+        <li>Aktion <b>Wiederholen mit jedem Objekt</b>. Darin die Aktion <b>Text</b> mit diesem Inhalt: Variable <b>Wiederholungsobjekt</b> → antippen → <b>Startdatum</b>, Datumsformat <b>Eigenes</b> mit <code>yyyy-MM-dd</code>, dann ein Doppelpunkt <code>:</code>, dann nochmal <b>Wiederholungsobjekt</b> → <b>Wert</b>.</li>
+        <li>Nach dem Wiederholen: Aktion <b>Text kombinieren</b> (Ergebnisse von Wiederholen, Trennzeichen <b>Eigenes</b>: <code>;</code>).</li>
+        <li>Aktion <b>In Zwischenablage kopieren</b> mit dem kombinierten Text.</li>
+        <li>Aktion <b>URL</b> mit <code id="urlVorlage"></code> und dahinter dem kombinierten Text, dann <b>URLs öffnen</b>.</li>
+      </ol>
+      <p class="muted">Safari öffnet diese Seite und übernimmt die Tage sofort. Nutzt du Wegmarken als App auf dem Home-Bildschirm, tippe dort auf <b>📋 Aus Zwischenablage</b>, denn Home-Bildschirm-Apps haben auf dem iPhone einen eigenen Speicher.</p>
+      <p class="muted"><b>Optional, genauer:</b> eine zweite Abfrage <b>Distanz (Gehen + Laufen)</b> in km, ebenfalls nach Tag gruppiert, und pro Tag <code>Datum:Schritte:km</code> schreiben. Dann zählt die gemessene Strecke statt der Schrittlänge.</p>
+      <p class="muted"><b>Automatisch:</b> Kurzbefehle → Automation → Tageszeit, z. B. 21 Uhr, „Sofort ausführen“, Kurzbefehl „Wegmarken“.</p>
+      <div class="row"><button class="btn" id="testLink">Beispiel-Link testen</button></div>
+    </section>
+
+    <section class="card stack">
+      <h2>CSV oder Text einfügen</h2>
+      <p class="muted">CSV aus einer Health-Export-App oder einer Tabelle: eine Datumsspalte und eine Spalte mit Schritten, gern auch Strecke (km) oder Lauf (km). Mehrere Zeilen pro Tag werden addiert. Oder Text wie <code>2026-12-01:8423;2026-12-02:10234</code>.</p>
+      <textarea id="pasteArea" placeholder="Hier einfügen …"></textarea>
+      <div class="row"><button class="btn primary" id="pasteGo">Übernehmen</button><button class="btn" id="csvBtn2">CSV-Datei wählen</button></div>
+    </section>
+
+    <section class="card stack">
+      <h2>Eingetragene Tage</h2>
+      <p class="small">Antippen zum Ändern.</p>
+      <table class="tage"><thead><tr><th>Tag</th><th>Schritte</th><th>Strecke</th><th>Lauf</th></tr></thead><tbody id="tageListe"></tbody></table>
+      <button class="link" id="mehrTage" hidden>Ältere anzeigen</button>
+    </section>
+
+    <section class="card stack">
+      <h2>Sicherung</h2>
+      <p class="muted">Alles liegt nur in diesem Browser auf diesem Gerät. Mit der Sicherung nimmst du es auf ein anderes Gerät mit.</p>
+      <div class="row"><button class="btn" id="exportBtn">Sicherung herunterladen</button><button class="btn" id="importBtn">Sicherung laden</button><button class="btn warn" id="resetBtn">Alles löschen</button></div>
+    </section>
+  </main>
+</div>
+
+<!-- Detailansicht einer Challenge -->
+<div class="detail" id="detail" hidden>
+  <div class="hero" id="dHero"></div>
+  <div class="wrap stack" id="dBody"></div>
+</div>
+
+<nav class="tabs" aria-label="Bereiche">
+  <button data-go="start" aria-current="page"><span>🏠</span>Start</button>
+  <button data-go="challenges"><span>🗺️</span>Challenges</button>
+  <button data-go="eintragen" class="plus" aria-label="Schritte eintragen"><span>+</span></button>
+  <button data-go="abzeichen"><span>🏅</span>Abzeichen</button>
+  <button data-go="mehr"><span>⚙️</span>Daten</button>
+</nav>
+
+<dialog id="dlgEintrag">
+  <form method="dialog" id="eintragForm" class="stack">
+    <h2>Tag eintragen</h2>
+    <label class="f">Datum<input type="date" id="eDatum" required></label>
+    <label class="f">Schritte<input type="number" id="eS" min="0" inputmode="numeric" placeholder="z. B. 9500"></label>
+    <div class="grid2">
+      <label class="f">Gelaufen (km)<input type="number" id="eLauf" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 5,2"></label>
+      <label class="f">Strecke gesamt (km)<input type="number" id="eKm" min="0" step="0.01" inputmode="decimal" placeholder="optional"></label>
+    </div>
+    <p class="small">„Gelaufen“ zählt für Lauf-Challenges. „Strecke gesamt“ ersetzt die Umrechnung der Schritte, wenn du sie kennst.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn primary" value="ok" id="eOk">Speichern</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgInfo"><div id="infoBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn primary" id="infoOk">Weiter</button></div></dialog>
+<input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain" hidden>
+<input type="file" id="jsonFile" accept=".json,application/json" hidden>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0f7c6e"/><path d="M14 46c8 0 8-10 16-10s8-12 18-12" fill="none" stroke="#ffd58a" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8"/><path d="M44 14v16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M44 14l10 4-10 4z" fill="#e2673a"/><circle cx="14" cy="46" r="5" fill="#fff"/></symbol>
+</svg>
+
+<script src="logik.js"></script>
+<script src="challenges.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S = window.SCHRITTE, CH = window.SCHRITTE_CHALLENGES;
+  const $ = id => document.getElementById(id);
+  const KEY = "schritte.v1";
+  const heute = () => S.iso(new Date());
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+  /* ---------- Speicher ---------- */
+  function leer() { return {v: 1, tage: {}, aktiv: [], gesehen: {}, gefeiert: [], einst: {ziel: 8000, schritt: 75}, sync: null}; }
+  let st;
+  try { st = Object.assign(leer(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch (e) { st = leer(); }
+  st.einst = Object.assign({ziel: 8000, schritt: 75}, st.einst);
+  function speichern() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("Speichern im Browser nicht möglich"); } }
+
+  const chById = id => CH.find(c => c.id === id);
+  const aktivVon = id => st.aktiv.find(a => a.id === id);
+  const fort = (ch, a) => S.fortschritt(ch, a, st.tage, st.einst.schritt, heute());
+
+  /* ---------- Bilder: Abzeichen und Kartenmotive (eigene, generierte Grafiken) ---------- */
+  function formPfad(form) {
+    switch (form) {
+      case "sechseck": return "M50 4 90 27v46L50 96 10 73V27z";
+      case "schild": return "M50 4 88 16v32c0 24-17 40-38 48C29 88 12 72 12 48V16z";
+      case "welle": return "M50 4c25 0 46 21 46 46S75 96 50 96 4 75 4 50 25 4 50 4z";
+      case "berg": return "M50 4 94 88H6z";
+      case "siegel": { let d = ""; for (let i = 0; i < 24; i++) { const r = i % 2 ? 42 : 47, a = i / 24 * Math.PI * 2 - Math.PI / 2; d += (i ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1); } return d + "z"; }
+      case "stern": { let d = ""; for (let i = 0; i < 16; i++) { const r = i % 2 ? 36 : 47, a = i / 16 * Math.PI * 2 - Math.PI / 2; d += (i ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(1) + " " + (50 + r * Math.sin(a)).toFixed(1); } return d + "z"; }
+      default: return "M50 4a46 46 0 1 0 .1 0z";
+    }
+  }
+  let uid = 0;
+  function badgeSVG(o, cls) {
+    const [a, b] = o.farben, id = "bg" + (++uid), form = o.form || "kreis";
+    const cy = form === "berg" ? 60 : 50;
+    const label = (o.title || "").toUpperCase();
+    return `<svg ${cls ? `class="${cls}"` : ""} viewBox="0 0 100 100" role="img" aria-label="${esc(o.title)}">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${shade(a, -30)}"/></linearGradient>
+      <path id="${id}t" d="M18 ${cy + 4}a32 32 0 0 0 64 0"/></defs>
+      <path d="${formPfad(form)}" fill="url(#${id})" stroke="${b}" stroke-width="3"/>
+      <path d="${formPfad(form)}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1" transform="translate(50 50) scale(.86) translate(-50 -50)"/>
+      <circle cx="50" cy="${cy - 2}" r="21" fill="${b}" fill-opacity=".95"/>
+      <text x="50" y="${cy + 6}" text-anchor="middle" font-size="24">${o.emoji}</text>
+      ${form === "berg" ? "" : `<text font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="${label.length > 16 ? 6.5 : 8}" fill="#fff" letter-spacing=".6"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(label)}</textPath></text>`}
+    </svg>`;
+  }
+  function shade(hex, p) {
+    const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + 255 * p / 100)));
+    return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, "0")).join("");
+  }
+  /* Projektion der Route in ein Rechteck (Längengrad mit cos(Breite) gestaucht). */
+  function projektion(ch, w, h, rand) {
+    const lat0 = ch.stopps.reduce((s, x) => s + x[1], 0) / ch.stopps.length, k = Math.cos(lat0 * Math.PI / 180);
+    const xs = ch.stopps.map(s => s[2] * k), ys = ch.stopps.map(s => -s[1]);
+    const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+    const sc = Math.min((w - 2 * rand) / ((maxx - minx) || 1e-6), (h - 2 * rand) / ((maxy - miny) || 1e-6));
+    const ox = (w - (maxx - minx) * sc) / 2, oy = (h - (maxy - miny) * sc) / 2;
+    return (lat, lon) => [ox + (lon * k - minx) * sc, oy + (-lat - miny) * sc];
+  }
+  function artSVG(ch) {
+    const id = "a" + (++uid), [a, b] = ch.farben, p = projektion(ch, 170, 150, 26);
+    const pts = ch.stopps.map(s => p(s[1], s[2]).map(v => v.toFixed(1)).join(",")).join(" ");
+    let deko = "";
+    for (let i = 0; i < 6; i++) deko += `<circle cx="${(i * 37 + ch.code.charCodeAt(i % ch.code.length) * 3) % 170}" cy="${(i * 53 + ch.code.length * 17) % 210}" r="${10 + (i * 7) % 30}" fill="#fff" fill-opacity=".06"/>`;
+    return `<svg class="art" viewBox="0 0 170 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${shade(a, 12)}"/><stop offset="1" stop-color="${shade(a, -22)}"/></linearGradient></defs>
+      <rect width="170" height="210" fill="url(#${id})"/>${deko}
+      <g transform="translate(0 6)"><polyline points="${pts}" fill="none" stroke="${b}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 6"/>
+      <circle cx="${p(ch.stopps[0][1], ch.stopps[0][2])[0]}" cy="${p(ch.stopps[0][1], ch.stopps[0][2])[1]}" r="4" fill="#fff"/>
+      <circle cx="${p(ch.stopps.at(-1)[1], ch.stopps.at(-1)[2])[0]}" cy="${p(ch.stopps.at(-1)[1], ch.stopps.at(-1)[2])[1]}" r="6" fill="${b}" stroke="#fff" stroke-width="2"/></g>
+      <text x="150" y="40" text-anchor="end" font-size="30">${ch.emoji}</text>
+    </svg>`;
+  }
+  function kartenSVG(ch, f) {
+    const W = 640, H = 360, p = projektion(ch, W, H, 40);
+    const pts = ch.stopps.map(s => p(s[1], s[2]));
+    const line = pts.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ");
+    // erledigter Teil bis zur aktuellen Position
+    const pos = S.position(ch, f ? f.km : 0), pp = p(pos[0], pos[1]);
+    const done = [];
+    ch.stopps.forEach((s, i) => { if (f && s[3] <= f.km) done.push(pts[i]); });
+    done.push(pp);
+    let g = "";
+    for (let x = 0; x <= W; x += 40) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
+    for (let y = 0; y <= H; y += 40) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
+    const dots = pts.map((q, i) => {
+      const da = f && ch.stopps[i][3] <= f.km;
+      return `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i === 0 || i === pts.length - 1 ? 7 : 5}" fill="${da ? ch.farben[0] : "var(--surface)"}" stroke="${ch.farben[0]}" stroke-width="2.5"><title>${esc(ch.stopps[i][0])}</title></circle>`;
+    }).join("");
+    const lbl = [0, pts.length - 1].map(i => `<text x="${Math.min(W - 90, Math.max(90, pts[i][0])).toFixed(1)}" y="${(pts[i][1] < 30 ? pts[i][1] + 26 : pts[i][1] - 13).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--fg)" paint-order="stroke" stroke="var(--chip)" stroke-width="4">${esc(ch.stopps[i][0])}</text>`).join("");
+    return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Route mit deiner Position">
+      <g stroke="var(--line)" stroke-width="1" opacity=".6">${g}</g>
+      <polyline points="${line}" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${done.map(q => q.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${ch.farben[0]}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots}${lbl}
+      ${f ? `<g transform="translate(${pp[0].toFixed(1)} ${pp[1].toFixed(1)})"><circle r="15" fill="var(--accent2)" fill-opacity=".25"/><circle r="9" fill="var(--accent2)" stroke="#fff" stroke-width="3"/></g>` : ""}
+    </svg>`;
+  }
+
+  /* ---------- Navigation ---------- */
+  const VIEWS = ["start", "challenges", "abzeichen", "mehr"];
+  function gehe(v, anker) {
+    if (v === "eintragen") return eintragen();
+    $("detail").hidden = true; document.body.classList.remove("im-detail");
+    VIEWS.forEach(x => { $("v-" + x).hidden = x !== v; });
+    document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.go === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    render();
+    if (anker) setTimeout(() => $(anker).scrollIntoView({behavior: "smooth"}), 30); else window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-go]");
+    if (b) { e.preventDefault(); gehe(b.dataset.go, b.dataset.anker); }
+  });
+
+  /* ---------- Rendern ---------- */
+  function render() {
+    renderHeute(); renderAktiv(); renderAbzeichen(); renderKatalog(); renderSync(); renderMehr();
+  }
+  function renderHeute() {
+    const h = heute(), t = st.tage[h] || {}, ziel = st.einst.ziel;
+    $("hS").textContent = S.fmtZahl(t.s || 0);
+    $("hZ").textContent = "von " + S.fmtZahl(ziel);
+    const anteil = Math.min(1, (t.s || 0) / ziel);
+    $("ringArc").setAttribute("stroke-dasharray", (anteil * 264).toFixed(1) + " 264");
+    $("ringArc").setAttribute("stroke", anteil >= 1 ? "var(--ok)" : "var(--accent)");
+    $("hKm").textContent = S.fmtKm(S.kmTag(t, "alles", st.einst.schritt));
+    $("hSerie").textContent = S.serie(st.tage, ziel, h);
+    let w = 0; for (let i = 0; i < 7; i++) w += (st.tage[S.addDays(h, -i)] || {}).s || 0;
+    $("hWoche").textContent = S.fmtZahl(w);
+    const tage = []; for (let i = 13; i >= 0; i--) tage.push(S.addDays(h, -i));
+    const max = Math.max(ziel * 1.2, ...tage.map(k => (st.tage[k] || {}).s || 0));
+    const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    $("bars").innerHTML = tage.map(k => { const s = (st.tage[k] || {}).s || 0; return `<div class="${s >= ziel ? "ok" : ""} ${k === h ? "t" : ""}" style="height:${(s / max * 100).toFixed(1)}%" title="${k}: ${S.fmtZahl(s)} Schritte"><i>${wd[S.parse(k).getDay()]}</i></div>`; }).join("") +
+      `<div class="zl" style="bottom:${(ziel / max * 70).toFixed(1)}px"></div>`;
+    $("bars").style.position = "relative";
+  }
+  function renderAktiv() {
+    const box = $("aktivListe");
+    if (!st.aktiv.length) {
+      box.innerHTML = `<div class="card"><p><b>Noch keine Challenge gestartet.</b></p><p class="muted" style="margin-top:4px">Fang mit der Alster-Runde an (Code <b>ALSTER</b>, 7,6 km) oder such dir eine große Reise aus.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-start="alster">Alster-Runde starten</button><button class="btn" data-go="challenges">Alle ansehen</button></div></div>`;
+      return;
+    }
+    const liste = st.aktiv.map(a => ({a, ch: chById(a.id)})).filter(x => x.ch).map(x => Object.assign(x, {f: fort(x.ch, x.a)}));
+    liste.sort((x, y) => (x.f.fertig - y.f.fertig) || (y.f.pct - x.f.pct));
+    box.innerHTML = liste.map(({ch, f}) => `<button class="card aktiv" data-detail="${ch.id}">
+      ${badgeSVG(Object.assign({}, ch, {}), "")}
+      <div><h3>${esc(ch.title)}${f.art === "lauf" ? '<span class="pill lauf">🏃 Lauf</span>' : ""}${f.fertig ? '<span class="pill done">Geschafft</span>' : ""}</h3>
+      <div class="meter"><div style="width:${(f.pct * 100).toFixed(1)}%"></div></div>
+      <p class="small"><b style="color:var(--fg)">${S.fmtKm(f.km)}</b> von ${S.fmtKm(f.total)} · ${Math.floor(f.pct * 100)} %</p>
+      <p class="small">${f.fertig ? "Ziel erreicht am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") : f.abgelaufen ? "Zeit abgelaufen. Neu starten?" : "Nächste Etappe: " + esc(f.naechster[0]) + " in " + S.fmtKm(f.bisNaechster)}${f.tageUebrig !== null && !f.fertig && !f.abgelaufen ? " · noch " + f.tageUebrig + " Tage" : ""}</p></div>
+    </button>`).join("");
+    box.querySelectorAll(".aktiv svg").forEach(s => { s.style.width = "88px"; s.style.height = "88px"; });
+  }
+  function abzeichenListe() {
+    const ch = CH.map(c => { const a = aktivVon(c.id); const f = a ? fort(c, a) : null; return Object.assign({}, c, {erreicht: !!(f && f.fertig), datum: f && f.fertigAm}); });
+    const ms = S.meilensteine(st.tage, st.einst.schritt, st.einst.ziel).map(m => Object.assign(m, {form: "kreis"}));
+    return {ch, ms};
+  }
+  function renderAbzeichen() {
+    const {ch, ms} = abzeichenListe();
+    const alle = ch.concat(ms), erreicht = alle.filter(x => x.erreicht);
+    const kurz = $("abzKurz");
+    if (!erreicht.length) {
+      kurz.innerHTML = `<div class="intro"><div class="badges">${[ch[0], ch[3], ch[8]].map(c => `<span class="badge">${badgeSVG(c)}</span>`).join("")}</div><p>Sammle digitale Abzeichen, indem du Challenges schaffst und Meilensteine erreichst. Los geht's!</p></div>`;
+    } else {
+      kurz.innerHTML = `<div class="badges">${erreicht.map(x => `<button class="badge" data-abz="${x.id}">${badgeSVG(x)}${esc(x.title)}</button>`).join("")}</div><p class="small" style="margin-top:6px">${erreicht.length} von ${alle.length} gesammelt</p>`;
+    }
+    const kachel = x => `<button class="badge ${x.erreicht ? "" : "zu"}" data-abz="${x.id}">${badgeSVG(x)}<b>${esc(x.title)}</b>${x.erreicht ? (x.datum ? S.parse(x.datum).toLocaleDateString("de-DE") : "erreicht") : (x.stopps ? S.fmtKm(S.gesamtKm(x)) : esc(x.text))}</button>`;
+    $("abzCh").innerHTML = ch.map(kachel).join("");
+    $("abzMs").innerHTML = ms.map(kachel).join("");
+  }
+  function tile(ch) {
+    const a = aktivVon(ch.id), f = a ? fort(ch, a) : null;
+    const tag = f ? (f.fertig ? "✓ Geschafft" : Math.floor(f.pct * 100) + " %") : (ch.art === "lauf" ? "🏃 Lauf" : "") + (ch.tage ? " · " + ch.tage + " Tage" : "");
+    return `<button class="tile" data-detail="${ch.id}">${artSVG(ch)}${tag.trim() ? `<span class="tag">${tag}</span>` : ""}<span class="lbl"><b>${esc(ch.title)}</b><span>${S.fmtKm(S.gesamtKm(ch))} · ${esc(ch.ort)}</span></span></button>`;
+  }
+  function renderKatalog() {
+    $("katalog").innerHTML = CH.map(tile).join("");
+    const offen = CH.filter(c => !aktivVon(c.id));
+    $("empfehlung").innerHTML = (offen.length ? offen : CH).map(tile).join("");
+  }
+  function renderSync() {
+    if (st.sync) {
+      const d = new Date(st.sync.zeit);
+      $("syncTitel").textContent = "Letzter Abgleich: " + d.toLocaleDateString("de-DE", {day: "2-digit", month: "short", year: "numeric"});
+      $("syncTxt").textContent = st.sync.quelle + " · " + d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) + " Uhr";
+    }
+  }
+  let alleTage = false;
+  function renderMehr() {
+    $("setZiel").value = st.einst.ziel; $("setSchritt").value = st.einst.schritt;
+    $("urlVorlage").textContent = basisUrl() + "#import=";
+    const keys = Object.keys(st.tage).sort().reverse();
+    const zeig = alleTage ? keys : keys.slice(0, 21);
+    $("tageListe").innerHTML = zeig.length ? zeig.map(k => { const t = st.tage[k]; return `<tr data-tag="${k}"><td>${S.parse(k).toLocaleDateString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit"})}</td><td>${S.fmtZahl(t.s || 0)}</td><td>${S.fmtKm(S.kmTag(t, "alles", st.einst.schritt))}</td><td>${t.lauf ? S.fmtKm(t.lauf) : "–"}</td></tr>`; }).join("") : `<tr><td colspan="4" class="muted">Noch keine Tage.</td></tr>`;
+    $("mehrTage").hidden = alleTage || keys.length <= 21;
+  }
+  const basisUrl = () => location.href.split("#")[0].split("?")[0];
+
+  /* ---------- Detail ---------- */
+  function detail(id) {
+    const ch = chById(id); if (!ch) return;
+    const a = aktivVon(id), f = a ? fort(ch, a) : null;
+    $("dHero").innerHTML = artSVG(ch) + `<button class="x" id="dZu">← Zurück</button><div class="in"><p class="small" style="color:#fff;opacity:.85">${esc(ch.ort)} · ${S.fmtKm(S.gesamtKm(ch))}${ch.art === "lauf" ? " · nur Läufe" : ""}${ch.tage ? " · " + ch.tage + " Tage Zeit" : ""}</p><h1>${esc(ch.title)}</h1></div>`;
+    let kopf = `<div class="card"><div style="display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center">${badgeSVG(ch).replace("<svg", '<svg style="width:96px;height:96px"')}<div><p>${esc(ch.text)}</p><p class="small" style="margin-top:6px">${ch.stopps.length - 1} Etappen · Code <b>${ch.code}</b></p></div></div>`;
+    if (f) {
+      kopf += `<div class="meter" style="height:14px;margin-top:14px"><div style="width:${(f.pct * 100).toFixed(1)}%"></div></div>
+        <p><b>${S.fmtKm(f.km)}</b> von ${S.fmtKm(f.total)} · gestartet am ${S.parse(a.start).toLocaleDateString("de-DE")}${f.tageUebrig !== null && !f.fertig ? (f.abgelaufen ? " · Zeit abgelaufen" : " · noch " + f.tageUebrig + " Tage") : ""}</p>
+        <p class="muted">${f.fertig ? "🏁 Geschafft am " + S.parse(f.fertigAm).toLocaleDateString("de-DE") + "!" : "Noch " + S.fmtKm(f.total - f.km) + " bis zum Ziel. " + (S.summen(st.tage).tage ? "Bei deinem Schnitt der letzten 14 Tage etwa " + prognose(ch, a, f) : "")}</p>
+        <div class="row" style="margin-top:12px"><button class="btn" data-neu="${id}">Neu starten</button><button class="btn warn" data-weg="${id}">Entfernen</button></div>`;
+    } else {
+      kopf += `<div class="grid2" style="margin-top:14px"><label class="f">Startdatum<input type="date" id="dStart" value="${heute()}" max="${heute()}"></label>
+        ${ch.art === "lauf" ? `<p class="small" style="align-self:end">🏃 Hier zählen nur gelaufene km.</p>` : `<label class="f" style="align-self:end"><input type="checkbox" id="dLauf" style="width:auto;margin-right:6px">Nur Läufe zählen</label>`}</div>
+        <p class="small" style="margin-top:6px">Ein Startdatum in der Vergangenheit zählt deine bisher eingetragenen Tage mit.</p>
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-los="${id}">Challenge starten</button></div>`;
+    }
+    kopf += `</div>`;
+    const karte = `<div>${kartenSVG(ch, f)}</div>`;
+    const stopps = `<div class="card"><h2 style="margin-bottom:6px">Etappen</h2><ol class="stopps">${ch.stopps.map((s, i) => {
+      const da = f && f.km >= s[3] - 1e-9, next = f && !da && f.naechster && f.naechster === s;
+      const zu = f ? !da && !next : i > 1;
+      return `<li class="${da ? "da" : next ? "next" : zu ? "zu" : ""}"><span class="dot">${da ? "✓" : i + 1}</span><span class="txt"><b>${esc(s[0])}</b><p>${esc(s[4])}</p></span><span class="km">${S.fmtKm(s[3])}</span></li>`;
+    }).join("")}</ol></div>`;
+    $("dBody").innerHTML = kopf + karte + stopps;
+    $("detail").hidden = false; document.body.classList.add("im-detail"); window.scrollTo(0, 0);
+    $("dZu").onclick = () => { $("detail").hidden = true; document.body.classList.remove("im-detail"); render(); };
+  }
+  function prognose(ch, a, f) {
+    const h = heute(); let km = 0;
+    for (let i = 0; i < 14; i++) km += S.kmTag(st.tage[S.addDays(h, -i)], f.art, st.einst.schritt);
+    const proTag = km / 14;
+    if (proTag <= 0) return "… sobald du Kilometer sammelst.";
+    const n = Math.ceil((f.total - f.km) / proTag);
+    return (n === 1 ? "1 Tag" : n + " Tage") + " (" + S.fmtKm(proTag) + " pro Tag), also um den " + S.parse(S.addDays(h, n)).toLocaleDateString("de-DE") + ".";
+  }
+  document.addEventListener("click", e => {
+    const d = e.target.closest("[data-detail]"); if (d) return detail(d.dataset.detail);
+    const s = e.target.closest("[data-start]"); if (s) return detail(s.dataset.start);
+    const l = e.target.closest("[data-los]");
+    if (l) {
+      const id = l.dataset.los, ch = chById(id);
+      const start = ($("dStart") && $("dStart").value) || heute();
+      const a = {id, start: start > heute() ? heute() : start};
+      if ($("dLauf") && $("dLauf").checked) a.art = "lauf";
+      st.aktiv = st.aktiv.filter(x => x.id !== id).concat(a);
+      st.gesehen[id] = fort(ch, a).stopp; // bereits erreichte Etappen nicht nachträglich feiern
+      speichern(); toast("„" + ch.title + "“ gestartet. Viel Spaß!"); detail(id); render(); return;
+    }
+    const n = e.target.closest("[data-neu]");
+    if (n) { const id = n.dataset.neu; if (!confirm("Challenge neu starten? Der Fortschritt beginnt ab heute bei 0.")) return; const a = aktivVon(id); a.start = heute(); st.gesehen[id] = 0; st.gefeiert = st.gefeiert.filter(x => x !== id); speichern(); detail(id); render(); return; }
+    const w = e.target.closest("[data-weg]");
+    if (w) { const id = w.dataset.weg; if (!confirm("Challenge entfernen? Das Abzeichen verschwindet auch.")) return; st.aktiv = st.aktiv.filter(x => x.id !== id); delete st.gesehen[id]; st.gefeiert = st.gefeiert.filter(x => x !== id); speichern(); detail(id); render(); return; }
+    const z = e.target.closest("[data-abz]");
+    if (z) { const {ch, ms} = abzeichenListe(); const x = ch.concat(ms).find(y => y.id === z.dataset.abz); if (x && x.stopps) return detail(x.id); if (x) info(`<div class="celebrate">${x.erreicht ? badgeSVG(x, "b") : badgeSVG(x, "b").replace("<svg", '<svg style="filter:grayscale(1);opacity:.4"')}<h2>${esc(x.title)}</h2><p class="muted">${esc(x.text)}</p><p style="margin-top:8px"><b>${x.erreicht ? "Erreicht!" : "Noch nicht erreicht."}</b></p></div>`); return; }
+    const tr = e.target.closest("tr[data-tag]"); if (tr) return eintragen(tr.dataset.tag);
+  });
+
+  /* ---------- Code-Eingabe ---------- */
+  $("codeForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const c = $("codeIn").value.trim().toUpperCase();
+    if (!c) return;
+    const ch = CH.find(x => x.code === c);
+    if (!ch) { toast("Diesen Code kenne ich nicht."); return; }
+    $("codeIn").value = "";
+    detail(ch.id);
+  });
+
+  /* ---------- Eintragen ---------- */
+  function eintragen(tag) {
+    const k = tag || heute(), t = st.tage[k] || {};
+    $("eDatum").value = k; $("eDatum").max = heute();
+    $("eS").value = t.s || ""; $("eLauf").value = t.lauf || ""; $("eKm").value = t.km || "";
+    $("dlgEintrag").showModal();
+  }
+  $("eDatum").addEventListener("change", () => { const t = st.tage[$("eDatum").value] || {}; $("eS").value = t.s || ""; $("eLauf").value = t.lauf || ""; $("eKm").value = t.km || ""; });
+  $("dlgEintrag").addEventListener("close", () => {
+    if ($("dlgEintrag").returnValue !== "ok") return;
+    const k = S.datum($("eDatum").value); if (!k) return;
+    const s = S.zahl($("eS").value, true), l = S.zahl($("eLauf").value), km = S.zahl($("eKm").value);
+    const t = {};
+    if (isFinite(s) && s > 0) t.s = Math.round(s);
+    if (isFinite(l) && l > 0) t.lauf = l;
+    if (isFinite(km) && km > 0) t.km = km;
+    const vorher = schnappschuss();
+    if (Object.keys(t).length) st.tage[k] = t; else delete st.tage[k];
+    speichern(); render(); feiern(vorher); toast("Gespeichert");
+  });
+
+  /* ---------- Import ---------- */
+  function uebernehmen(neu, quelle) {
+    const n = Object.keys(neu).length;
+    if (!n) { toast("Keine Tage gefunden. Format: 2026-12-01:8423"); return false; }
+    const vorher = schnappschuss();
+    const r = S.merge(st.tage, neu);
+    st.tage = r.tage; st.sync = {zeit: Date.now(), quelle};
+    speichern(); render();
+    toast(n + (n === 1 ? " Tag" : " Tage") + " übernommen" + (r.geaendert < n ? " (" + r.geaendert + " neu oder geändert)" : ""));
+    feiern(vorher);
+    return true;
+  }
+  function textImport(text, quelle) {
+    const t = String(text || "").trim();
+    if (!t) { toast("Nichts zum Übernehmen."); return; }
+    if (t[0] === "{") { try { const j = JSON.parse(t); if (j.tage) return sicherungLaden(j); } catch (e) { /* weiter */ } }
+    // Kurzbefehl-Format beginnt mit „Datum:Zahl“, alles andere wird als CSV gelesen.
+    if (/^\s*(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{2,4})\s*[:=]/.test(t)) { uebernehmen(S.parseKurz(t), quelle); return; }
+    const r = S.parseCSV(t);
+    if (uebernehmen(r.tage, quelle === "Kurzbefehl" ? quelle : "CSV")) info(`<h2>CSV übernommen</h2><p class="muted">${esc(r.info)}</p>`);
+  }
+  $("pasteBtn").addEventListener("click", async () => {
+    try { const t = await navigator.clipboard.readText(); textImport(t, "Zwischenablage"); }
+    catch (e) { gehe("mehr"); setTimeout(() => $("pasteArea").focus(), 100); toast("Bitte unten in das Feld einfügen."); }
+  });
+  $("pasteGo").addEventListener("click", () => { textImport($("pasteArea").value, "Eingefügt"); $("pasteArea").value = ""; });
+  const csvWaehlen = () => $("csvFile").click();
+  $("csvBtn").addEventListener("click", csvWaehlen); $("csvBtn2").addEventListener("click", csvWaehlen);
+  $("csvFile").addEventListener("change", async () => {
+    const f = $("csvFile").files[0]; if (!f) return;
+    if (f.size > 25e6) { toast("Die Datei ist zu groß (über 25 MB)."); return; }
+    const text = await f.text(); $("csvFile").value = "";
+    const r = S.parseCSV(text);
+    if (uebernehmen(r.tage, "CSV: " + f.name)) info(`<h2>CSV übernommen</h2><p class="muted">${esc(r.info)}</p>`);
+  });
+  function hashImport() {
+    const m = location.hash.match(/^#import=(.*)$/);
+    if (!m) return;
+    let t = m[1]; try { t = decodeURIComponent(t); } catch (e) { /* roh */ }
+    history.replaceState(null, "", basisUrl());
+    uebernehmen(S.parseKurz(t), "Kurzbefehl");
+  }
+  $("testLink").addEventListener("click", () => {
+    const h = heute();
+    info(`<h2>Beispiel-Link</h2><p class="muted">So sieht ein Link aus, den der Kurzbefehl öffnet:</p><p style="margin-top:8px"><code>${esc(basisUrl())}#import=${S.addDays(h, -1)}:9120;${h}:4310</code></p><p class="muted" style="margin-top:8px">Er trägt gestern 9.120 und heute 4.310 Schritte ein. Probier ihn nur aus, wenn du die Werte danach überschreibst.</p>`);
+  });
+
+  /* ---------- Einstellungen und Sicherung ---------- */
+  $("setZiel").addEventListener("change", () => { const v = S.zahl($("setZiel").value, true); if (v >= 500) { st.einst.ziel = v; speichern(); render(); } });
+  $("setSchritt").addEventListener("change", () => { const v = S.zahl($("setSchritt").value); if (v >= 30 && v <= 150) { st.einst.schritt = v; speichern(); render(); } });
+  $("mehrTage").addEventListener("click", () => { alleTage = true; renderMehr(); });
+  $("exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(st, null, 1)], {type: "application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "wegmarken-" + heute() + ".json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $("importBtn").addEventListener("click", () => $("jsonFile").click());
+  $("jsonFile").addEventListener("change", async () => {
+    const f = $("jsonFile").files[0]; if (!f) return; $("jsonFile").value = "";
+    try { sicherungLaden(JSON.parse(await f.text())); } catch (e) { toast("Das ist keine gültige Sicherung."); }
+  });
+  function sicherungLaden(j) {
+    if (!j || typeof j.tage !== "object") { toast("Das ist keine gültige Sicherung."); return; }
+    if (!confirm("Sicherung laden? Die Daten hier werden ersetzt.")) return;
+    st = Object.assign(leer(), j); st.einst = Object.assign({ziel: 8000, schritt: 75}, st.einst);
+    speichern(); render(); toast("Sicherung geladen");
+  }
+  $("resetBtn").addEventListener("click", () => { if (confirm("Wirklich alle Schritte, Challenges und Abzeichen löschen?")) { st = leer(); speichern(); render(); toast("Alles gelöscht"); } });
+
+  /* ---------- Etappen und Abzeichen feiern ---------- */
+  function schnappschuss() { return {ms: S.meilensteine(st.tage, st.einst.schritt, st.einst.ziel).filter(m => m.erreicht).map(m => m.id)}; }
+  function feiern(vorher) {
+    const meldungen = [];
+    st.aktiv.forEach(a => {
+      const ch = chById(a.id); if (!ch) return;
+      const f = fort(ch, a), alt = st.gesehen[a.id] || 0;
+      if (f.fertig && !st.gefeiert.includes(a.id)) {
+        st.gefeiert.push(a.id);
+        meldungen.push(`<div class="celebrate">${badgeSVG(ch, "b")}<h2>Geschafft: ${esc(ch.title)}!</h2><p class="muted">${S.fmtKm(f.total)} in ${S.diffDays(a.start, f.fertigAm) + 1} Tagen. Das Abzeichen gehört dir.</p></div>`);
+      } else if (f.stopp > alt) {
+        const s = ch.stopps[f.stopp];
+        meldungen.push(`<div class="celebrate"><p class="small">${esc(ch.title)} · Etappe ${f.stopp} von ${ch.stopps.length - 1}</p><div style="font-size:3rem;margin:6px 0">${ch.emoji}</div><h2>${esc(s[0])}</h2><p class="muted" style="margin-top:6px">${esc(s[4])}</p>${f.naechster ? `<p class="small" style="margin-top:10px">Weiter nach ${esc(f.naechster[0])}: ${S.fmtKm(f.bisNaechster)}</p>` : ""}</div>`);
+      }
+      st.gesehen[a.id] = Math.max(alt, f.stopp);
+    });
+    S.meilensteine(st.tage, st.einst.schritt, st.einst.ziel).filter(m => m.erreicht && !vorher.ms.includes(m.id)).forEach(m => {
+      meldungen.push(`<div class="celebrate">${badgeSVG(Object.assign({form: "kreis"}, m), "b")}<h2>Neues Abzeichen: ${esc(m.title)}</h2><p class="muted">${esc(m.text)}</p></div>`);
+    });
+    speichern();
+    if (meldungen.length) { konfetti(); infoFolge(meldungen); }
+  }
+  let folge = [];
+  function infoFolge(liste) { folge = liste.slice(1); info(liste[0]); }
+  function info(html) { $("infoBody").innerHTML = html; if (!$("dlgInfo").open) $("dlgInfo").showModal(); }
+  $("infoOk").addEventListener("click", () => { if (folge.length) { $("infoBody").innerHTML = folge.shift(); } else { $("dlgInfo").close(); render(); } });
+  function konfetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div"); box.className = "confetti";
+    const farben = ["#0f7c6e", "#e2673a", "#ffd58a", "#3fc1ad", "#c99a2e", "#6d28d9"];
+    for (let i = 0; i < 70; i++) { const c = document.createElement("i"); c.style.left = Math.random() * 100 + "%"; c.style.background = farben[i % farben.length]; c.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; box.appendChild(c); }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 4500);
+  }
+  let tt;
+  function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; clearTimeout(tt); tt = setTimeout(() => el.remove(), 3200); }
+
+  window.addEventListener("hashchange", hashImport);
+  render();
+  hashImport();
+})();
+</script>
+</body>
+</html>

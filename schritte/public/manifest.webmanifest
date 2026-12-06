@@ -1,0 +1,14 @@
+{
+  "name": "Wegmarken",
+  "short_name": "Wegmarken",
+  "description": "Schritt- und Lauf-Challenges mit Etappen, Karte und Abzeichen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10202a",
+  "theme_color": "#10202a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
