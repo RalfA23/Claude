@@ -185,10 +185,12 @@ var COURSES = [
   // Jedes Konto hat seine eigene Karte (weltkarte/, Orte in schach_docs unter weltkarte/ort.<id>). Die Kachel zeigt, wie viele Orte besucht und geplant sind.
   // Gewohnheiten (gewohnheiten/): jeden Tag ein Punkt, Monats- und Jahresraster. Jedes Konto trägt seine eigenen Gewohnheiten ein (schach_docs gewohnheiten/liste, gewohnheiten/jahr.<jahr>).
   {id: "gewohnheiten", icon: "🗓️", title: "Gewohnheiten", text: "Jeden Tag ein Punkt für das, was du geschafft hast. Deine eigenen Gewohnheiten im Monatskalender und im Jahresraster, mit Serien. Neu: Heldenmodus, die 66-Tage-Challenge als Spiel mit Stufen und XP.", href: "gewohnheiten/"},
-  {id: "weltkarte", icon: "🗺️", title: "Weltkarte", text: "Alle Orte, an denen du warst und wo du noch hin willst, als Pins auf einer großen Weltkarte. Mit Datum, Notizen und Bildern als Andenken.", href: "weltkarte/"}
+  {id: "weltkarte", icon: "🗺️", title: "Weltkarte", text: "Alle Orte, an denen du warst und wo du noch hin willst, als Pins auf einer großen Weltkarte. Mit Datum, Notizen und Bildern als Andenken.", href: "weltkarte/"},
+  // Flugradar (flugradar/): LED-Tafel und 13 weitere Ansichten für die Flugzeuge in der Nähe, eigene Kachel auf der Startseite.
+  {id: "flugradar", icon: "✈️", title: "Flugradar", text: "Welche Flugzeuge fliegen gerade über dir? LED-Tafel, Radar, Karte, Cockpit und mehr, live mit Airline, Route, Typ, Höhe und Tempo. Du kannst auch einen Flug per Flugnummer verfolgen.", href: "flugradar/"}
 ];
 // Spiele mit eigener Freigabe-Kennung (wie früher ihre Kachel). Jede davon zeigt die Kachel Spiele, die Spiele-Seite blendet die übrigen aus.
-var GAME_IDS = ["hund", "flipper", "quiz", "wortwuerfel", "poker", "murmelbahn", "vestaboard", "flugradar"];
+var GAME_IDS = ["hund", "flipper", "quiz", "wortwuerfel", "poker", "murmelbahn", "vestaboard"];
 // Lernkurse mit eigener Freigabe-Kennung, dazu sprachen:<ordner>. Jede davon zeigt die Kachel Lernen, die Lernen-Seite blendet die übrigen aus.
 var LERN_IDS = ["lesen", "lesen-fortgeschritten", "schach", "sprachen", "buecher", "klavier", "essenz"];
 function courseId(x) { return x === "huberman" ? "gesundheit" : GAME_IDS.indexOf(x) >= 0 ? "spiele" : LERN_IDS.indexOf(x) >= 0 || x.indexOf("sprachen:") === 0 ? "lernen" : x; }
@@ -816,8 +818,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     {id: "wortwuerfel", icon: "🎲", title: "Nur Wortwürfel"},
     {id: "poker", icon: "♠️", title: "Nur Poker"},
     {id: "murmelbahn", icon: "🔮", title: "Nur Murmelbahn"},
-    {id: "vestaboard", icon: "🪧", title: "Nur Vestaboard"},
-    {id: "flugradar", icon: "✈️", title: "Nur Flugradar"}
+    {id: "vestaboard", icon: "🪧", title: "Nur Vestaboard"}
   ];
   function modList() { return COURSES.filter(function (c) { return c.id !== "gevt"; }).concat(SUBMODS); }
   function modBoxes(sel, disabled, onchange) {
