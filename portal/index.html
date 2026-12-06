@@ -260,12 +260,12 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     lektion: {group: "Info", icon: "📈", title: "Aktuelle Lektion", desc: "Wo du im Lesetraining stehst, mit direktem Sprung zur nächsten Lektion.", w: 2, h: 1, module: "lesen", render: renderLesson},
     elo: {group: "Info", icon: "♟️", title: "Schach-Wertung", desc: "Deine aktuelle Elo von Lichess oder chess.com und der Abstand zum Ziel.", w: 2, h: 1, module: "schach", render: renderElo},
     wetter: {group: "Info", icon: "🌤️", title: "Wetter", desc: "Wetter heute für deinen Ort, Standard Hamburg.", w: 1, h: 2, render: renderWeather},
-    todo: {group: "Werkzeuge", icon: "🗂️", title: "To-Dos und Kanban", desc: "Aufgaben in Offen, In Arbeit und Erledigt. Antippen schiebt weiter.", w: 2, h: 3, multi: true, render: renderTodo},
-    notiz: {group: "Werkzeuge", icon: "📝", title: "Notizzettel", desc: "Freier Text, wird automatisch gespeichert.", w: 1, h: 2, multi: true, render: renderNote},
+    todo: {group: "Werkzeuge", icon: "🗂️", title: "To-Dos und Kanban", desc: "Aufgaben in Offen, In Arbeit und Erledigt. Antippen schiebt weiter.", w: 2, h: 3, multi: true, noAdmin: true, render: renderTodo},
+    notiz: {group: "Werkzeuge", icon: "📝", title: "Notizzettel", desc: "Freier Text, wird automatisch gespeichert.", w: 1, h: 2, multi: true, noAdmin: true, render: renderNote},
     links: {group: "Werkzeuge", icon: "🔗", title: "Schnellzugriff", desc: "Deine wichtigsten Links als Liste.", w: 1, h: 2, multi: true, render: renderLinks},
     countdown: {group: "Werkzeuge", icon: "⏳", title: "Countdown", desc: "Tage bis zu einem Termin, etwa Urlaub, Prüfung oder Turnier.", w: 2, h: 1, multi: true, render: renderCountdown},
     entspannung: {group: "Werkzeuge", icon: "🌿", title: "Entspannungsecke", desc: "Geführte Box-Atmung 4-4-4-4 zum kurzen Runterkommen, dazu die Murmelbahn.", w: 1, h: 2, render: renderBreath},
-    kleinanzeigen: {group: "Projekte", icon: "🏷️", title: "Kleinanzeigen-Verkaufsassistent", desc: "Artikel, Zustand und Preis eingeben und einen fertigen Anzeigentext kopieren.", w: 2, h: 3, multi: true, render: renderAd},
+    kleinanzeigen: {group: "Projekte", icon: "🏷️", title: "Kleinanzeigen-Verkaufsassistent", desc: "Artikel, Zustand und Preis eingeben und einen fertigen Anzeigentext kopieren.", w: 2, h: 3, multi: true, noAdmin: true, render: renderAd},
     // admin: nur für Konten in app_admins (Ralf), für alle anderen weder in der Galerie noch auf dem Dashboard.
     istr: {group: "Projekte", icon: "⚖️", title: "IStR-Vortrag", desc: "Vortragstermin mit Countdown und Checkliste der Punkte und BFH-Entscheidungen.", w: 2, h: 2, admin: true, render: renderIstr}
   };
@@ -275,6 +275,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     if (type.slice(0, 5) === "kurs:") { var c = courseOf(type); return c ? {group: "Bereiche", icon: c.icon, title: c.title, desc: c.text, w: 1, h: 2, course: c, render: renderCourse} : null; }
     var ty = TYPES[type] || null;
     if (ty && ty.module && !allowed(ty.module)) return null;
+    if (ty && ty.noAdmin && isAdmin) return null; // noAdmin: für Admin-Konto (Ralf) ausgeblendet, für alle anderen unverändert
     return ty && ty.admin && !isAdmin ? null : ty;
   }
 
