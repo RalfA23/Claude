@@ -3,9 +3,9 @@ name: Trainer veröffentlichen (Lesetraining und Schachtraining)
 on:
   push:
     branches: [main]
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "entspannung/**", "essenz/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "essenz/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   pull_request:
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "entspannung/**", "essenz/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "essenz/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -82,6 +82,9 @@ jobs:
       - name: Gesundheit testen und bauen
         working-directory: gesundheit
         run: node --test test/*.test.mjs && node build.mjs && node -e "const fs=require('fs');for(const f of ['dist/index.html','dist/starting-strength/index.html','dist/workouts/index.html']){const s=fs.readFileSync(f,'utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',f,m.length)}for(const f of ['dist/konto.js','dist/ton.js','dist/starting-strength/logik.js','dist/workouts/logik.js'])new Function(fs.readFileSync(f,'utf8'))"
+      - name: Wegmarken (Schritt-Challenges) testen und bauen
+        working-directory: schritte
+        run: node --test test/*.test.mjs && node build.mjs && node -e "const fs=require('fs');const s=fs.readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}for(const f of ['dist/logik.js','dist/challenges.js'])new Function(fs.readFileSync(f,'utf8'));console.log('ok',m.length)"
       - name: Entspannung testen und bauen
         working-directory: entspannung
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
@@ -122,6 +125,7 @@ jobs:
           cp -r lernen/dist site/lernen
           cp -r huberman/dist site/huberman
           cp -r gesundheit/dist site/gesundheit
+          cp -r schritte/dist site/schritte
           cp -r entspannung/dist site/entspannung
           cp -r essenz/dist site/essenz
           cp -r weltkarte/dist site/weltkarte
