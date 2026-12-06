@@ -11,7 +11,7 @@
 <title>Flugradar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 </head>
 <body>
 <style>
@@ -177,24 +177,38 @@ footer a { color: var(--ui-dim); }
     cv.width = Math.round(COLS * cell * dpr); cv.height = Math.round(ROWS * cell * dpr);
     cv.style.aspectRatio = COLS + " / " + ROWS;
   }
-  // Text in die niedrige Auflösung schreiben. VT323 ist eine Terminalschrift, die nach dem Rastern wie ein LED-Font aussieht.
-  function text(s, x, y, color, size) {
-    ox.font = (size || 12) + "px VT323, ui-monospace, monospace";
-    ox.fillStyle = color; ox.textBaseline = "alphabetic";
-    ox.fillText(s, x, y);
-    return x + ox.measureText(s).width;
+  // Eigene 5x8-LED-Schrift (Zeile 8 = Unterlänge), jede Zeile als Bitmaske, Bit 4 = links. 6 LEDs pro Zeichen.
+  var FONT = {" ":"0000000000000000","A":"0e11111f11111100","B":"1e11111e11111e00","C":"0e11101010110e00","D":"1e11111111111e00","E":"1f10101e10101f00","F":"1f10101e10101000","G":"0e11101711110f00","H":"1111111f11111100","I":"0e04040404040e00","J":"0702020202120c00","K":"1112141814121100","L":"1010101010101f00","M":"111b151511111100","N":"1111191513111100","O":"0e11111111110e00","P":"1e11111e10101000","Q":"0e11111115120d00","R":"1e11111e14121100","S":"0f10100e01011e00","T":"1f04040404040400","U":"1111111111110e00","V":"11111111110a0400","W":"1111111515150a00","X":"11110a040a111100","Y":"11110a0404040400","Z":"1f01020408101f00","a":"00000e010f110f00","b":"10101e1111111e00","c":"00000e1010110e00","d":"01010f1111110f00","e":"00000e111f100e00","f":"0609081c08080800","g":"00000f11110f010e","h":"1010161911111100","i":"04000c0404040e00","j":"020006020202120c","k":"1010121418141200","l":"0c04040404040e00","m":"00001a1515151500","n":"0000161911111100","o":"00000e1111110e00","p":"00001e11111e1010","q":"00000f11110f0101","r":"0000161910101000","s":"00000f100e011e00","t":"08081c0808090600","u":"0000111111130d00","v":"00001111110a0400","w":"0000111115150a00","x":"0000110a040a1100","y":"00001111110f010e","z":"00001f0204081f00","0":"0e11131519110e00","1":"040c040404040e00","2":"0e11010204081f00","3":"1f02040201110e00","4":"02060a121f020200","5":"1f101e0101110e00","6":"0608101e11110e00","7":"1f01020408080800","8":"0e11110e11110e00","9":"0e11110f01020c00",".":"00000000000c0c00",",":"000000000c0c0408",":":"000c0c000c0c0000",";":"000c0c000c0c0408","-":"0000001f00000000","–":"0000001f00000000","+":"0004041f04040000","/":"0001020408100000","°":"0c12120c00000000","·":"0000000400000000","…":"0000000000001500","'":"0404080000000000","\"":"0a0a000000000000","(":"0204080808040200",")":"0804020202040800","!":"0404040404000400","?":"0e11010204000400","&":"0c12140815120d00","%":"1819020408130300","#":"0a0a1f0a1f0a0a00","*":"0004150e15040000","_":"0000000000001f00","=":"00001f001f000000","<":"0204081008040200",">":"0804020102040800","↑":"040e150404040000","↓":"00040404150e0400","ä":"0a000e010f110f00","ö":"0a000e1111110e00","ü":"0a00111111130d00","Ä":"110e11111f111100","Ö":"110e111111110e00","Ü":"1100111111110e00","ß":"0c12121412121400","é":"02040e111f100e00","è":"08040e111f100e00","á":"02040e010f110f00","ç":"00000e10110e0408","ñ":"0a14161911111100","ø":"00010e1315190e00","å":"04000e010f110f00"};
+  var CW = 6;
+  function glyph(ch) {
+    if (FONT[ch]) return FONT[ch];
+    var base = ch.normalize ? ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : ch;
+    return FONT[base] || FONT[base.toUpperCase()] || FONT["?"];
   }
-  function fit(s, maxW, size) {
-    ox.font = (size || 12) + "px VT323, ui-monospace, monospace";
-    if (ox.measureText(s).width <= maxW) return s;
-    while (s.length > 1 && ox.measureText(s + "…").width > maxW) s = s.slice(0, -1);
-    return s.replace(/\s+$/, "") + "…";
+  function width(s, scale) { return Array.from(s).length * CW * (scale || 1); }
+  // Schreibt s ab x, y = Oberkante. Gibt das neue x zurück.
+  function text(s, x, y, color, scale) {
+    var k = scale || 1; ox.fillStyle = color;
+    Array.from(s).forEach(function (ch) {
+      var h = glyph(ch);
+      for (var r = 0; r < 8; r++) {
+        var bits = parseInt(h.substr(r * 2, 2), 16);
+        for (var c = 0; c < 5; c++) if (bits & (16 >> c)) ox.fillRect(x + c * k, y + r * k, k, k);
+      }
+      x += CW * k;
+    });
+    return x;
+  }
+  function fit(s, maxW) {
+    var a = Array.from(s), n = Math.floor((maxW + 1) / CW);
+    if (a.length <= n) return s;
+    return a.slice(0, Math.max(1, n - 1)).join("").replace(/\s+$/, "") + "…";
   }
   function segs(parts, x, y, maxW) { // [[text, color], ...], schneidet hinten ab
     var start = x;
     parts.forEach(function (p) {
-      if (x - start >= maxW) return;
-      var t = fit(p[0], maxW - (x - start)); x = text(t, x, y, p[1]);
+      var room = maxW - (x - start); if (room < CW) return;
+      x = text(fit(p[0], room), x, y, p[1]);
     });
   }
   // Rastert die niedrige Auflösung als runde LEDs auf die große Tafel.
@@ -207,7 +221,7 @@ footer a { color: var(--ui-dim); }
     cx.beginPath();
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       var i = (y * COLS + x) * 4;
-      if (img[i + 3] > 110 && img[i] + img[i + 1] + img[i + 2] > 60) continue;
+      if (img[i + 3] > 128) continue;
       cx.moveTo((x + .5) * cell + rad, (y + .5) * cell); cx.arc((x + .5) * cell, (y + .5) * cell, rad, 0, 6.2832);
     }
     cx.fill();
@@ -216,7 +230,7 @@ footer a { color: var(--ui-dim); }
       for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
         i = (y * COLS + x) * 4;
         var a = img[i + 3];
-        if (a <= 110 || img[i] + img[i + 1] + img[i + 2] <= 60) continue;
+        if (a <= 128) continue;
         var r = img[i], g = img[i + 1], b = img[i + 2];
         if (pass === 0) { cx.fillStyle = "rgba(" + r + "," + g + "," + b + ",0.16)"; cx.beginPath(); cx.arc((x + .5) * cell, (y + .5) * cell, cell * 0.75, 0, 6.2832); cx.fill(); }
         else { cx.fillStyle = "rgb(" + r + "," + g + "," + b + ")"; cx.beginPath(); cx.arc((x + .5) * cell, (y + .5) * cell, rad, 0, 6.2832); cx.fill(); }
@@ -237,10 +251,9 @@ footer a { color: var(--ui-dim); }
     var bg = b ? b[0] : f.op ? hashColor(f.op.icao || code) : "#0d2a3a", fg = b ? b[1] : "#ffffff";
     ox.fillStyle = bg; ox.fillRect(1, 1, 34, 33);
     if (code) {
-      ox.font = "22px VT323, ui-monospace, monospace";
-      var w = ox.measureText(code).width; var size = w > 30 ? Math.max(14, Math.floor(22 * 30 / w)) : 22;
-      ox.font = size + "px VT323, ui-monospace, monospace"; w = ox.measureText(code).width;
-      ox.fillStyle = fg; ox.fillText(code, 1 + (34 - w) / 2, 26);
+      code = String(code).slice(0, 3);
+      var k = code.length <= 2 ? 2 : 1, w = width(code, k) - k;
+      text(code, 1 + Math.floor((34 - w) / 2), k === 2 ? 10 : 14, fg, k);
     } else {
       bitmap(f.heli ? HELI : PLANE, 5, 5, P.hi, 3);
     }
@@ -256,8 +269,9 @@ footer a { color: var(--ui-dim); }
   function alt(a, short) {
     if (a.ground) return "am Boden";
     if (a.alt == null) return "–";
-    if (S.units === "aviation") return a.alt >= 10000 && short ? "FL" + Math.round(a.alt / 100) : fmtNum(Math.round(a.alt / 100) / 10, 1) + "k ft";
-    return fmtNum(Math.round(a.alt * 0.3048 / 10) * 10) + " m";
+    var ft = Math.max(0, a.alt);
+    if (S.units === "aviation") return ft >= 10000 && short ? "FL" + Math.round(ft / 100) : fmtNum(Math.round(ft / 100) / 10, 1) + "k ft";
+    return fmtNum(Math.round(ft * 0.3048 / 10) * 10) + " m";
   }
   function speed(a) {
     if (a.gs == null) return "–";
@@ -348,7 +362,7 @@ footer a { color: var(--ui-dim); }
     return a.cs || a.reg || (a.hex || "").toUpperCase();
   }
   function visible() {
-    var list = flights.map(enrich).filter(function (a) { return !(S.hideGround && a.ground); });
+    var list = flights.map(enrich).filter(function (a) { return !(a.cat && a.cat.charAt(0) === "C") && !(S.hideGround && a.ground); });
     list.sort(function (x, y) { return x.dist - y.dist; });
     return list;
   }
@@ -393,20 +407,20 @@ footer a { color: var(--ui-dim); }
     clear();
     if (!a) {
       bitmap(PLANE, 6, 10, P.dim, 3);
-      text("Kein Flugzeug", 44, 18, P.fg, 13);
-      text("im Umkreis von " + S.radius + " km", 44, 31, P.dim, 13);
+      text("Kein Flugzeug", 42, 8, P.fg);
+      text(fit("im Umkreis " + S.radius + " km", COLS - 44), 42, 20, P.dim);
       var t = new Date();
-      text(t.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) + "  " + fit(S.name, 120), 2, 50, P.hi, 13);
+      text(fit(t.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) + "  " + S.name, COLS - 4), 2, 44, P.hi);
     } else {
       if (a.hex && !(a.op) && !infos[a.hex]) lookupAircraft(a.hex);
       logo(a, P);
       var X = 40, W = COLS - X - 2;
-      text(fit(airlineName(a), W, 13), X, 10, P.fg, 13);
-      text(fit(routeText(a), W, 13), X, 21, P.fg, 13);
-      text(fit(typeName(a), W, 13), X, 32, P.fg, 13);
+      text(fit(airlineName(a), W), X, 2, P.fg);
+      text(fit(routeText(a), W), X, 13, P.fg);
+      text(fit(typeName(a), W), X, 24, P.fg);
       // untere Zeilen über die ganze Breite, Werte in Blau wie auf der Hardware
-      segs([["Höhe ", P.fg], [alt(a, true), P.hi], [" · ", P.dim], [speed(a), P.hi]], 2, 44, COLS - 4);
-      segs([["Kurs ", P.fg], [a.trk == null ? "–" : Math.round(a.trk) + "°", P.hi], [" · ", P.dim], [vrate(a), P.hi], [" · ", P.dim], [km(a.dist) + " " + dirName(a.dir), P.dim]], 2, 55, COLS - 4);
+      segs([["Höhe ", P.fg], [alt(a, true), P.hi], [" · ", P.dim], [speed(a), P.hi]], 2, 36, COLS - 4);
+      segs([["Kurs ", P.fg], [a.trk == null ? "–" : Math.round(a.trk) + "°", P.hi], [" · ", P.dim], [vrate(a), P.hi], [" · ", P.dim], [km(a.dist) + " " + dirName(a.dir), P.dim]], 2, 47, COLS - 4);
       if (pinned === a.hex) { ox.fillStyle = P.warn; ox.fillRect(COLS - 3, 1, 2, 2); }
     }
     if (list.length > 1 && !pinned) { // kleine Seitenpunkte rechts unten
@@ -502,7 +516,7 @@ footer a { color: var(--ui-dim); }
   $("place").textContent = S.name + " (" + S.lat.toFixed(3) + ", " + S.lon.toFixed(3) + ")";
   sizeCanvas();
   var go = function () { fontReady = true; redraw(); };
-  if (document.fonts && document.fonts.load) Promise.race([document.fonts.load("12px VT323"), new Promise(function (r) { setTimeout(r, 2500); })]).then(go, go); else go();
+  go();
   poll();
   setInterval(function () { if (!document.hidden) poll(); }, POLL_MS);
   nextAt = Date.now() + S.cycle * 1000;
