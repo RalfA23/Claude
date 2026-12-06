@@ -1,0 +1,14 @@
+{
+  "name": "Flugradar",
+  "short_name": "Flugradar",
+  "description": "LED-Anzeige mit den Flugzeugen über dir: Airline, Route, Typ, Höhe, Tempo, Kurs.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
