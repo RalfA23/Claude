@@ -58,9 +58,9 @@ jobs:
       - name: Build Vestaboard
         working-directory: vestaboard
         run: node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
-      - name: Build Flugradar
+      - name: Flugradar testen und bauen
         working-directory: flugradar
-        run: node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
+        run: node --test test/*.test.cjs && node build.mjs && node -e "const fs=require('fs');const s=fs.readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}new Function(fs.readFileSync('dist/views.js','utf8'));console.log('ok',m.length)"
       - name: Poker testen und bauen
         working-directory: poker
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
