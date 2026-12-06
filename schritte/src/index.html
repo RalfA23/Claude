@@ -301,9 +301,7 @@ details.card[open] summary{margin-bottom:10px}
           <ol class="steps">
             <li>App <b>Kurzbefehle</b> → <b>+</b>, Name „Schritte senden“.</li>
             <li>Aktion <b>Health-Samples suchen</b>: Typ <b>Schritte</b>, Startdatum <b>in den letzten 7 Tagen</b>, Gruppieren nach <b>Tag</b>.</li>
-            <li>Aktion <b>Wiederholen mit jedem Objekt</b>, darin <b>Text</b>: <b>Startdatum</b> (Format Eigenes <code>yyyy-MM-dd</code>), <code>:</code>, <b>Wert</b>.</li>
-            <li>Danach <b>Text kombinieren</b> mit Trennzeichen <code>;</code>.</li>
-            <li>Aktion <b>Inhalt von URL abrufen</b>: der Link von oben, Methode <b>POST</b>, Anfragetext <b>Datei</b> = kombinierter Text.</li>
+            <li>Aktion <b>Inhalt von URL abrufen</b>: der Link von oben, Methode <b>POST</b>, Anfragetext <b>Datei</b> = die Health-Samples aus Schritt 2 (der Server liest Datum und Schrittzahl selbst heraus, Wiederholen und Text sind nicht mehr nötig).</li>
             <li>Tab <b>Automation</b> → <b>+</b> → <b>Tageszeit</b> (z. B. 22 Uhr, täglich) → <b>Sofort ausführen</b> → Kurzbefehl „Schritte senden“.</li>
           </ol>
         </div>
