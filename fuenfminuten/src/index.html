@@ -54,6 +54,19 @@ p{margin:0}
 .thema .bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .thema .bar i{display:block;height:100%;background:var(--accent)}
 .thema small{color:var(--muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 10px}
+.chip{font:700 .9rem var(--body);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip.on{background:var(--accent);color:#06221a;border-color:var(--accent)}
+.liste{display:grid;gap:8px}
+.lekt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--fg);font:inherit;cursor:pointer}
+.lekt:hover{border-color:var(--muted)}
+.lekt small{margin-left:auto;color:var(--muted)}
+.lekt.fertig small{color:var(--accent)}
+.sub{margin:0 0 10px}
+.suche{width:100%;font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);margin-bottom:10px}
+.bar5{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar5 i{display:block;height:100%;background:var(--accent)}
+.seite{font-size:1.1rem;margin:14px 0;white-space:pre-line}
 .fuss{margin-top:22px;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -68,6 +81,11 @@ p{margin:0}
     <div class="stat"><b id="s-heute">0</b><span>heute</span></div>
   </div>
   <section class="card" id="stage" aria-live="polite"></section>
+  <h2 style="margin-top:26px;font-size:1.2rem">Selbst auswählen</h2>
+  <div class="chips" id="chips" role="group" aria-label="Thema wählen"></div>
+  <div class="chips sub" id="chips2" role="group" aria-label="Genre wählen" hidden></div>
+  <input class="suche" id="suche" type="search" placeholder="Kurzfassung suchen" aria-label="Kurzfassung suchen" hidden>
+  <div class="liste" id="liste"></div>
   <div class="themen" id="themen"></div>
   <p class="fuss" id="fuss"></p>
 </div>
@@ -97,7 +115,7 @@ p{margin:0}
   function renderStats() {
     $("s-serie").textContent = L.serie(stand, heute);
     $("s-done").textContent = Object.keys(stand.erledigt).length;
-    $("s-of").textContent = "von " + LS.length + " Lektionen";
+    $("s-of").textContent = "von " + (LS.length + (KAT ? KAT.length : 0)) + " Lektionen";
     var t = stand.tage[heute]; $("s-heute").textContent = t ? t.lektionen.length : 0;
     var box = $("themen"); box.replaceChildren();
     DATA.themen.forEach(function (t) {
@@ -107,6 +125,92 @@ p{margin:0}
     });
   }
 
+  var filter = "alle", genre = "alle", suche = "", KAT = null, katLaedt = false;
+  var KZ = {id: "kurz", icon: "⚡", title: "Kurz gelesen"};
+  function ladeKat() {
+    if (KAT || katLaedt) return; katLaedt = true;
+    fetch("kurz.json").then(function (r) { return r.json(); }).then(function (a) { KAT = a; renderStats(); renderAuswahl(); }).catch(function () { katLaedt = false; $("liste").replaceChildren(el("p", {class: "expl", text: "Die Kurzfassungen konnten nicht geladen werden."})); });
+  }
+  function katItems() {
+    var q = suche.trim().toLowerCase();
+    return (KAT || []).filter(function (k) { return (genre === "alle" || k.genre === genre) && (!q || (k.title + " " + (k.author || "")).toLowerCase().indexOf(q) >= 0); });
+  }
+  function kMin(k) { return Math.max(1, Math.round([k.idea, k.forWhom, k.outro].concat((k.parts || []).map(function (p) { return p.title + " " + p.text; })).join(" ").split(/\s+/).length / 200)); }
+  function renderAuswahl() {
+    var chips = $("chips"); chips.replaceChildren();
+    [{id: "alle", icon: "📚", title: "Alle"}].concat(DATA.themen, [KZ]).forEach(function (t) {
+      var b = el("button", {class: "chip" + (filter === t.id ? " on" : ""), type: "button", "aria-pressed": filter === t.id ? "true" : "false", text: t.icon + " " + t.title});
+      b.onclick = function () { filter = t.id; renderAuswahl(); home(); };
+      chips.appendChild(b);
+    });
+    var box = $("liste"); box.replaceChildren();
+    var istKz = filter === "kurz"; $("chips2").hidden = !istKz; $("suche").hidden = !istKz;
+    if (istKz) {
+      ladeKat();
+      if (!KAT) { box.appendChild(el("p", {class: "expl", text: "Lädt …"})); return; }
+      var gen = {}; KAT.forEach(function (k) { gen[k.genre] = (gen[k.genre] || 0) + 1; });
+      var c2 = $("chips2"); c2.replaceChildren();
+      ["alle"].concat(Object.keys(gen)).forEach(function (g) {
+        var b = el("button", {class: "chip" + (genre === g ? " on" : ""), type: "button", "aria-pressed": genre === g ? "true" : "false", text: g === "alle" ? "Alle (" + KAT.length + ")" : g + " (" + gen[g] + ")"});
+        b.onclick = function () { genre = g; renderAuswahl(); }; c2.appendChild(b);
+      });
+      katItems().forEach(function (k) {
+        var fertig = !!stand.erledigt["k:" + k.id];
+        var b = el("button", {class: "lekt" + (fertig ? " fertig" : ""), type: "button"}, [el("span", {text: "⚡"}), el("span", {text: k.title + (k.author ? " · " + k.author : "")}), el("small", {text: fertig ? "✓ gelesen" : kMin(k) + " Min"})]);
+        b.onclick = function () { window.scrollTo(0, 0); startKurz(k); };
+        box.appendChild(b);
+      });
+      if (!box.children.length) box.appendChild(el("p", {class: "expl", text: "Nichts gefunden."}));
+      return;
+    }
+    LS.filter(function (l) { return filter === "alle" || l.thema === filter; }).forEach(function (l) {
+      var fertig = !!stand.erledigt[l.id];
+      var b = el("button", {class: "lekt" + (fertig ? " fertig" : ""), type: "button"}, [el("span", {text: TH[l.thema].icon}), el("span", {text: l.title}), el("small", {text: fertig ? "✓ erledigt" : "5 Min"})]);
+      b.onclick = function () { window.scrollTo(0, 0); start(l); };
+      box.appendChild(b);
+    });
+  }
+  $("suche").addEventListener("input", function () { suche = this.value; renderAuswahl(); });
+  var kPlayer = null;
+  function stopAudio() { if (kPlayer) { kPlayer.pause(); kPlayer = null; } }
+  function startKurz(k) {
+    stopAudio();
+    var seiten = [{h: "Die Kernidee", t: k.idea + (k.forWhom ? "\n\nFür wen: " + k.forWhom : "")}];
+    (k.parts || []).forEach(function (p, j) { seiten.push({h: p.title, t: p.text, n: "Häppchen " + (j + 1) + " von " + k.parts.length}); });
+    if (k.outro) seiten.push({h: "Fazit", t: k.outro});
+    var i = 0;
+    function draw() {
+      stopAudio();
+      var sd = seiten[i], row = el("div", {class: "row"});
+      if (i > 0) { var zur = el("button", {class: "btn", type: "button", text: "Zurück"}); zur.onclick = function () { i--; draw(); }; row.appendChild(zur); }
+      if (k.audio) {
+        var ton = el("button", {class: "btn", type: "button", text: "🔊 Vorlesen"});
+        ton.onclick = function () {
+          if (kPlayer) { stopAudio(); ton.textContent = "🔊 Vorlesen"; return; }
+          kPlayer = new Audio("../buecher/kurz-audio/" + k.id + "/" + i + ".mp3"); kPlayer.onended = function () { kPlayer = null; ton.textContent = "🔊 Vorlesen"; };
+          kPlayer.play().catch(function () { kPlayer = null; }); ton.textContent = "⏹ Stopp";
+        };
+        row.appendChild(ton);
+      }
+      var weiter = el("button", {class: "btn primary", type: "button", text: i < seiten.length - 1 ? "Weiter" : "Gelesen ✓"});
+      weiter.onclick = function () { if (i < seiten.length - 1) { i++; draw(); } else { stopAudio(); kurzFertig(k); } };
+      row.appendChild(weiter);
+      var kopf = [el("span", {class: "tag", text: "⚡ " + k.genre + (k.author ? " · " + k.author : "")}), el("h2", {text: k.title}),
+        el("div", {class: "bar5"}, [el("i", {style: "width:" + Math.round(100 * (i + 1) / seiten.length) + "%"})]),
+        el("p", {class: "expl", text: (sd.n ? sd.n + " · " : "") + sd.h})];
+      show(el("div", {}, kopf.concat([el("p", {class: "seite", text: sd.t}), row])));
+    }
+    draw();
+  }
+  function kurzFertig(k) {
+    var r = L.abschliessen(stand, "k:" + k.id, true, heute); stand = r.stand; saveLocal(); saveRemote(); renderStats(); renderAuswahl();
+    var serie = L.serie(stand, heute), row = el("div", {class: "row"}), weiter = null;
+    var katl = katItems(); for (var j = 0; j < katl.length; j++) if (katl[j].id === k.id) { for (var m = j + 1; m < katl.length; m++) if (!stand.erledigt["k:" + katl[m].id]) { weiter = katl[m]; break; } break; }
+    if (weiter) { var b = el("button", {class: "btn", type: "button", text: "Nächste: " + weiter.title}); b.onclick = function () { window.scrollTo(0, 0); startKurz(weiter); }; row.appendChild(b); }
+    row.appendChild(el("button", {class: "btn primary", type: "button", text: "Zur Auswahl"}));
+    row.lastChild.onclick = function () { home(); };
+    show(el("div", {}, [el("span", {class: "tag", text: "✓ Gelesen"}), el("h2", {text: serie > 1 ? serie + " Tage in Folge" : "Heute erledigt"}), el("p", {class: "expl", text: "Kurzfassung „" + k.title + "“ abgeschlossen."}), row]));
+  }
   function show(node) { $("stage").replaceChildren(node); }
   function start(l) {
     var i = 0;
@@ -137,7 +241,7 @@ p{margin:0}
     karte();
   }
   function abschluss(l, richtig) {
-    var r = L.abschliessen(stand, l.id, richtig, heute); stand = r.stand; saveLocal(); saveRemote(); renderStats();
+    var r = L.abschliessen(stand, l.id, richtig, heute); stand = r.stand; saveLocal(); saveRemote(); renderStats(); renderAuswahl();
     var mehr = L.naechste(LS, stand, heute, l.id), serie = L.serie(stand, heute);
     var row = el("div", {class: "row"});
     if (mehr) { var b = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b.onclick = function () { start(mehr); }; row.appendChild(b); }
@@ -147,18 +251,19 @@ p{margin:0}
       el("div", {class: "tat"}, [el("b", {text: "Tat für heute: "}), l.tat]), row]));
   }
   function home() {
-    var l = L.tageslektion(LS, stand, heute), t = stand.tage[heute], erledigtHeute = t && t.lektionen.length && stand.erledigt[t.lektionen[0]];
+    var pool = filter === "alle" || filter === "kurz" ? LS : LS.filter(function (x) { return x.thema === filter; });
+    var l = L.tageslektion(pool, stand, heute), t = stand.tage[heute], erledigtHeute = t && t.lektionen.length && stand.erledigt[t.lektionen[0]];
     var b = el("button", {class: "btn primary", type: "button", text: erledigtHeute ? "Noch einmal ansehen" : "Los, fünf Minuten"});
     b.onclick = function () { start(l); };
     var row = el("div", {class: "row"}, [b]);
-    if (erledigtHeute) { var m = L.naechste(LS, stand, heute, l.id); if (m) { var b2 = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b2.onclick = function () { start(m); }; row.appendChild(b2); } }
+    if (erledigtHeute) { var m = L.naechste(pool, stand, heute, l.id); if (m) { var b2 = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b2.onclick = function () { start(m); }; row.appendChild(b2); } }
     show(el("div", {}, [el("span", {class: "tag", text: erledigtHeute ? "✓ Heute geschafft" : "Heute dran"}), el("h2", {text: l.title}),
       el("p", {class: "expl", text: TH[l.thema].icon + " " + TH[l.thema].title + " · " + l.karten.length + " Karten, 1 Frage, ca. 5 Minuten"}), row]));
   }
 
   (async function () {
     var loc = loadLocal(); if (loc) stand = L.mischen(loc, null);
-    renderStats(); home();
+    renderStats(); renderAuswahl(); home();
     var cfg = window.SR_CONFIG || {};
     try {
       if (!cfg.supabaseUrl || !window.supabase) { $("fuss").textContent = "Ohne Konto: dein Stand bleibt in diesem Browser."; return; }
@@ -171,7 +276,7 @@ p{margin:0}
       saveLocal();
       if (!r.error) saveRemote();
       $("fuss").textContent = "Dein Stand ist in deinem Konto gespeichert.";
-      renderStats(); home();
+      renderStats(); renderAuswahl(); home();
     } catch (e) {}
   })();
 })();
