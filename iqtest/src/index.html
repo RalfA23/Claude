@@ -100,7 +100,9 @@ details a{color:var(--accent)}
     <div class="modes">
       <button class="mode" data-mode="kog"><span class="ic">🧩</span><span><h3>Denkvermögen (IQ-Orientierung)</h3><small>30 Aufgaben: Matrizen, Zahlenreihen, Wortanalogien, Schlussfolgern. Etwa 20 Minuten, ohne Zeitdruck.</small></span></button>
       <button class="mode" data-mode="eq"><span class="ic">💛</span><span><h3>Emotionale Intelligenz</h3><small>22 Situationsaufgaben: Gefühle wahrnehmen, nutzen, verstehen und handhaben. Etwa 8 Minuten.</small></span></button>
-      <button class="mode" data-mode="beide"><span class="ic">🧠</span><span><h3>Gesamtprofil</h3><small>Beides hintereinander, am Ende ein gemeinsames Profil aus Kopf und Gefühl. Etwa 30 Minuten.</small></span></button>
+      <button class="mode" data-mode="mehr"><span class="ic">🌈</span><span><h3>Weitere Intelligenzen</h3><small>AQ, CQ, SQ, DQ, körperliche und kreative Intelligenz: 38 Aufgaben, zum Teil Selbsteinschätzung. Etwa 10 Minuten. Mit ehrlicher Kennzeichnung, was davon wissenschaftlich belegt ist.</small></span></button>
+      <button class="mode" data-mode="beide"><span class="ic">🧠</span><span><h3>Kopf und Gefühl</h3><small>Denkvermögen und emotionale Intelligenz hintereinander, am Ende ein gemeinsames Profil. Etwa 30 Minuten.</small></span></button>
+      <button class="mode" data-mode="alles"><span class="ic">✨</span><span><h3>Alles zusammen</h3><small>Denken, Gefühle und die weiteren Intelligenzen: 90 Aufgaben, etwa 40 Minuten. Du kannst jederzeit abbrechen.</small></span></button>
     </div>
     <h2>Dein Verlauf</h2>
     <div id="verlauf" class="verlauf"></div>
@@ -158,21 +160,23 @@ details a{color:var(--accent)}
 
   /* ---------- Ablauf ---------- */
   var st = null; // {mode, list, i, ant}
-  var MODI = {kog: "Denkvermögen", eq: "Emotionale Intelligenz", beide: "Gesamtprofil"};
+  var MODI = {kog: "Denkvermögen", eq: "Emotionale Intelligenz", mehr: "Weitere Intelligenzen", beide: "Kopf und Gefühl", alles: "Alles zusammen"};
   function start(mode) {
     var list = [];
-    if (mode !== "eq") list = list.concat(D.kognitiv());
-    if (mode !== "kog") list = list.concat(D.eq());
+    if (mode === "kog" || mode === "beide" || mode === "alles") list = list.concat(D.kognitiv());
+    if (mode === "eq" || mode === "beide" || mode === "alles") list = list.concat(D.eq());
+    if (mode === "mehr" || mode === "alles") list = list.concat(D.mehr());
     st = {mode: mode, list: list, i: 0, ant: {}};
     $("home").hidden = true; $("ergebnis").hidden = true; $("test").hidden = false;
     window.scrollTo(0, 0);
     zeige();
   }
-  function bereichName(a) { return a.art === "eq" ? D.ZWEIGE[a.bereich].name : D.BEREICHE[a.bereich].name; }
-  function bereichHinweis(a) { return a.art === "eq" ? D.ZWEIGE[a.bereich].hinweis : D.BEREICHE[a.bereich].hinweis; }
+  function istMehr(a) { return a.art === "skala" || a.art === "rat"; }
+  function bereichName(a) { return a.art === "eq" ? D.ZWEIGE[a.bereich].name : istMehr(a) ? D.MEHR[a.bereich].name : D.BEREICHE[a.bereich].name; }
+  function bereichHinweis(a) { return a.art === "eq" ? D.ZWEIGE[a.bereich].hinweis : istMehr(a) ? (a.art === "skala" ? "Wie sehr trifft die Aussage auf dich zu? Es gibt keine richtigen oder falschen Antworten." : "Welches Wort passt zu allen drei Wörtern, sodass jeweils ein zusammengesetztes Wort entsteht?") : D.BEREICHE[a.bereich].hinweis; }
   function zeige() {
     var a = st.list[st.i], card = $("t-card");
-    $("t-chip").textContent = (a.art === "eq" ? "💛 " : "🧩 ") + bereichName(a);
+    $("t-chip").textContent = (a.art === "eq" ? "💛 " : istMehr(a) ? "🌈 " : "🧩 ") + bereichName(a);
     $("t-count").textContent = "Aufgabe " + (st.i + 1) + " von " + st.list.length;
     $("t-bar").style.width = Math.round(100 * st.i / st.list.length) + "%";
     card.replaceChildren(el("p", {style: "color:var(--muted);font-size:.9rem", text: bereichHinweis(a)}));
@@ -183,6 +187,8 @@ details a{color:var(--accent)}
       card.appendChild(m); card.appendChild(el("p", {class: "frage", text: a.frage}));
     } else if (a.bereich === "reihen") {
       card.appendChild(el("p", {class: "frage", text: "Welche Zahl kommt als Nächstes?"})); card.appendChild(el("div", {class: "zahlen", text: a.frage}));
+    } else if (a.art === "rat") {
+      card.appendChild(el("p", {class: "frage", text: "Welches Wort passt zu allen dreien?"})); card.appendChild(el("div", {class: "zahlen", text: a.frage}));
     } else card.appendChild(el("p", {class: "frage", text: a.frage}));
     a.optionen.forEach(function (o, j) {
       var b = el("button", {class: "opt", type: "button", "aria-pressed": st.ant[a.id] === j ? "true" : "false"});
@@ -225,11 +231,26 @@ details a{color:var(--accent)}
     c.appendChild(el("p", {style: "margin-top:14px;text-align:left;color:var(--muted)", text: "Hier lohnt sich Übung: " + D.ZWEIGE[e.schwach].name + ". " + D.ZWEIGE[e.schwach].tipp}));
     return c;
   }
+  var BELEG = {gut: ["Wissenschaftlich gestützt", "var(--good)"], teils: ["Teilweise belegt", "var(--accent)"], schwach: ["Eher Schlagwort, kaum belegt", "var(--bad)"]};
+  function mehrKarte(m) {
+    var c = el("div", {class: "card"}, [el("p", {class: "eyebrow", text: "Weitere Intelligenzen · Profil"}), el("h3", {style: "margin-top:6px", text: "Kein einzelner „Quotient“, sondern ein Profil"}),
+      el("p", {style: "color:var(--muted);margin-top:6px;font-size:.92rem", text: "AQ, CQ, SQ, DQ und körperliche Intelligenz sind überwiegend populäre Schlagworte oder Selbsteinschätzungen, keine streng validierten Messwerte. Deshalb gibt es hier bewusst keine IQ-artige Zahl, sondern Prozentwerte mit einem Hinweis, wie gut das Konzept belegt ist."})]);
+    Object.keys(D.MEHR).forEach(function (k) {
+      if (!m[k]) return;
+      var b = BELEG[D.MEHR[k].beleg];
+      c.appendChild(el("div", {style: "margin-top:16px"}, [bar(D.MEHR[k].name, m[k].prozent, m[k].prozent + " %"),
+        el("p", {style: "font-size:.85rem;margin-top:4px"}, [el("b", {style: "color:" + b[1], text: b[0]}), " · " + m[k].stufe]),
+        el("p", {style: "font-size:.85rem;color:var(--muted)", text: D.MEHR[k].hinweis}),
+        el("p", {style: "font-size:.85rem;color:var(--muted)", text: "Tipp: " + D.MEHR[k].tipp})]));
+    });
+    return c;
+  }
   function loesungen(st, kog, eq) {
     var box = el("details", {}, [el("summary", {text: "Lösungen und Erklärungen ansehen"})]), wrap = el("div", {class: "lsg"});
     st.list.forEach(function (a, n) {
       var ant = st.ant[a.id], ok = ant === a.richtig, it = el("div", {class: "item"});
       it.appendChild(el("p", {text: (n + 1) + ". " + (a.art === "matrix" ? "Matrix: " + a.frage : a.frage)}));
+      if (a.art === "skala") return;
       if (a.art === "matrix") {
         it.appendChild(el("p", {class: ok ? "ja" : "nein", text: (ok ? "Richtig" : "Falsch") + ": Option " + String.fromCharCode(65 + a.richtig) + " (" + zellText(a.optionen[a.richtig]) + ")"}));
         it.appendChild(el("p", {style: "color:var(--muted)", text: a.erkl}));
@@ -244,21 +265,22 @@ details a{color:var(--accent)}
     box.appendChild(wrap); return box;
   }
   function fertig() {
-    var kl = st.list.filter(function (a) { return a.art !== "eq"; }), el2 = st.list.filter(function (a) { return a.art === "eq"; });
-    var k = kl.length ? D.auswertenKognitiv(kl, st.ant) : null, e = el2.length ? D.auswertenEQ(el2, st.ant) : null;
+    var kl = st.list.filter(function (a) { return a.art !== "eq" && !istMehr(a); }), el2 = st.list.filter(function (a) { return a.art === "eq"; }), ml = st.list.filter(istMehr);
+    var k = kl.length ? D.auswertenKognitiv(kl, st.ant) : null, e = el2.length ? D.auswertenEQ(el2, st.ant) : null, mm = ml.length ? D.auswertenMehr(ml, st.ant) : null;
     var out = $("ergebnis"); out.replaceChildren();
-    out.appendChild(el("h2", {text: st.mode === "beide" ? "Dein Gesamtprofil" : "Dein Ergebnis"}));
+    out.appendChild(el("h2", {text: st.list.length && (st.mode === "beide" || st.mode === "alles") ? "Dein Gesamtprofil" : "Dein Ergebnis"}));
     if (k) out.appendChild(kogKarte(k));
     if (e) out.appendChild(eqKarte(e));
+    if (mm) out.appendChild(mehrKarte(mm));
     if (k && e) out.appendChild(el("div", {class: "card"}, [el("h3", {text: "Kopf und Gefühl"}), el("p", {style: "color:var(--muted);margin-top:6px", text: k.iq >= 100 && e.prozent >= 65 ? "Beides ist bei dir gut entwickelt. Stark ist, wenn du Denken und Einfühlen im Alltag bewusst zusammen einsetzt." : k.iq >= 100 ? "Dein Denkvermögen liegt vor dem Gefühlsteil. Der Gewinn liegt im Üben von Wahrnehmen und Handhaben von Emotionen." : e.prozent >= 65 ? "Dein Gespür für Gefühle ist stärker als der Aufgabenteil. Im Alltag zählt das oft mehr, als man denkt." : "Beides hat Luft nach oben, und beides lässt sich trainieren."})]));
-    out.appendChild(el("div", {class: "hinweis"}, [el("b", {text: "Zur Einordnung: "}), "Das ist ein Unterhaltungs- und Orientierungswert, keine klinische Diagnose. Stimmung, Müdigkeit, Übung und Zufall verschieben das Ergebnis. Für eine verlässliche Messung braucht es einen standardisierten Test mit Normstichprobe, durchgeführt von Fachleuten."]));
+    out.appendChild(el("div", {class: "hinweis"}, [el("b", {text: "Zur Einordnung: "}), (mm ? "Bei AQ, CQ, SQ, DQ, körperlicher und kreativer Intelligenz sind die Konzepte unterschiedlich gut belegt, siehe die Kennzeichnung je Bereich. " : "") + "Das ist ein Unterhaltungs- und Orientierungswert, keine klinische Diagnose. Stimmung, Müdigkeit, Übung und Zufall verschieben das Ergebnis. Für eine verlässliche Messung braucht es einen standardisierten Test mit Normstichprobe, durchgeführt von Fachleuten."]));
     out.appendChild(loesungen(st, k, e));
     out.appendChild(el("div", {class: "row"}, [el("button", {class: "btn primary", type: "button", text: "Noch einmal"}), el("button", {class: "btn", type: "button", text: "Zur Startseite"})]));
     var btns = out.querySelectorAll(".row .btn");
     var mode = st.mode;
     btns[0].addEventListener("click", function () { start(mode); });
     btns[1].addEventListener("click", home);
-    verlauf.unshift({t: new Date().toISOString(), mode: mode, iq: k ? k.iq : null, roh: k ? k.roh : null, max: k ? k.max : null, eq: e ? e.prozent : null});
+    verlauf.unshift({t: new Date().toISOString(), mode: mode, iq: k ? k.iq : null, roh: k ? k.roh : null, max: k ? k.max : null, eq: e ? e.prozent : null, mehr: mm ? Object.keys(mm).map(function (x) { return [x, mm[x].prozent]; }) : null});
     verlauf = verlauf.slice(0, 20); speichern();
     $("test").hidden = true; out.hidden = false; window.scrollTo(0, 0);
     st = null;
@@ -277,7 +299,7 @@ details a{color:var(--accent)}
     var box = $("verlauf"); box.replaceChildren();
     if (!verlauf.length) { box.appendChild(el("div", {text: "Noch kein Test gemacht."})); return; }
     verlauf.forEach(function (v) {
-      var d = new Date(v.t), txt = [v.iq != null ? "IQ-Orientierung " + v.iq + " (" + v.roh + "/" + v.max + ")" : null, v.eq != null ? "EQ " + v.eq + " %" : null].filter(Boolean).join(" · ");
+      var d = new Date(v.t), txt = [v.iq != null ? "IQ-Orientierung " + v.iq + " (" + v.roh + "/" + v.max + ")" : null, v.eq != null ? "EQ " + v.eq + " %" : null, v.mehr ? "Profil " + v.mehr.length + " Bereiche" : null].filter(Boolean).join(" · ");
       box.appendChild(el("div", {}, [el("span", {text: d.toLocaleDateString("de-DE") + " · " + MODI[v.mode]}), el("b", {style: "color:var(--fg)", text: txt})]));
     });
   }
