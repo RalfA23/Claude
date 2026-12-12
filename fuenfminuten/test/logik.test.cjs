@@ -38,3 +38,10 @@ test("Mischen vereint beide Stände", () => {
   assert.ok(m.erledigt.d1 && m.erledigt.d2);
   assert.equal(Object.keys(m.tage).length, 2);
 });
+test("Kurz-gelesen-Katalog ist übernehmbar", () => {
+  const kat = require("../../buecher/public/kurz-katalog.json").books;
+  assert.ok(kat.length > 100);
+  const ids = kat.map(k => k.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const k of kat) assert.ok(k.id && k.title && k.genre && k.idea && Array.isArray(k.parts) && k.parts.length, k.id);
+});
