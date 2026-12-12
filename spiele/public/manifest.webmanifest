@@ -1,7 +1,7 @@
 {
   "name": "Spiele",
   "short_name": "Spiele",
-  "description": "Alle Spiele der Lebensplattform: Hundeleben, Flipper, Götterquiz, Wortwürfel, Poker, Murmelbahn und Vestaboard.",
+  "description": "Alle Spiele der Lebensplattform: Hundeleben, Flipper, Götterquiz, Wortwürfel, Poker, Murmelbahn, Vestaboard und der Denktest.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
