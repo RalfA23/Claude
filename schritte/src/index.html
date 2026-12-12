@@ -215,6 +215,7 @@ details.card[open] summary{margin-bottom:10px}
 
     <section class="sec">
       <div class="sechead"><h2>Heute</h2><button class="link" data-go="eintragen">Eintragen</button></div>
+      <p class="small" id="syncWarn" role="status" hidden style="color:#b3261e;margin:0 0 8px">Seit über einem Tag sind keine Schritte vom iPhone angekommen. Bitte den Kurzbefehl prüfen oder einmal von Hand starten.</p>
       <div class="card">
         <div class="heute">
           <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--chip)" stroke-width="11"/><circle id="ringArc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 264"/></svg><div class="v"><span id="hS">0</span><small id="hZ">von 8.000</small></div></div>
@@ -926,6 +927,7 @@ details.card[open] summary{margin-bottom:10px}
       const r = await ksb.from("schach_docs").select("data").eq("user_id", kuid).eq("path", "schritte/sync").maybeSingle();
       if (r.error) throw r.error;
       const d = r.data && r.data.data;
+      $("syncWarn").hidden = !!(d && d.zeit && Date.now() - new Date(d.zeit).getTime() < 30 * 36e5);
       if (!d || !d.tage) { $("autoStand").textContent = "Noch nichts vom iPhone angekommen."; if (laut) toast("Noch nichts angekommen"); return; }
       const vorher = schnappschuss();
       let n = 0;
