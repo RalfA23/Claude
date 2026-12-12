@@ -82,3 +82,29 @@ test("Normalverteilung", () => {
   assert.ok(Math.abs(D.phi(1) - 0.8413) < 1e-3);
 });
 test("Quellen mit https-Adresse", () => { for (const q of D.QUELLEN) assert.match(q.url, /^https:\/\//); });
+test("Weitere Intelligenzen: Skalen und Remote-Associates-Aufgaben", () => {
+  const m = D.mehr();
+  assert.equal(m.length, 38);
+  assert.equal(new Set(m.map(a => a.id)).size, 38);
+  for (const a of m) {
+    assert.ok(D.MEHR[a.bereich], a.id);
+    if (a.art === "skala") { assert.equal(a.punkte.length, 5); assert.equal(Math.max(...a.punkte), 1); }
+    else { assert.equal(new Set(a.optionen).size, 5); assert.ok(a.richtig >= 0 && a.richtig < 5); assert.ok(a.erkl.length > 10); }
+  }
+  assert.equal(Object.keys(D.MEHR).length, 8);
+  for (const k of Object.keys(D.MEHR)) assert.ok(m.some(a => a.bereich === k), k);
+  assert.deepEqual(D.mehr().map(a => a.id), m.map(a => a.id));
+});
+test("Remote Associates: richtige Lösung ist das Grundwort", () => {
+  const r = D.mehr().filter(a => a.art === "rat").sort((x, y) => x.id.localeCompare(y.id));
+  assert.deepEqual(r.map(a => a.optionen[a.richtig]), ["Brief", "Wasser", "Sonne", "Haus", "Buch", "Licht"]);
+});
+test("Auswertung Mehr: Höchstwerte, Umkehr-Items, Stufen", () => {
+  const m = D.mehr(), hoch = {}, tief = {};
+  m.forEach(a => { if (a.art === "skala") { hoch[a.id] = a.punkte.indexOf(1); tief[a.id] = a.punkte.indexOf(0); } else { hoch[a.id] = a.richtig; tief[a.id] = (a.richtig + 1) % 5; } });
+  const h = D.auswertenMehr(m, hoch), t = D.auswertenMehr(m, tief);
+  for (const k of Object.keys(D.MEHR)) { assert.equal(h[k].prozent, 100, k); assert.equal(t[k].prozent, 0, k); }
+  assert.equal(h.cq.stufe, "Stark ausgeprägt"); assert.equal(t.cq.stufe, "Eher schwach");
+  assert.equal(h.cq.beleg, "gut"); assert.equal(h.koerper.beleg, "schwach");
+  assert.ok(m.find(a => a.art === "skala" && a.punkte[4] === 0));
+});

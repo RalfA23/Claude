@@ -7,3 +7,6 @@ IQ- und EQ-Orientierungstest unter `/iqtest/`, Karte in der Sammelkachel Spiele 
 - Quellen stehen in `QUELLEN` (logik.js) und im Aufklapper der Startseite.
 - Verlauf: localStorage `iqtest-<user>`, mit Konto in schach_docs `iqtest/verlauf`.
 - Tests: `cd iqtest && npm test` (auch im Workflow).
+
+## Weitere Intelligenzen (seit PR „Denktest mehr“, 2026-12-12)
+Modus „Weitere Intelligenzen“ (und „Alles zusammen“): 32 Selbsteinschätzungs-Items auf fünf Stufen (AQ, CQ, SQ sozial, SQ Sinn, DQ, körperlich, Kreativ-Selbstbild) plus 6 Remote-Associates-Aufgaben (kreatives Denken). Kein Einzelwert wie beim IQ, sondern Profil in Prozent mit Kennzeichnung `beleg` (gut / teils / schwach) je Bereich: CQ (CQS) und RAT gelten als validiert, AQ/SQ sozial teils, SQ Sinn/DQ/körperlich eher Schlagworte. Definition in `MEHR` und `SKALEN_ROH` (logik.js).

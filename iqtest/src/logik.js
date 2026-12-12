@@ -138,6 +138,84 @@
     });
   }
 
+
+  /* ---------- Weitere Intelligenzen (AQ, CQ, SQ, DQ, körperlich, kreativ) ---------- */
+  // Selbsteinschätzung auf fünf Stufen, eigene Formulierungen. Beleg: "gut" = validiertes Konstrukt mit Messinstrument, "teils" = verwandt erforscht, "schwach" = eher Schlagwort.
+  const LIKERT = ["Trifft gar nicht zu", "Trifft eher nicht zu", "Teils, teils", "Trifft eher zu", "Trifft voll zu"];
+  const MEHR = {
+    aq: {name: "AQ · Durchhalten bei Rückschlägen", beleg: "teils", hinweis: "Der Adversity Quotient (Stoltz) ist populär, aber kaum unabhängig geprüft. Verwandt und gut erforscht ist Resilienz (z. B. Brief Resilience Scale). Hier eine Selbsteinschätzung.", tipp: "Frage dich nach Rückschlägen: Was kann ich beeinflussen, was betrifft nur diesen Bereich, wie lange soll das wirken?"},
+    cq: {name: "CQ · Kulturelle Intelligenz", beleg: "gut", hinweis: "Cultural Intelligence ist als CQS (Ang, Van Dyne u. a. 2007) mit vier Faktoren validiert: Motivation, Wissen, Strategie, Handeln. Hier eine Kurzform in eigenen Worten, als Selbstauskunft.", tipp: "Lies, höre oder reise bewusst in andere Kulturen und frage, statt zu raten, was dort üblich ist."},
+    sq_sozial: {name: "SQ · Soziale Kompetenz", beleg: "teils", hinweis: "Soziale Kompetenz ist gut erforscht (z. B. Social Skills Inventory), der Begriff „SQ“ ist aber kein Standardtest. Selbsteinschätzung.", tipp: "Übe kleine Kontakte: ansprechen, nachfragen, Spannungen früh ansprechen."},
+    sq_sinn: {name: "SQ · Sinn und Werte (spirituell)", beleg: "schwach", hinweis: "Spirituelle Intelligenz ist als Intelligenz umstritten (kein Fähigkeitstest). Gemessen wird eher Sinnerleben und Wertebindung als Selbstauskunft.", tipp: "Schreibe auf, welche drei Werte du lebst und wo der Alltag davon abweicht."},
+    dq: {name: "DQ · Digitale Kompetenz und Anstand", beleg: "schwach", hinweis: "„Digital Quotient“ ist ein Schlagwort. Die Fragen orientieren sich am EU-Rahmen DigComp (Information, Sicherheit, KI, Umgang miteinander). Selbsteinschätzung.", tipp: "Passwortmanager und Zwei-Faktor einrichten, bei KI-Antworten Quellen gegenprüfen."},
+    koerper: {name: "Körperliche Intelligenz", beleg: "schwach", hinweis: "Gardners „körperlich-kinästhetische Intelligenz“ ist einflussreich, empirisch aber nicht als eigene Intelligenz belegt. Hier Selbsteinschätzung zu Geschicklichkeit und Körperwahrnehmung.", tipp: "Neue Bewegungsformen lernen (Tanz, Klettern, Handwerk) trainiert Koordination und Körpergefühl."},
+    kreativ_selbst: {name: "Kreativität · Selbstbild", beleg: "teils", hinweis: "Wie kreativ du dich einschätzt. Das deckt sich nur mäßig mit gemessener Kreativität, daher die Aufgaben daneben.", tipp: "Setze dir Ideenmengen: zehn Lösungen für ein Problem, bevor du bewertest."},
+    kreativ_aufg: {name: "Kreatives Denken · Aufgaben", beleg: "gut", hinweis: "Remote Associates Test (Mednick 1962): ein Wort finden, das zu drei anderen passt. Das ist ein validiertes Maß für kreatives Denken. Hier nur 6 eigene deutsche Aufgaben, also grob.", tipp: "Rätsel mit Wortverbindungen und Assoziationsspiele trainieren dieses Denken."}
+  };
+  const SK = (d, txt, rev) => [d, txt, !!rev];
+  const SKALEN_ROH = [
+    SK("aq", "Wenn etwas schiefgeht, sehe ich zuerst, was ich selbst daran ändern kann."),
+    SK("aq", "Bei Rückschlägen übernehme ich meinen Teil der Verantwortung, ohne mich fertigzumachen."),
+    SK("aq", "Ein Rückschlag in einem Bereich zieht bei mir schnell auch alles andere runter.", true),
+    SK("aq", "Nach einer Niederlage brauche ich sehr lange, bis ich wieder Tritt fasse.", true),
+    SK("aq", "Nach stressigen Zeiten erhole ich mich meist schnell."),
+    SK("cq", "Ich genieße es, mit Menschen aus anderen Kulturen zu tun zu haben."),
+    SK("cq", "Ich bin sicher, dass ich mich auch in einer fremden Kultur zurechtfinde."),
+    SK("cq", "Ich kenne wichtige Unterschiede in Umgangsformen und Werten zwischen Kulturen."),
+    SK("cq", "Bevor ich Menschen aus einer anderen Kultur treffe, überlege ich, worauf ich achten sollte."),
+    SK("cq", "Ich passe mein Verhalten (Tempo, Direktheit, Gestik) an, wenn die Situation es verlangt."),
+    SK("sq_sozial", "Ich komme leicht mit neuen Menschen ins Gespräch."),
+    SK("sq_sozial", "Ich merke, wenn in einer Gruppe Spannungen entstehen, und kann sie ansprechen."),
+    SK("sq_sozial", "Ich pflege Kontakte über lange Zeit, auch wenn ich gerade nichts brauche."),
+    SK("sq_sozial", "In Gruppen ziehe ich mich eher zurück, auch wenn ich etwas beizutragen hätte.", true),
+    SK("sq_sinn", "Ich habe ein klares Gefühl dafür, wofür ich mein Leben einsetzen will."),
+    SK("sq_sinn", "Ich handle im Alltag nach Werten, die mir wichtig sind."),
+    SK("sq_sinn", "Ich nehme mir Zeit, über Sinnfragen nachzudenken."),
+    SK("sq_sinn", "Mein Alltag fühlt sich oft sinnlos an.", true),
+    SK("dq", "Ich prüfe Quellen, bevor ich Informationen aus dem Netz glaube oder teile."),
+    SK("dq", "Ich nutze starke, verschiedene Passwörter oder einen Passwortmanager und die Zwei-Faktor-Anmeldung."),
+    SK("dq", "Ich kann einschätzen, wo KI-Antworten falsch oder erfunden sein können."),
+    SK("dq", "Ich bleibe im Netz respektvoll, auch bei Meinungsverschiedenheiten."),
+    SK("dq", "Ich verbringe oft mehr Zeit am Handy, als ich eigentlich wollte.", true),
+    SK("koerper", "Neue Bewegungsabläufe (Tanz, Sport, Handwerk) lerne ich schnell durch Nachmachen."),
+    SK("koerper", "Ich spüre früh, wenn mein Körper Pause, Essen oder Schlaf braucht."),
+    SK("koerper", "Meine Hand-Augen-Koordination ist gut (Fangen, Zielen, Feinarbeit)."),
+    SK("koerper", "Ich denke besser, wenn ich mich dabei bewege."),
+    SK("koerper", "Bei körperlicher Geschicklichkeit bin ich meist unsicher.", true),
+    SK("kreativ_selbst", "Mir fallen zu einem Problem oft viele verschiedene Lösungen ein."),
+    SK("kreativ_selbst", "Ich probiere gern ungewöhnliche Wege aus, auch wenn sie scheitern können."),
+    SK("kreativ_selbst", "Ich verbinde oft Ideen aus ganz verschiedenen Bereichen."),
+    SK("kreativ_selbst", "Ich bleibe lieber bei bewährten Lösungen, statt Neues auszuprobieren.", true)
+  ];
+  // Remote Associates: ein Wort, das mit allen drei Wörtern ein Kompositum bildet.
+  const RAT_ROH = [
+    ["Kasten · Marke · Träger", ["Brief", "Post", "Paket", "Zeit", "Bild"], 0, "Briefkasten, Briefmarke, Briefträger."],
+    ["Hahn · Kocher · Fall", ["Feuer", "Wasser", "Gas", "Luft", "Regen"], 1, "Wasserhahn, Wasserkocher, Wasserfall."],
+    ["Brille · Blume · Schein", ["Mond", "Stern", "Sonne", "Licht", "Tag"], 2, "Sonnenbrille, Sonnenblume, Sonnenschein."],
+    ["Boot · Tür · Schuh", ["Tor", "Haus", "Fuß", "Schiff", "Zimmer"], 1, "Hausboot, Haustür, Hausschuh."],
+    ["Laden · Rücken · Messe", ["Zeitung", "Heft", "Buch", "Wort", "Seite"], 2, "Buchladen, Buchrücken, Buchmesse."],
+    ["Jahr · Hupe · Schalter", ["Fern", "Licht", "Blink", "Hell", "Strahl"], 1, "Lichtjahr, Lichthupe, Lichtschalter."]
+  ];
+  function mehr() {
+    const sk = SKALEN_ROH.map((a, i) => ({id: "k" + (i + 1), bereich: a[0], art: "skala", frage: a[1], optionen: LIKERT, punkte: a[2] ? [1, 0.75, 0.5, 0.25, 0] : [0, 0.25, 0.5, 0.75, 1]}));
+    const rat = RAT_ROH.map((a, i) => {
+      const id = "r" + (i + 1), m = mischen(a[1].map((o, j) => ({o, j})), hash(id));
+      return {id, bereich: "kreativ_aufg", art: "rat", frage: a[0], optionen: m.map(x => x.o), richtig: m.findIndex(x => x.j === a[2]), erkl: a[3]};
+    });
+    return mischen(sk, 7).concat(rat);
+  }
+  const mehrStufe = p => p >= 70 ? "Stark ausgeprägt" : p >= 45 ? "Mittel" : "Eher schwach";
+  function auswertenMehr(aufgaben, antworten) {
+    const d = {};
+    aufgaben.forEach(a => {
+      const b = d[a.bereich] || (d[a.bereich] = {summe: 0, max: 0}), v = antworten[a.id];
+      const s = v == null ? 0 : a.art === "rat" ? (v === a.richtig ? 1 : 0) : a.punkte[v];
+      b.summe += s; b.max++;
+    });
+    Object.keys(d).forEach(k => { d[k].prozent = Math.round(100 * d[k].summe / d[k].max); d[k].stufe = mehrStufe(d[k].prozent); d[k].beleg = MEHR[k].beleg; });
+    return d;
+  }
+
   /* ---------- Auswertung ---------- */
   function phi(z) { // Normalverteilung, Näherung nach Abramowitz/Stegun 26.2.17
     const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
@@ -177,9 +255,15 @@
     {titel: "ICAR-Projekt: Überblick und Aufgabentypen", url: "https://cognitivetesting.org/test/ICAR-16"},
     {titel: "Mayer, Salovey & Caruso (2002/2003): MSCEIT, Fähigkeitsmodell der emotionalen Intelligenz mit vier Zweigen", url: "https://www.pure.ed.ac.uk/ws/files/14842040/Measurement_of_ability_emotional_intelligence_Results_for_two_new_tests.pdf"},
     {titel: "MacCann & Roberts (2008): STEU und STEM, Situationsaufgaben zum Verstehen und Handhaben von Emotionen", url: "https://www.researchgate.net/publication/229555466_Validity_evidence_for_the_situational_judgment_test_paradigm_in_emotional_intelligence_measurement"},
+    {titel: "Cultural Intelligence (CQS nach Ang, Van Dyne u. a.): vier Faktoren, validierte Skala", url: "https://en.wikipedia.org/wiki/Cultural_intelligence"},
+    {titel: "Remote Associates Test (Mednick): Maß für kreatives Denken", url: "https://en.wikipedia.org/wiki/Remote_Associates_Test"},
+    {titel: "Adversity Quotient (Stoltz): Konzept und Kritik", url: "https://en.wikipedia.org/wiki/Adversity_quotient"},
+    {titel: "Theorie der multiplen Intelligenzen (Gardner) und ihre empirische Kritik", url: "https://en.wikipedia.org/wiki/Theory_of_multiple_intelligences"},
+    {titel: "Spirituelle Intelligenz: Konzept und Kritik", url: "https://en.wikipedia.org/wiki/Spiritual_intelligence"},
+    {titel: "DigComp, EU-Rahmen für digitale Kompetenz (Vorbild für DQ-Fragen)", url: "https://joint-research-centre.ec.europa.eu/digcomp_en"},
     {titel: "Schlegel & Scherer (2016/2018): Geneva Emotion Recognition Test (GERT) und neuere Fähigkeitstests", url: "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.01116/full"}
   ];
 
-  const api = {rng, hash, mischen, kognitiv, eq, matrixAufgabe, MATRIZEN, REIHEN, ANALOGIEN, SCHLUSS, BEREICHE, ZWEIGE, NORM, phi, auswertenKognitiv, auswertenEQ, eqStufe, gleich, QUELLEN};
+  const api = {mehr, auswertenMehr, mehrStufe, MEHR, LIKERT, rng, hash, mischen, kognitiv, eq, matrixAufgabe, MATRIZEN, REIHEN, ANALOGIEN, SCHLUSS, BEREICHE, ZWEIGE, NORM, phi, auswertenKognitiv, auswertenEQ, eqStufe, gleich, QUELLEN};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Denk = api;
 })(typeof window !== "undefined" ? window : globalThis);
