@@ -1,0 +1,185 @@
+/* Denktest: Aufgaben und Auswertung. Läuft im Browser und in Node-Tests.
+   Kognitiv: Matrizen (Raven-Stil, regelbasiert erzeugt), Zahlenreihen, Wortanalogien, Schlussfolgern.
+   Emotionale Intelligenz: vier Zweige nach dem Fähigkeitsmodell von Mayer und Salovey (wahrnehmen, nutzen, verstehen, handhaben),
+   Situationsaufgaben im Stil von STEU/STEM und SJT. Ergebnisse sind Orientierungswerte, keine Diagnose. */
+(function (root) {
+  "use strict";
+
+  /* ---------- Hilfen ---------- */
+  function rng(seed) { // mulberry32
+    let a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mischen(arr, seed) { const r = rng(seed), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* ---------- Matrizen ---------- */
+  // Eine Zelle: form (0 Kreis, 1 Quadrat, 2 Dreieck), fill (0 leer, 1 grau, 2 voll), size (0 klein, 1 mittel, 2 groß), count (0..2 = 1..3 Figuren).
+  const ATTR = ["form", "fill", "size", "count"];
+  const tab = f => [0, 1, 2].map(r => [0, 1, 2].map(c => f(r, c)));
+  const R = {
+    konst: v => tab(() => v),
+    latein: (shift, base) => tab((r, c) => (base || [0, 1, 2])[(c + r * shift) % 3]),
+    stufe: (rueck) => tab((r, c) => rueck ? 2 - c : c),
+    zeile: vals => tab(r => vals[r]),
+    summe: () => [[0, 0, 1], [0, 1, 2], [1, 0, 2]] // Anzahl: dritte Spalte = erste + zweite Anzahl
+  };
+  const MATRIZEN = [
+    {regel: "Nur die Füllung ändert sich: in jeder Zeile leer, grau, voll.", form: R.konst(0), fill: R.stufe(), size: R.konst(1), count: R.konst(0)},
+    {regel: "Die drei Formen kommen in jeder Zeile und Spalte genau einmal vor, alles andere bleibt gleich.", form: R.latein(1), fill: R.konst(1), size: R.konst(1), count: R.konst(0)},
+    {regel: "Die Figuren werden nach rechts größer, und pro Zeile gibt es eine andere Anzahl (1, 2, 3).", form: R.konst(1), fill: R.konst(2), size: R.stufe(), count: R.zeile([0, 1, 2])},
+    {regel: "Die Formen wandern zeilenweise im Kreis, die Füllung nimmt nach rechts zu.", form: R.latein(1), fill: R.stufe(), size: R.konst(1), count: R.konst(0)},
+    {regel: "Form und Füllung wandern in jeder Zeile im Kreis, aber mit unterschiedlicher Verschiebung.", form: R.latein(1), fill: R.latein(2), size: R.konst(2), count: R.konst(1)},
+    {regel: "Die Form ist pro Zeile gleich, die Größe wandert im Kreis, die Anzahl wächst nach rechts.", form: R.zeile([2, 0, 1]), fill: R.konst(1), size: R.latein(1), count: R.stufe()},
+    {regel: "Form und Füllung wandern im Kreis, die Größe nimmt nach rechts ab.", form: R.latein(1), fill: R.latein(1, [2, 0, 1]), size: R.stufe(true), count: R.konst(0)},
+    {regel: "Dritte Figur = Anzahl der ersten plus zweiten, die Form wandert im Kreis, die Füllung ist pro Zeile gleich, die Größe wandert gegenläufig.", form: R.latein(2), fill: R.zeile([1, 2, 0]), size: R.latein(2, [1, 0, 2]), count: R.summe()}
+  ];
+  function zelle(spec, r, c) { return {form: spec.form[r][c], fill: spec.fill[r][c], size: spec.size[r][c], count: spec.count[r][c]}; }
+  function gleich(a, b) { return ATTR.every(k => a[k] === b[k]); }
+  function matrixAufgabe(spec, i) {
+    const id = "m" + (i + 1), richtig = zelle(spec, 2, 2);
+    const sicht = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) sicht.push(r === 2 && c === 2 ? null : zelle(spec, r, c));
+    const kand = [];
+    ATTR.forEach(k => { for (let v = 0; v < 3; v++) if (v !== richtig[k]) kand.push(Object.assign({}, richtig, {[k]: v})); });
+    const opts = [richtig].concat(mischen(kand, hash(id)).slice(0, 5));
+    const m = mischen(opts.map((o, j) => ({o, j})), hash(id + "x"));
+    return {id, bereich: "matrizen", art: "matrix", frage: "Welche Figur gehört in das leere Feld?", sicht, optionen: m.map(x => x.o), richtig: m.findIndex(x => x.j === 0), erkl: spec.regel};
+  }
+
+  /* ---------- Zahlenreihen ---------- */
+  const fibo = n => { let a = 1, b = 1; for (let i = 0; i < n; i++) [a, b] = [b, a + b]; return a; };
+  const REIHEN = [
+    {n: 4, f: i => 2 * (i + 1), o: [9, 10, 11, 12, 14], erkl: "Jedes Mal +2."},
+    {n: 4, f: i => 3 * Math.pow(2, i), o: [30, 36, 42, 48, 96], erkl: "Jede Zahl wird verdoppelt."},
+    {n: 4, f: i => (i + 1) * (i + 1), o: [20, 24, 25, 30, 36], erkl: "Quadratzahlen: 1², 2², 3², 4², 5²."},
+    {n: 5, f: fibo, o: [7, 8, 9, 10, 13], erkl: "Jede Zahl ist die Summe der beiden davor (Fibonacci)."},
+    {n: 5, f: i => 1 + i * (i + 1) / 2, o: [14, 15, 16, 17, 18], erkl: "Die Abstände wachsen: +1, +2, +3, +4, dann +5."},
+    {n: 4, f: i => 3 * Math.pow(2, i) - 1, o: [41, 45, 46, 47, 48], erkl: "Mal 2, plus 1: 2, 5, 11, 23, 47."},
+    {n: 5, f: i => Math.pow(2, i) + 1, o: [31, 33, 34, 35, 37], erkl: "Zweierpotenz plus 1: 2, 3, 5, 9, 17, 33. Die Abstände verdoppeln sich."},
+    {n: 7, f: i => i % 2 === 0 ? 3 * (i / 2 + 1) : 5 * ((i - 1) / 2 + 1), o: [18, 19, 20, 21, 24], erkl: "Zwei Reihen im Wechsel: 3, 6, 9, 12 (+3) und 5, 10, 15, 20 (+5)."}
+  ];
+  function reihenAufgabe(s, i) {
+    const id = "z" + (i + 1), reihe = Array.from({length: s.n}, (_, k) => s.f(k)), antwort = s.f(s.n);
+    const o = mischen(s.o, hash(id));
+    return {id, bereich: "reihen", art: "text", frage: reihe.join(", ") + ", ?", optionen: o.map(String), richtig: o.indexOf(antwort), erkl: s.erkl, antwort};
+  }
+
+  /* ---------- Wortanalogien ---------- */
+  const ANALOGIEN = [
+    ["Hand : Finger = Fuß : ?", ["Zehe", "Bein", "Schuh", "Knie", "Sohle"], 0, "Finger sind Teile der Hand, Zehen Teile des Fußes."],
+    ["Schlüssel : öffnen = Schere : ?", ["nähen", "schneiden", "kleben", "falten", "messen"], 1, "Das Werkzeug und seine Handlung."],
+    ["Insel : Archipel = Baum : ?", ["Ast", "Holz", "Wald", "Blatt", "Garten"], 2, "Viele Inseln bilden einen Archipel, viele Bäume einen Wald."],
+    ["Autor : Roman = Komponist : ?", ["Orchester", "Sinfonie", "Dirigent", "Notenblatt", "Konzertsaal"], 1, "Der Urheber und sein Werk."],
+    ["Thermometer : Temperatur = Kompass : ?", ["Magnet", "Norden", "Nadel", "Richtung", "Karte"], 3, "Das Messgerät und die Größe, die es anzeigt."],
+    ["Mut : Feigheit = Großzügigkeit : ?", ["Verschwendung", "Armut", "Geiz", "Neid", "Güte"], 2, "Gegensatzpaare."],
+    ["Dürre : Wasser = Hunger : ?", ["Fülle", "Gier", "Sattheit", "Nahrung", "Appetit"], 3, "Dürre ist ein Mangel an Wasser, Hunger ein Mangel an Nahrung."],
+    ["Prolog : Epilog = Auftakt : ?", ["Takt", "Beginn", "Abschluss", "Pause", "Melodie"], 2, "Vorspiel und Nachspiel, Anfang und Ende."]
+  ].map((a, i) => ({id: "a" + (i + 1), bereich: "analogien", art: "text", frage: a[0], optionen: a[1], richtig: a[2], erkl: a[3]}));
+
+  /* ---------- Schlussfolgern ---------- */
+  const JNV = ["Ja, das folgt sicher", "Nein, das ist sicher falsch", "Das lässt sich aus den Angaben nicht sagen"];
+  const SCHLUSS = [
+    ["Alle Bloops sind Razzies. Alle Razzies sind Lazzies. Sind alle Bloops Lazzies?", JNV, 0, "Kettenschluss: Bloops sind Razzies, und Razzies sind Lazzies."],
+    ["Alle Äpfel sind Obst. Manches Obst ist sauer. Sind manche Äpfel sauer?", JNV, 2, "Das saure Obst könnten ganz andere Früchte sein, ein Schluss auf Äpfel ist nicht erlaubt."],
+    ["Anna ist größer als Ben. Ben ist größer als Clara. Dora ist kleiner als Clara. Wer ist am kleinsten?", ["Anna", "Ben", "Clara", "Dora"], 3, "Reihenfolge: Anna, Ben, Clara, Dora."],
+    ["Anna ist älter als Ben. Clara ist jünger als Ben. Dora ist älter als Anna. Wer ist die zweitälteste Person?", ["Anna", "Ben", "Clara", "Dora"], 0, "Reihenfolge von alt nach jung: Dora, Anna, Ben, Clara."],
+    ["Wenn es regnet, ist die Straße nass. Die Straße ist nass. Hat es geregnet?", JNV, 2, "Nass kann sie auch aus anderen Gründen sein (Reinigungswagen, Rohrbruch). Aus der Folge lässt sich die Ursache nicht sicher ableiten."],
+    ["Wenn der Alarm auslöst, geht das Licht an. Das Licht ist nicht an. Was folgt?", ["Der Alarm hat ausgelöst", "Der Alarm hat nicht ausgelöst", "Das Licht ist kaputt", "Es lässt sich nichts sagen"], 1, "Wäre der Alarm ausgelöst worden, wäre das Licht an. Es ist nicht an, also kein Alarm."]
+  ].map((a, i) => ({id: "s" + (i + 1), bereich: "schluss", art: "text", frage: a[0], optionen: a[1], richtig: a[2], erkl: a[3]}));
+
+  const BEREICHE = {
+    matrizen: {name: "Matrizen", hinweis: "Figurenmuster erkennen und das fehlende Feld ergänzen (nach dem Vorbild der Raven-Matrizen)."},
+    reihen: {name: "Zahlenreihen", hinweis: "Die Regel hinter der Reihe finden und die nächste Zahl bestimmen."},
+    analogien: {name: "Wortanalogien", hinweis: "Dieselbe Beziehung wie im ersten Wortpaar im zweiten Paar finden."},
+    schluss: {name: "Schlussfolgern", hinweis: "Nur aus den Angaben folgern, nicht aus Weltwissen."}
+  };
+  function kognitiv() { return [].concat(MATRIZEN.map(matrixAufgabe), REIHEN.map(reihenAufgabe), ANALOGIEN, SCHLUSS); }
+
+  /* ---------- Emotionale Intelligenz ---------- */
+  // Optionen: [Text, Punkte]. Genau eine beste Antwort (1), die übrigen 0 bis 0,5. Die Bewertung folgt der Fachliteratur (Konsens-/Expertenschlüssel), nicht einer Normstichprobe.
+  const ZWEIGE = {
+    wahrnehmen: {name: "Emotionen wahrnehmen", hinweis: "Aus Mimik, Körper, Stimme und Verhalten erkennen, was jemand fühlt.", tipp: "Achte im Alltag bewusst auf Stimme, Haltung und Blick, nicht nur auf die Worte."},
+    nutzen: {name: "Emotionen nutzen", hinweis: "Welche Stimmung unterstützt welche Aufgabe?", tipp: "Plane Aufgaben passend zur Stimmung: kreativ in guter Laune, prüfend in ruhiger Aufmerksamkeit."},
+    verstehen: {name: "Emotionen verstehen", hinweis: "Wie entstehen Gefühle, wie verändern und mischen sie sich?", tipp: "Frage dich bei Reaktionen anderer: Was war vorher, was hat sie oder ihn getroffen, wohin entwickelt sich das Gefühl?"},
+    handhaben: {name: "Emotionen handhaben", hinweis: "Mit eigenen und fremden Gefühlen so umgehen, dass das Ziel erreicht wird.", tipp: "Erst Gefühl wahrnehmen und benennen, dann in Ruhe handeln. Konkret und sachlich ansprechen statt reagieren."}
+  };
+  const EQ_ROH = [
+    ["wahrnehmen", "Eine Kollegin spricht leise, schaut kaum hoch, die Schultern hängen, auf Fragen antwortet sie nur mit einem Wort. Was fühlt sie am ehesten?", [["Niedergeschlagenheit", 1], ["Erschöpfung", 0.5], ["Begeisterung", 0], ["Wut", 0]]],
+    ["wahrnehmen", "Dein Freund ballt die Fäuste, presst die Lippen zusammen, seine Stimme wird laut und abgehackt. Was fühlt er am ehesten?", [["Wut", 1], ["Angst", 0.25], ["Freude", 0], ["Langeweile", 0]]],
+    ["wahrnehmen", "Jemand reißt die Augen auf, weicht einen Schritt zurück und hält kurz den Atem an. Was fühlt die Person am ehesten?", [["Schreck", 1], ["Angst", 0.5], ["Stolz", 0], ["Langeweile", 0]]],
+    ["wahrnehmen", "Ein Teammitglied lächelt beim Lob des Chefs, die Augen bleiben ernst, die Arme sind verschränkt, es sagt „Danke, schön“. Was passt am besten?", [["Höflichkeit, aber innerlich Unbehagen", 1], ["Verlegenheit", 0.5], ["Reine Freude", 0], ["Verachtung", 0]]],
+    ["wahrnehmen", "Am Telefon sagt dein Vater „Mir geht’s gut“, aber die Stimme ist flach und er seufzt zwischen den Sätzen. Was ist am wahrscheinlichsten?", [["Er verbirgt Sorge oder Traurigkeit", 1], ["Er ist müde, mehr nicht", 0.25], ["Er ist guter Dinge", 0], ["Er ist wütend auf dich", 0]]],
+    ["wahrnehmen", "Ein Kind strahlt, hüpft auf der Stelle und erzählt schnell und laut von seinem Zeugnis. Was fühlt es am ehesten?", [["Freude und Stolz", 1], ["Verlegenheit", 0.25], ["Nervosität vor Strafe", 0], ["Gleichgültigkeit", 0]]],
+
+    ["nutzen", "Du sollst in einer Stunde viele neue Ideen für eine Kampagne sammeln. Welche Stimmung hilft dir dabei am ehesten?", [["Heiter und gelöst", 1], ["Ruhig und nüchtern", 0.5], ["Gereizt", 0], ["Ängstlich", 0]]],
+    ["nutzen", "Du musst einen Vertrag auf kleine Fehler durchsehen. Welche Stimmung ist dafür am nützlichsten?", [["Ruhig, konzentriert und etwas kritisch", 1], ["Leicht skeptisch und wachsam", 0.5], ["Überschwänglich", 0], ["Verträumt", 0]]],
+    ["nutzen", "Eine Freundin trauert. Wie stellst du dich innerlich auf das Gespräch ein?", [["Mitfühlend und ruhig, bereit zuzuhören", 1], ["Aufmunternd und locker, damit sie lacht", 0.25], ["Sachlich, mit Lösungen im Kopf", 0.25], ["Ungeduldig, damit es schnell geht", 0]]],
+    ["nutzen", "Vor einem wichtigen Vortrag bist du aufgeregt. Welche Sichtweise hilft nach Studien am meisten?", [["„Die Aufregung ist Energie, die mich wach macht.“", 1], ["„Ich muss unbedingt sofort ruhig werden.“", 0.25], ["„Ich versuche, gar nichts zu fühlen.“", 0], ["„Ich sage lieber ab.“", 0]]],
+
+    ["verstehen", "Jan hat monatelang auf eine Beförderung hingearbeitet. Heute erfährt er, dass die Stelle extern vergeben wurde. Was fühlt er am wahrscheinlichsten?", [["Enttäuschung", 1], ["Ärger", 0.5], ["Stolz", 0], ["Erleichterung", 0]]],
+    ["verstehen", "Mara hat einen Fehler gemacht, der einem Kollegen Mehrarbeit verursacht. Sie merkt es gerade. Was fühlt sie am wahrscheinlichsten?", [["Schuldgefühl", 1], ["Scham", 0.5], ["Neid", 0], ["Langeweile", 0]]],
+    ["verstehen", "Lisa ärgert sich leicht über einen verspäteten Bus. Dann verpasst sie deswegen ein wichtiges Vorstellungsgespräch. Wie entwickelt sich ihr Gefühl am wahrscheinlichsten?", [["Der Ärger steigert sich zu Wut oder Verzweiflung", 1], ["Der Ärger bleibt gleich", 0.25], ["Der Ärger wird zu Stolz", 0], ["Der Ärger verschwindet", 0]]],
+    ["verstehen", "Ein Mann hatte lange Angst vor einer Untersuchung, das Ergebnis ist unauffällig. Was folgt auf die Angst am ehesten?", [["Erleichterung", 1], ["Überraschung", 0.25], ["Neid", 0], ["Ekel", 0]]],
+    ["verstehen", "Ein Vater sieht zum ersten Mal, wie sein Kind allein zur Schule geht. Was fühlt er am ehesten?", [["Stolz, gemischt mit leiser Sorge", 1], ["Nur Stolz", 0.5], ["Wut", 0], ["Verachtung", 0]]],
+    ["verstehen", "Tim bekommt unerwartet ein Geschenk von einem Freund, mit dem er sich vor kurzem gestritten hat. Was fühlt er am ehesten?", [["Überraschung und Rührung", 1], ["Nur Überraschung", 0.5], ["Neid", 0], ["Langeweile", 0]]],
+
+    ["handhaben", "Ein Kollege kritisiert dich vor dem ganzen Team scharf. Du bist wütend. Was ist die beste Reaktion?", [["Kurz durchatmen und ihn später unter vier Augen sachlich ansprechen", 1], ["Sofort ruhig widersprechen und die Kritik prüfen", 0.5], ["Schweigen und Groll hegen", 0.25], ["Zurückschreien", 0]]],
+    ["handhaben", "Eine Freundin erzählt aufgelöst, dass ihr gekündigt wurde. Was hilft ihr am meisten?", [["Zuhören, ihr Gefühl benennen und fragen, was sie jetzt braucht", 1], ["Sofort Tipps geben, was sie jetzt tun sollte", 0.25], ["Sagen, so schlimm sei es doch nicht", 0], ["Das Thema wechseln", 0]]],
+    ["handhaben", "Ein Teammitglied kommt zum dritten Mal zu spät, du ärgerst dich. Was tust du?", [["Unter vier Augen die Beobachtung und ihre Wirkung schildern und nach einer Lösung fragen", 1], ["Es ansprechen, aber mit deutlichem Vorwurf", 0.25], ["Weiter ignorieren", 0], ["Ihn vor dem Team bloßstellen", 0]]],
+    ["handhaben", "Als Teamleitung erlebst du einen Streit zwischen zwei Kollegen. Was ist am sinnvollsten?", [["Beide getrennt anhören, dann ein moderiertes gemeinsames Gespräch", 1], ["Beide ermahnen, sich zusammenzureißen", 0.25], ["Abwarten, bis es sich legt", 0.25], ["Die Seite unterstützen, die du magst", 0]]],
+    ["handhaben", "Du kommst gereizt nach Hause, dein Partner fragt harmlos, wie der Tag war. Was ist am besten?", [["Sagen, dass du angespannt bist und das nicht an ihm liegt, und kurz Pause machen", 1], ["Schweigen und dich zurückziehen", 0.25], ["Sagen, alles sei gut, und später explodieren", 0], ["Zurückfauchen", 0]]],
+    ["handhaben", "Eine Kollegin erzählt von ihrer Beförderung, du bist neidisch. Was ist am besten?", [["Ehrlich gratulieren und dein Gefühl als Hinweis auf eigene Ziele nehmen", 1], ["Kurz gratulieren und nichts weiter dazu sagen", 0.5], ["Nicht antworten", 0.25], ["Den Erfolg kleinreden", 0]]]
+  ];
+  function eq() {
+    return EQ_ROH.map((a, i) => {
+      const id = "e" + (i + 1), m = mischen(a[2].map((o, j) => ({o, j})), hash(id));
+      return {id, bereich: a[0], art: "eq", frage: a[1], optionen: m.map(x => x.o[0]), punkte: m.map(x => x.o[1]), richtig: m.findIndex(x => x.o[1] === 1)};
+    });
+  }
+
+  /* ---------- Auswertung ---------- */
+  function phi(z) { // Normalverteilung, Näherung nach Abramowitz/Stegun 26.2.17
+    const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z >= 0 ? 1 - p : p;
+  }
+  // Annahme (nicht gemessen): Durchschnittliche Person löst etwa 55 % der Aufgaben, Streuung etwa 19 Prozentpunkte.
+  const NORM = {mittel: 0.55, streu: 0.19};
+  function auswertenKognitiv(aufgaben, antworten) {
+    const proBereich = {};
+    let roh = 0;
+    aufgaben.forEach(a => {
+      const b = proBereich[a.bereich] || (proBereich[a.bereich] = {roh: 0, max: 0});
+      b.max++; if (antworten[a.id] === a.richtig) { b.roh++; roh++; }
+    });
+    const max = aufgaben.length, p = max ? roh / max : 0, z = (p - NORM.mittel) / NORM.streu;
+    const iq = Math.max(70, Math.min(145, Math.round(100 + 15 * z)));
+    return {roh, max, prozent: Math.round(p * 100), iq, von: Math.max(65, iq - 9), bis: Math.min(150, iq + 9), perzentil: Math.max(1, Math.min(99, Math.round(phi(z) * 100))), proBereich};
+  }
+  function eqStufe(p) { return p >= 80 ? "Sehr stark ausgeprägt" : p >= 65 ? "Gut ausgeprägt" : p >= 50 ? "Durchschnittlich" : "Ausbaufähig"; }
+  function auswertenEQ(aufgaben, antworten) {
+    const proZweig = {};
+    let summe = 0;
+    aufgaben.forEach(a => {
+      const b = proZweig[a.bereich] || (proZweig[a.bereich] = {summe: 0, max: 0}), s = antworten[a.id] == null ? 0 : a.punkte[antworten[a.id]];
+      b.summe += s; b.max++; summe += s;
+    });
+    Object.keys(proZweig).forEach(k => { proZweig[k].prozent = Math.round(100 * proZweig[k].summe / proZweig[k].max); });
+    const prozent = aufgaben.length ? Math.round(100 * summe / aufgaben.length) : 0;
+    const ks = Object.keys(proZweig), schwach = ks.sort((x, y) => proZweig[x].prozent - proZweig[y].prozent)[0];
+    return {prozent, stufe: eqStufe(prozent), proZweig, schwach};
+  }
+
+  const QUELLEN = [
+    {titel: "Raven’s Progressive Matrices (Figurenmatrizen, Vorbild für den Matrizen-Teil)", url: "https://en.wikipedia.org/wiki/Raven%27s_Progressive_Matrices"},
+    {titel: "Condon & Revelle (2014): The International Cognitive Ability Resource (ICAR), frei nutzbare Aufgaben mit Matrizen, Zahlenreihen, verbalem Schlussfolgern", url: "https://openpsychologydata.metajnl.com/articles/10.5334/jopd.25"},
+    {titel: "ICAR-Projekt: Überblick und Aufgabentypen", url: "https://cognitivetesting.org/test/ICAR-16"},
+    {titel: "Mayer, Salovey & Caruso (2002/2003): MSCEIT, Fähigkeitsmodell der emotionalen Intelligenz mit vier Zweigen", url: "https://www.pure.ed.ac.uk/ws/files/14842040/Measurement_of_ability_emotional_intelligence_Results_for_two_new_tests.pdf"},
+    {titel: "MacCann & Roberts (2008): STEU und STEM, Situationsaufgaben zum Verstehen und Handhaben von Emotionen", url: "https://www.researchgate.net/publication/229555466_Validity_evidence_for_the_situational_judgment_test_paradigm_in_emotional_intelligence_measurement"},
+    {titel: "Schlegel & Scherer (2016/2018): Geneva Emotion Recognition Test (GERT) und neuere Fähigkeitstests", url: "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.01116/full"}
+  ];
+
+  const api = {rng, hash, mischen, kognitiv, eq, matrixAufgabe, MATRIZEN, REIHEN, ANALOGIEN, SCHLUSS, BEREICHE, ZWEIGE, NORM, phi, auswertenKognitiv, auswertenEQ, eqStufe, gleich, QUELLEN};
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Denk = api;
+})(typeof window !== "undefined" ? window : globalThis);

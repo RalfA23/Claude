@@ -1,0 +1,14 @@
+{
+  "name": "Denktest",
+  "short_name": "Denktest",
+  "description": "Klickbarer IQ- und EQ-Orientierungstest: Matrizen, Zahlenreihen, Analogien, Schlussfolgern und emotionale Intelligenz.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120f1d",
+  "theme_color": "#120f1d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -76,6 +76,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
   var GAMES = [
     {id: "hund", sec: "play", icon: "🐕", title: "Hundeleben", isNew: true, g: "linear-gradient(135deg,#a8582a,#151110 55%,#2c4a2f)",
       text: "Leben mit Hund wie bei den Sims, fünf Rassen zur Wahl: Wohnung, Garten und Stadtpark in 3D. Homeoffice und Gassirunden, Postbote, Besuch, Leute und Hunde im Park, Tricks mit Leckerli, samstags Hundeschule. Allein oder zu zweit.", href: "../hund/"},
+    {id: "iqtest", sec: "play", icon: "🧠", title: "Denktest", isNew: true, g: "linear-gradient(135deg,#7a5cff,#e6007e 60%,#ffcf4a)",
+      text: "IQ- und EQ-Orientierungstest zum Anklicken: Matrizen, Zahlenreihen, Wortanalogien, Schlussfolgern und emotionale Intelligenz. Am Ende ein Ergebnis mit Profil, als Unterhaltungswert, nicht als Diagnose.", href: "../iqtest/"},
     {id: "flipper", sec: "play", icon: "🕹️", title: "Flipper", g: "linear-gradient(135deg,#ff3df2,#7a5cff 50%,#21d4fd)",
       text: "Fünf Tische voller Action: Retro-Klassiker, Comic-Superhelden, ein Huberman-Tag, ein Weltraum-Tisch mit Schwerkraft und die Bibliothek mit deinen Büchern und den Klassikern der Weltliteratur. Wandernde Ziele, Hurry-up, Frenzy, Multiball.", href: "../flipper/",
       tables: [["🎰", "Goldene Ära", "klassik"], ["💥", "Kapow City", "comic"], ["🌅", "Protokoll", "huberman"], ["🪐", "Orbit 9", "weltraum"], ["📚", "Bibliothek", "buecher"]]},
@@ -102,7 +104,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     $("play").replaceChildren(); $("calm").replaceChildren(); cards = {};
     var shown = GAMES.filter(function (g) { return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
     shown.forEach(function (g) {
-      var row = el("div", {class: "row"}, [el("a", {class: "btn primary", href: g.href, text: g.id === "flipper" ? "Flippern" : g.id === "hund" ? "Loslegen" : "Spielen"})]);
+      var row = el("div", {class: "row"}, [el("a", {class: "btn primary", href: g.href, text: g.id === "flipper" ? "Flippern" : g.id === "hund" ? "Loslegen" : g.id === "iqtest" ? "Test starten" : "Spielen"})]);
       var body = el("div", {class: "body"}, [el("h3", {text: g.title}), el("p", {text: g.text})]);
       if (g.tables) body.appendChild(el("div", {class: "tables"}, g.tables.map(function (t) { return el("a", {href: g.href + "#" + t[2], text: t[0] + " " + t[1]}); })));
       var stat = el("span", {class: "stat"}); row.appendChild(stat); body.appendChild(row);
