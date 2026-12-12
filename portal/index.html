@@ -192,7 +192,7 @@ var COURSES = [
 // Spiele mit eigener Freigabe-Kennung (wie früher ihre Kachel). Jede davon zeigt die Kachel Spiele, die Spiele-Seite blendet die übrigen aus.
 var GAME_IDS = ["hund", "flipper", "quiz", "wortwuerfel", "poker", "murmelbahn", "vestaboard"];
 // Lernkurse mit eigener Freigabe-Kennung, dazu sprachen:<ordner>. Jede davon zeigt die Kachel Lernen, die Lernen-Seite blendet die übrigen aus.
-var LERN_IDS = ["lesen", "lesen-fortgeschritten", "schach", "sprachen", "buecher", "klavier", "essenz"];
+var LERN_IDS = ["lesen", "lesen-fortgeschritten", "schach", "sprachen", "buecher", "klavier", "essenz", "fuenfminuten"];
 function courseId(x) { return x === "huberman" ? "gesundheit" : GAME_IDS.indexOf(x) >= 0 ? "spiele" : LERN_IDS.indexOf(x) >= 0 || x.indexOf("sprachen:") === 0 ? "lernen" : x; }
 // Nur für einzeln freigeschaltete Konten sichtbar (Zeile in gevt_members). Ohne Freigabe taucht die Kachel nicht auf.
 var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.", href: "gevt/"};
@@ -804,6 +804,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     {id: "buecher", icon: "📚", title: "Nur Bücher"},
     {id: "klavier", icon: "🎹", title: "Nur Klavier"},
     {id: "essenz", icon: "✅", title: "Nur Produktivität"},
+    {id: "fuenfminuten", icon: "⏱️", title: "Nur Fünf Minuten"},
     {id: "sprachen", icon: "🗣️", title: "Alle Sprachen"},
     {id: "sprachen:niederlaendisch", icon: "🇳🇱", title: "Nur Niederländisch"},
     {id: "sprachen:japanisch", icon: "🇯🇵", title: "Nur Japanisch"},

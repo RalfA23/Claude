@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e1a22">
+<title>Fünf Minuten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="logik.js"></script>
+<style>
+/* Fünf Minuten: eine kurze Lerneinheit pro Tag. Karten zum Durchtippen, eine Quizfrage, eine kleine Tat für heute. */
+:root{--bg:#0e1a22;--surface:#15252f;--surface2:#1b3140;--fg:#eef6f3;--muted:#9db3b0;--line:#24394a;--accent:#5fd3a7;--warm:#ffb547;--bad:#ff7a7a;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+.wrap{max-width:680px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:12px}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:800}
+h2{font-size:1.5rem;font-weight:800}
+p{margin:0}
+.stats{display:flex;gap:10px;margin:16px 0}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+.stat b{display:block;font:800 1.5rem var(--display);color:var(--accent)}
+.stat span{font-size:.8rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 20px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:8px}
+.kern{font-size:1.2rem;line-height:1.5;min-height:9em;margin:14px 0}
+.dots{display:flex;gap:6px;margin:6px 0 4px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{font:700 1rem var(--body);padding:12px 20px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);color:#06221a;border-color:var(--accent)}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px;background:var(--surface2)}
+.opt.ok{border-color:var(--accent);background:#173a30}
+.opt.no{border-color:var(--bad)}
+.expl{margin-top:14px;color:var(--muted)}
+.tat{margin-top:14px;background:var(--surface2);border-radius:14px;padding:12px 14px}
+.tat b{color:var(--warm)}
+.themen{display:grid;gap:8px;margin-top:26px}
+.thema{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.thema .bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.thema .bar i{display:block;height:100%;background:var(--accent)}
+.thema small{color:var(--muted);font-variant-numeric:tabular-nums}
+.fuss{margin-top:22px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../lernen/">← Lernen</a>
+  <p class="eyebrow">Lebensplattform · Lernen</p>
+  <h1>Fünf Minuten</h1>
+  <div class="stats">
+    <div class="stat"><b id="s-serie">0</b><span>Tage in Folge</span></div>
+    <div class="stat"><b id="s-done">0</b><span id="s-of">Lektionen</span></div>
+    <div class="stat"><b id="s-heute">0</b><span>heute</span></div>
+  </div>
+  <section class="card" id="stage" aria-live="polite"></section>
+  <div class="themen" id="themen"></div>
+  <p class="fuss" id="fuss"></p>
+</div>
+<script>
+/*DATEN*/
+(function () {
+  "use strict";
+  var L = window.Logik, LS = DATA.lektionen, TH = {};
+  DATA.themen.forEach(function (t) { TH[t.id] = t; });
+  var PATH = "fuenfminuten/stand", sb = null, user = null, stand = {erledigt: {}, tage: {}};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, kids) {
+    var d = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === "text") d.textContent = attrs[k]; else if (k === "class") d.className = attrs[k]; else d.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return d;
+  }
+  var lk = function () { return "fuenfminuten-" + (user ? user.id : "anon"); };
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(lk()) || "null"); } catch (e) { return null; } }
+  function saveLocal() { try { localStorage.setItem(lk(), JSON.stringify(stand)); } catch (e) {} }
+  async function saveRemote() {
+    if (!sb || !user) return;
+    try { await sb.from("schach_docs").upsert({user_id: user.id, path: PATH, data: stand, updated_at: new Date().toISOString()}); } catch (e) {}
+  }
+  var heute = L.tagKey();
+
+  function renderStats() {
+    $("s-serie").textContent = L.serie(stand, heute);
+    $("s-done").textContent = Object.keys(stand.erledigt).length;
+    $("s-of").textContent = "von " + LS.length + " Lektionen";
+    var t = stand.tage[heute]; $("s-heute").textContent = t ? t.lektionen.length : 0;
+    var box = $("themen"); box.replaceChildren();
+    DATA.themen.forEach(function (t) {
+      var all = LS.filter(function (l) { return l.thema === t.id; }), d = all.filter(function (l) { return stand.erledigt[l.id]; }).length;
+      var bar = el("div", {class: "bar"}, [el("i", {style: "width:" + Math.round(100 * d / all.length) + "%"})]);
+      box.appendChild(el("div", {class: "thema"}, [el("span", {text: t.icon}), el("span", {text: t.title}), bar, el("small", {text: d + "/" + all.length})]));
+    });
+  }
+
+  function show(node) { $("stage").replaceChildren(node); }
+  function start(l) {
+    var i = 0;
+    function karte() {
+      var dots = el("div", {class: "dots"}, l.karten.map(function (_, j) { return el("i", {class: j <= i ? "on" : ""}); }));
+      var next = el("button", {class: "btn primary", type: "button", text: i < l.karten.length - 1 ? "Weiter" : "Zur Frage"});
+      next.onclick = function () { if (i < l.karten.length - 1) { i++; karte(); } else frage(); };
+      var row = el("div", {class: "row"}, [next]);
+      if (i > 0) { var zur = el("button", {class: "btn", type: "button", text: "Zurück"}); zur.onclick = function () { i--; karte(); }; row.insertBefore(zur, next); }
+      show(el("div", {}, [el("span", {class: "tag", text: TH[l.thema].icon + " " + TH[l.thema].title}), el("h2", {text: l.title}), dots, el("p", {class: "kern", text: l.karten[i]}), row]));
+    }
+    function frage() {
+      var q = l.frage, answered = false, opts = [];
+      var expl = el("p", {class: "expl", hidden: ""}), row = el("div", {class: "row"});
+      q.a.forEach(function (txt, j) {
+        var b = el("button", {class: "btn opt", type: "button", text: txt}); opts.push(b);
+        b.onclick = function () {
+          if (answered) return; answered = true;
+          var ok = j === q.richtig;
+          b.classList.add(ok ? "ok" : "no"); opts[q.richtig].classList.add("ok");
+          expl.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + q.erklaerung; expl.hidden = false;
+          var fertig = el("button", {class: "btn primary", type: "button", text: "Fertig"});
+          fertig.onclick = function () { abschluss(l, ok); }; row.appendChild(fertig);
+        };
+      });
+      show(el("div", {}, [el("span", {class: "tag", text: "Frage zu: " + l.title}), el("h2", {text: q.q}), el("div", {}, opts), expl, row]));
+    }
+    karte();
+  }
+  function abschluss(l, richtig) {
+    var r = L.abschliessen(stand, l.id, richtig, heute); stand = r.stand; saveLocal(); saveRemote(); renderStats();
+    var mehr = L.naechste(LS, stand, heute, l.id), serie = L.serie(stand, heute);
+    var row = el("div", {class: "row"});
+    if (mehr) { var b = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b.onclick = function () { start(mehr); }; row.appendChild(b); }
+    row.appendChild(el("a", {class: "btn primary", href: "../lernen/", text: "Zurück zu Lernen"}));
+    show(el("div", {}, [el("span", {class: "tag", text: "✓ Geschafft"}), el("h2", {text: serie > 1 ? serie + " Tage in Folge" : "Heute erledigt"}),
+      el("p", {class: "expl", text: "Das war deine Fünf-Minuten-Einheit „" + l.title + "“."}),
+      el("div", {class: "tat"}, [el("b", {text: "Tat für heute: "}), l.tat]), row]));
+  }
+  function home() {
+    var l = L.tageslektion(LS, stand, heute), t = stand.tage[heute], erledigtHeute = t && t.lektionen.length && stand.erledigt[t.lektionen[0]];
+    var b = el("button", {class: "btn primary", type: "button", text: erledigtHeute ? "Noch einmal ansehen" : "Los, fünf Minuten"});
+    b.onclick = function () { start(l); };
+    var row = el("div", {class: "row"}, [b]);
+    if (erledigtHeute) { var m = L.naechste(LS, stand, heute, l.id); if (m) { var b2 = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b2.onclick = function () { start(m); }; row.appendChild(b2); } }
+    show(el("div", {}, [el("span", {class: "tag", text: erledigtHeute ? "✓ Heute geschafft" : "Heute dran"}), el("h2", {text: l.title}),
+      el("p", {class: "expl", text: TH[l.thema].icon + " " + TH[l.thema].title + " · " + l.karten.length + " Karten, 1 Frage, ca. 5 Minuten"}), row]));
+  }
+
+  (async function () {
+    var loc = loadLocal(); if (loc) stand = L.mischen(loc, null);
+    renderStats(); home();
+    var cfg = window.SR_CONFIG || {};
+    try {
+      if (!cfg.supabaseUrl || !window.supabase) { $("fuss").textContent = "Ohne Konto: dein Stand bleibt in diesem Browser."; return; }
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      var s = await sb.auth.getSession(); user = s.data.session ? s.data.session.user : null;
+      if (!user) { $("fuss").textContent = "Nicht angemeldet: dein Stand bleibt in diesem Browser."; return; }
+      var anon = null; try { anon = JSON.parse(localStorage.getItem("fuenfminuten-anon") || "null"); } catch (e) {}
+      var r = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", PATH).maybeSingle();
+      stand = L.mischen(L.mischen(loadLocal(), anon), r.data && r.data.data);
+      saveLocal();
+      if (!r.error) saveRemote();
+      $("fuss").textContent = "Dein Stand ist in deinem Konto gespeichert.";
+      renderStats(); home();
+    } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>
