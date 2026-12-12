@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e1a22">
+<title>Fünf Minuten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="logik.js"></script>
+<style>
+/* Fünf Minuten: eine kurze Lerneinheit pro Tag. Karten zum Durchtippen, eine Quizfrage, eine kleine Tat für heute. */
+:root{--bg:#0e1a22;--surface:#15252f;--surface2:#1b3140;--fg:#eef6f3;--muted:#9db3b0;--line:#24394a;--accent:#5fd3a7;--warm:#ffb547;--bad:#ff7a7a;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+.wrap{max-width:680px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:12px}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:800}
+h2{font-size:1.5rem;font-weight:800}
+p{margin:0}
+.stats{display:flex;gap:10px;margin:16px 0}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+.stat b{display:block;font:800 1.5rem var(--display);color:var(--accent)}
+.stat span{font-size:.8rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 20px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:8px}
+.kern{font-size:1.2rem;line-height:1.5;min-height:9em;margin:14px 0}
+.dots{display:flex;gap:6px;margin:6px 0 4px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{font:700 1rem var(--body);padding:12px 20px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);color:#06221a;border-color:var(--accent)}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px;background:var(--surface2)}
+.opt.ok{border-color:var(--accent);background:#173a30}
+.opt.no{border-color:var(--bad)}
+.expl{margin-top:14px;color:var(--muted)}
+.tat{margin-top:14px;background:var(--surface2);border-radius:14px;padding:12px 14px}
+.tat b{color:var(--warm)}
+.themen{display:grid;gap:8px;margin-top:26px}
+.thema{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.thema .bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.thema .bar i{display:block;height:100%;background:var(--accent)}
+.thema small{color:var(--muted);font-variant-numeric:tabular-nums}
+.fuss{margin-top:22px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../lernen/">← Lernen</a>
+  <p class="eyebrow">Lebensplattform · Lernen</p>
+  <h1>Fünf Minuten</h1>
+  <div class="stats">
+    <div class="stat"><b id="s-serie">0</b><span>Tage in Folge</span></div>
+    <div class="stat"><b id="s-done">0</b><span id="s-of">Lektionen</span></div>
+    <div class="stat"><b id="s-heute">0</b><span>heute</span></div>
+  </div>
+  <section class="card" id="stage" aria-live="polite"></section>
+  <div class="themen" id="themen"></div>
+  <p class="fuss" id="fuss"></p>
+</div>
+<script>
+const DATA = {"themen":[{"id":"denken","icon":"🧠","title":"Denken und Entscheiden"},{"id":"lernen","icon":"🎓","title":"Besser lernen"},{"id":"geld","icon":"💶","title":"Geld und Finanzen"},{"id":"gesundheit","icon":"💪","title":"Körper und Energie"},{"id":"kommunikation","icon":"💬","title":"Reden und Verstehen"},{"id":"fokus","icon":"🎯","title":"Fokus und Gewohnheiten"}],"lektionen":[{"id":"d1","thema":"denken","title":"Zwei Denksysteme","karten":["Dein Gehirn arbeitet mit zwei Modi. System 1 ist schnell, automatisch und intuitiv. System 2 ist langsam, anstrengend und rechnet bewusst.","Die meisten Alltagsurteile fällt System 1. Das spart Energie, macht aber systematische Fehler, zum Beispiel bei Wahrscheinlichkeiten und Zahlen.","System 2 ist faul: Es springt nur an, wenn etwas auffällig schwierig wirkt oder du bewusst bremst.","Bei wichtigen Entscheidungen lohnt eine Pause von einer Nacht. Sie gibt System 2 die Chance, die Bauchantwort zu prüfen."],"frage":{"q":"Welches System fällt die meisten Alltagsurteile?","a":["System 1, das schnelle","System 2, das langsame","Beide gleich oft"],"richtig":0,"erklaerung":"System 1 arbeitet automatisch und spart Energie. System 2 wird nur bei Bedarf zugeschaltet."},"tat":"Bevor du heute etwas Wichtiges entscheidest, zähle bis zehn und frage dich: Was spricht dagegen?"},{"id":"d2","thema":"denken","title":"Der Ankereffekt","karten":["Die erste Zahl, die du hörst, zieht alle folgenden Schätzungen zu sich hin. Das nennt man Ankereffekt.","Selbst zufällige Zahlen wirken. In Versuchen schätzten Menschen nach einer hohen Zufallszahl höhere Werte als nach einer niedrigen.","Verhandlungen und Preisschilder nutzen das gezielt: Der erste genannte Preis setzt den Rahmen.","Gegenmittel: Bilde dir zuerst eine eigene Schätzung, bevor du fremde Zahlen siehst, und vergleiche mehrere Quellen."],"frage":{"q":"Was hilft gegen den Ankereffekt?","a":["Schnell entscheiden","Eine eigene Schätzung bilden, bevor du Zahlen von anderen siehst","Der ersten Zahl vertrauen"],"richtig":1,"erklaerung":"Eine eigene Vorab-Schätzung ist dein eigener Anker und verringert den Einfluss fremder Zahlen."},"tat":"Nenne bei der nächsten Verhandlung oder Preisfrage als Erster deine Zahl, gut begründet."},{"id":"d3","thema":"denken","title":"Bestätigungsfehler","karten":["Wir suchen und glauben eher Informationen, die zu unserer Meinung passen. Das heißt Bestätigungsfehler.","Er wirkt unbemerkt: Wer von etwas überzeugt ist, findet überall Belege dafür und übersieht Gegenbeispiele.","Soziale Medien verstärken ihn, weil Algorithmen dir mehr von dem zeigen, was du ohnehin anklickst.","Gegenmittel: Suche aktiv nach dem stärksten Argument der Gegenseite und frage dich, was dich umstimmen würde."],"frage":{"q":"Was ist ein guter Gegenzug zum Bestätigungsfehler?","a":["Nur Quellen lesen, die man mag","Aktiv das stärkste Gegenargument suchen","Die Meinung nie ändern"],"richtig":1,"erklaerung":"Wer gezielt Widerlegendes sucht, prüft seine Meinung ehrlich statt sie nur zu bestätigen."},"tat":"Lies heute einen Text, der deiner Meinung zu einem Thema widerspricht, und notiere einen Punkt, der gut ist."},{"id":"d4","thema":"denken","title":"Entscheiden mit Pro und Contra, aber richtig","karten":["Eine Pro-Contra-Liste hilft nur, wenn du die Punkte gewichtest. Drei schwache Pros schlagen kein starkes Contra.","Gib jedem Punkt eine Zahl von 1 bis 5 für sein Gewicht. Zähle dann zusammen.","Prüfe außerdem: Ist die Entscheidung umkehrbar? Umkehrbare Entscheidungen darfst du schnell treffen, unumkehrbare brauchen mehr Zeit.","Bleibt es knapp, ist die Wahl meist weniger wichtig, als es sich anfühlt. Entscheide und lerne daraus."],"frage":{"q":"Bei welcher Entscheidung darfst du schnell sein?","a":["Bei einer umkehrbaren","Bei einer unumkehrbaren","Nie"],"richtig":0,"erklaerung":"Was sich leicht rückgängig machen lässt, kostet bei einem Fehler wenig. Dafür lohnt kein langes Grübeln."},"tat":"Nimm eine offene Entscheidung und gewichte die Argumente mit 1 bis 5."},{"id":"l1","thema":"lernen","title":"Abrufen schlägt Wiederlesen","karten":["Stoff aus dem Gedächtnis abzurufen, festigt ihn deutlich besser, als ihn noch einmal zu lesen.","Das nennt man Abrufeffekt. Es fühlt sich anstrengender an, genau darum wirkt es.","Wiederlesen erzeugt nur ein Gefühl von Vertrautheit, das mit Wissen verwechselt wird.","Praktisch: Buch zuklappen und aufschreiben, woran du dich erinnerst. Dann nachschauen, was fehlt."],"frage":{"q":"Was festigt Wissen besser?","a":["Mehrmals wiederlesen","Aus dem Gedächtnis abrufen","Markieren mit Textmarker"],"richtig":1,"erklaerung":"Der Abruf selbst stärkt die Gedächtnisspur. Wiederlesen und Markieren fühlen sich nur produktiv an."},"tat":"Klappe nach dem nächsten Text zu und schreibe drei Sätze aus dem Kopf auf."},{"id":"l2","thema":"lernen","title":"Verteilt lernen","karten":["Dieselbe Lernzeit, auf mehrere Tage verteilt, bringt mehr als ein langer Block am Vorabend.","Das Vergessen setzt gleich nach dem Lernen ein. Jede Wiederholung kurz vor dem Vergessen verlangsamt es.","Eine einfache Regel: wiederholen nach 1 Tag, 3 Tagen, einer Woche, einem Monat.","Karteikarten-Apps nehmen dir die Planung ab. Fünf Minuten am Tag genügen oft."],"frage":{"q":"Was ist besser bei gleicher Lernzeit?","a":["Alles am Vorabend","Auf mehrere Tage verteilen","Nur vor der Prüfung lesen"],"richtig":1,"erklaerung":"Verteiltes Lernen nutzt das Vergessen als Training: Jeder neue Abruf ist etwas schwerer und bleibt deshalb länger."},"tat":"Wiederhole heute kurz etwas, das du vor ein paar Tagen gelernt hast."},{"id":"l3","thema":"lernen","title":"Die Feynman-Methode","karten":["Erkläre ein Thema so, als würdest du es einem Kind erklären, ohne Fachwörter.","Wo du ins Stocken gerätst oder Fachbegriffe brauchst, ist deine Wissenslücke.","Geh genau zu dieser Stelle zurück, lies nach und erkläre erneut.","Am Ende hast du das Thema nicht nur auswendig, sondern verstanden."],"frage":{"q":"Was zeigt dir die Feynman-Methode?","a":["Deine Wissenslücken","Wie schnell du liest","Welche Bücher gut sind"],"richtig":0,"erklaerung":"Das Stocken beim einfachen Erklären verrät, wo dein Verständnis nur scheinbar da ist."},"tat":"Erkläre heute jemandem oder laut dir selbst ein Thema in drei Sätzen ohne Fachwörter."},{"id":"l4","thema":"lernen","title":"Schlaf festigt Gelerntes","karten":["Im Schlaf ordnet das Gehirn Erlebtes und Gelerntes und überträgt es ins Langzeitgedächtnis.","Wer nach dem Lernen schläft, behält meist mehr als jemand, der wach bleibt.","Nachtschichten vor Prüfungen schaden doppelt: Der Stoff sitzt schlechter und die Konzentration am nächsten Tag leidet.","Plane die letzte Wiederholung deshalb lieber am Abend vor dem Schlafengehen als um zwei Uhr nachts."],"frage":{"q":"Wann ist die letzte Wiederholung günstig?","a":["Kurz vor dem Schlafengehen","Mitten in der Nacht durchmachen","Gar nicht wiederholen"],"richtig":0,"erklaerung":"Schlaf nach dem Lernen hilft dem Gedächtnis beim Festigen."},"tat":"Lies heute Abend deine wichtigsten Notizen noch einmal durch, dann schlafen."},{"id":"g1","thema":"geld","title":"Zinseszins","karten":["Beim Zinseszins bringen auch die Zinsen selbst wieder Zinsen. Das Wachstum beschleunigt sich mit der Zeit.","Beispiel: 100 Euro bei 7 Prozent im Jahr werden nach 10 Jahren etwa 197 Euro, nach 30 Jahren etwa 761 Euro.","Der wichtigste Faktor ist die Zeit. Früh anfangen schlägt später mehr einzahlen.","Umgekehrt wirkt es auch bei Schulden: Hohe Dispozinsen laufen schnell davon."],"frage":{"q":"Was ist beim Zinseszins der wichtigste Faktor?","a":["Die Zeit","Das Glück","Der Wohnort"],"richtig":0,"erklaerung":"Je länger das Geld arbeitet, desto stärker wirkt der Zinseszins-Effekt."},"tat":"Rechne mit einem Zinseszins-Rechner aus, was 50 Euro im Monat in 20 Jahren werden."},{"id":"g2","thema":"geld","title":"Streuung statt Wette","karten":["Wer alles in eine Aktie steckt, hängt von deren Schicksal ab. Das Einzelrisiko kann sehr hoch sein.","Streuung auf viele Unternehmen, Branchen und Länder senkt dieses Risiko, ohne die erwartete Rendite stark zu mindern.","Breit gestreute Indexfonds oder ETFs bilden hunderte oder tausende Firmen in einem Produkt ab.","Wichtig bleibt: Auch breit gestreutes Geld schwankt. Anlegen sollte man nur, was man lange nicht braucht.","Dies ist allgemeine Bildung, keine Anlageberatung."],"frage":{"q":"Was senkt das Risiko einzelner Pleiten?","a":["Alles auf eine Aktie setzen","Breite Streuung","Täglich handeln"],"richtig":1,"erklaerung":"Bei breiter Streuung schadet der Ausfall einzelner Firmen dem Gesamtbild wenig."},"tat":"Schau nach, wie breit dein Geld verteilt ist, wenn du Wertpapiere hast."},{"id":"g3","thema":"geld","title":"Erst sich selbst bezahlen","karten":["Wer spart, was am Monatsende übrig ist, spart meist nichts. Es ist schon ausgegeben.","Besser: Direkt nach dem Gehalt einen festen Betrag per Dauerauftrag auf ein Sparkonto überweisen.","So entscheidest du nur einmal. Die Willenskraft wird nicht jeden Monat gebraucht.","Schon kleine Beträge zählen: Die Gewohnheit ist wichtiger als die Höhe."],"frage":{"q":"Wann sollte das Sparen passieren?","a":["Am Monatsende mit dem Rest","Direkt nach Gehaltseingang","Nie automatisch"],"richtig":1,"erklaerung":"Ein Dauerauftrag direkt nach Gehaltseingang macht Sparen zur Selbstverständlichkeit."},"tat":"Richte, wenn noch nicht geschehen, einen Dauerauftrag ein, auch wenn er klein ist."},{"id":"g4","thema":"geld","title":"Inflation verstehen","karten":["Inflation bedeutet: Die Preise steigen, dein Geld kauft weniger.","Bei 2 Prozent im Jahr verliert Geld in etwa 35 Jahren die Hälfte seiner Kaufkraft.","Geld auf dem Girokonto ohne Zinsen verliert deshalb real an Wert.","Ein Notgroschen von ein paar Monatsausgaben gehört trotzdem liquide aufs Konto. Darüber lohnt es sich, das Geld arbeiten zu lassen."],"frage":{"q":"Was bewirkt Inflation?","a":["Das Geld kauft weniger","Das Geld kauft mehr","Nichts"],"richtig":0,"erklaerung":"Steigen die Preise, bekommst du für dieselbe Summe weniger Waren."},"tat":"Notiere, wie viele Monatsausgaben dein Notgroschen derzeit deckt."},{"id":"k1","thema":"gesundheit","title":"Schlaf zuerst","karten":["Erwachsene brauchen meist sieben bis neun Stunden Schlaf. Weniger über längere Zeit senkt Konzentration, Stimmung und Abwehr.","Feste Zeiten helfen: Jeden Tag ungefähr zur selben Zeit ins Bett und aufstehen, auch am Wochenende.","Helles Bildschirmlicht am späten Abend kann das Einschlafen verzögern. Dimme es eine Stunde vorher.","Ein kühles, dunkles Zimmer verbessert den Schlaf. Koffein am Nachmittag wirkt oft noch bis in die Nacht."],"frage":{"q":"Was verbessert den Schlaf?","a":["Wechselnde Schlafzeiten","Feste Zeiten und ein dunkles, kühles Zimmer","Spätes Koffein"],"richtig":1,"erklaerung":"Regelmäßigkeit und gute Bedingungen stützen die innere Uhr."},"tat":"Lege dein Handy heute eine Stunde vor dem Schlafen weg."},{"id":"k2","thema":"gesundheit","title":"Bewegung im Alltag","karten":["Die Weltgesundheitsorganisation empfiehlt Erwachsenen mindestens 150 Minuten moderate Bewegung pro Woche.","Das sind etwa 20 Minuten täglich, zum Beispiel zügiges Gehen.","Auch lange Sitzphasen schaden. Steh alle 30 bis 60 Minuten kurz auf und geh ein paar Schritte.","Zwei Mal pro Woche Kräftigung der großen Muskelgruppen sind zusätzlich sinnvoll."],"frage":{"q":"Wie viel moderate Bewegung empfiehlt die WHO pro Woche?","a":["Mindestens 150 Minuten","Etwa 10 Minuten","Mindestens 20 Stunden"],"richtig":0,"erklaerung":"150 Minuten pro Woche entsprechen etwa einem zügigen Spaziergang von 20 Minuten täglich."},"tat":"Geh heute 20 Minuten zügig spazieren, telefonierend zählt auch."},{"id":"k3","thema":"gesundheit","title":"Morgenlicht und Rhythmus","karten":["Tageslicht am Morgen stellt die innere Uhr. Schon draußen auf dem Weg zur Arbeit wirkt es stärker als drinnen.","Selbst an bewölkten Tagen ist es draußen deutlich heller als in Räumen.","Wer morgens Licht bekommt, schläft abends meist leichter ein.","Zehn Minuten draußen sind ein guter Anfang."],"frage":{"q":"Was stellt die innere Uhr?","a":["Tageslicht am Morgen","Kaffee am Abend","Fernsehen im Bett"],"richtig":0,"erklaerung":"Helles Licht am Morgen ist das stärkste Signal für den Tag-Nacht-Rhythmus."},"tat":"Geh morgen in der ersten Stunde nach dem Aufstehen kurz vor die Tür."},{"id":"k4","thema":"gesundheit","title":"Trinken und essen mit Maß","karten":["Der Körper braucht etwa 1,5 bis 2 Liter Flüssigkeit am Tag, am besten Wasser oder ungesüßten Tee.","Zuckerhaltige Getränke liefern viele Kalorien, ohne zu sättigen.","Ein Teller mit viel Gemüse, etwas Eiweiß und Vollkorn sättigt lange.","Eine Regel statt Verbote: ungefähr drei Viertel des Tellers aus pflanzlichen Lebensmitteln."],"frage":{"q":"Was ist ein guter Hauptdurstlöscher?","a":["Wasser oder ungesüßter Tee","Limonade","Energydrinks"],"richtig":0,"erklaerung":"Wasser und ungesüßter Tee liefern Flüssigkeit ohne Zucker."},"tat":"Stelle dir ein volles Glas Wasser neben den Arbeitsplatz."},{"id":"m1","thema":"kommunikation","title":"Aktiv zuhören","karten":["Zuhören heißt nicht, auf die eigene Antwort zu warten. Schenke dem anderen volle Aufmerksamkeit.","Fasse in eigenen Worten zusammen, was du gehört hast: „Du meinst also …“. So merkst du Missverständnisse früh.","Stelle offene Fragen, die mit Wie und Was beginnen, statt Ja-Nein-Fragen.","Lass Pausen zu. Oft kommt das Wichtigste nach einem Moment Stille."],"frage":{"q":"Was ist aktives Zuhören?","a":["Das Gesagte in eigenen Worten zusammenfassen","Dazwischenreden","Nebenbei aufs Handy schauen"],"richtig":0,"erklaerung":"Das Zusammenfassen zeigt Interesse und klärt Missverständnisse."},"tat":"Fasse im nächsten Gespräch einmal zusammen, was dein Gegenüber gesagt hat."},{"id":"m2","thema":"kommunikation","title":"Ich-Botschaften","karten":["„Du bist immer unpünktlich“ löst Abwehr aus. „Ich ärgere mich, wenn ich warten muss“ lädt zum Gespräch ein.","Eine Ich-Botschaft beschreibt, was du beobachtest, wie es auf dich wirkt und was du brauchst.","Du-Botschaften klingen wie Vorwürfe, auch wenn sie sachlich gemeint sind.","Bleibe konkret: ein Vorfall, nicht „immer“ und „nie“."],"frage":{"q":"Welcher Satz ist eine Ich-Botschaft?","a":["Du hörst nie zu","Ich fühle mich übergangen, wenn ich nicht ausreden darf","Das ist doch unmöglich"],"richtig":1,"erklaerung":"Sie spricht von dir und deiner Wirkung, nicht von Fehlern des anderen."},"tat":"Formuliere einen Ärger von heute als Ich-Botschaft, im Kopf oder auf Papier."},{"id":"m3","thema":"kommunikation","title":"Gewaltfreie Kommunikation","karten":["Marshall Rosenberg beschreibt vier Schritte: Beobachtung, Gefühl, Bedürfnis, Bitte.","Beobachten heißt, ohne Bewertung zu schildern, was passiert ist.","Hinter einem Gefühl steht ein Bedürfnis, zum Beispiel Respekt, Ruhe oder Verlässlichkeit.","Die Bitte ist konkret und erfüllbar und keine Forderung."],"frage":{"q":"Wie lauten die vier Schritte?","a":["Beobachtung, Gefühl, Bedürfnis, Bitte","Vorwurf, Rechtfertigung, Streit, Pause","Lob, Kritik, Lob, Ende"],"richtig":0,"erklaerung":"Diese Reihenfolge hilft, Konflikte ohne Schuldzuweisung zu klären."},"tat":"Probiere die vier Schritte bei einem kleinen Anliegen aus."},{"id":"m4","thema":"kommunikation","title":"Fragen statt Annehmen","karten":["Viele Konflikte entstehen, weil wir die Absicht des anderen raten, statt zu fragen.","Der Satz „Was meinst du damit?“ löst oft ein Missverständnis in Sekunden.","Gehe zunächst von einer harmlosen Absicht aus. Das nennt man wohlwollende Deutung.","Klären statt Vermuten spart Ärger und Zeit."],"frage":{"q":"Was klärt Missverständnisse am schnellsten?","a":["Nachfragen","Raten","Schweigen"],"richtig":0,"erklaerung":"Eine direkte Rückfrage ersetzt Vermutungen durch Information."},"tat":"Frage heute einmal nach, statt etwas zu unterstellen."},{"id":"f1","thema":"fokus","title":"Eine Sache zur Zeit","karten":["Multitasking ist meist schnelles Hin- und Herschalten. Jeder Wechsel kostet Zeit und Konzentration.","Nach einer Unterbrechung dauert es oft Minuten, bis du wieder voll in der Aufgabe bist.","Arbeite in Blöcken von 25 bis 50 Minuten an genau einer Aufgabe, dann kurze Pause.","Schalte in dieser Zeit Benachrichtigungen aus und lege das Handy außer Sichtweite."],"frage":{"q":"Was kostet Aufgabenwechsel?","a":["Zeit und Konzentration","Nichts","Geld"],"richtig":0,"erklaerung":"Nach jedem Wechsel muss sich das Gehirn neu einstellen."},"tat":"Arbeite heute 25 Minuten an einer einzigen Aufgabe, ohne Handy in Reichweite."},{"id":"f2","thema":"fokus","title":"Die Zwei-Minuten-Regel","karten":["Dauert eine Aufgabe weniger als zwei Minuten, erledige sie sofort.","Das Aufschieben und Merken kostet mehr Kraft als das Erledigen.","Für neue Gewohnheiten gilt dasselbe in klein: Beginne mit zwei Minuten, etwa einer Seite lesen.","Der Anfang ist die Hürde. Ist er geschafft, geht es oft weiter."],"frage":{"q":"Was tust du mit einer Aufgabe unter zwei Minuten?","a":["Sofort erledigen","Aufschieben","Delegieren"],"richtig":0,"erklaerung":"Kleine Aufgaben sofort zu erledigen, spart den Aufwand des Merkens und Planens."},"tat":"Erledige gleich zwei kleine Aufgaben, die du schon länger vor dir herschiebst."},{"id":"f3","thema":"fokus","title":"Wenn-dann-Pläne","karten":["Ein Vorsatz mit Auslöser wird deutlich öfter umgesetzt als ein vager Wunsch.","Formel: Wenn Situation X eintritt, dann tue ich Y. Beispiel: Wenn ich den Kaffee einschenke, dann lese ich zehn Minuten.","Der Auslöser nimmt dir die Entscheidung im Moment ab.","Wähle einen Auslöser, der sowieso täglich passiert."],"frage":{"q":"Was macht einen Vorsatz wirksamer?","a":["Ein fester Auslöser (Wenn-dann)","Möglichst große Ziele","Nur Motivation"],"richtig":0,"erklaerung":"Der Auslöser verbindet die Handlung mit einer festen Situation."},"tat":"Formuliere einen Wenn-dann-Plan für eine Gewohnheit, die du aufbauen willst."},{"id":"f4","thema":"fokus","title":"Pausen sind Teil der Arbeit","karten":["Die Aufmerksamkeit lässt nach 60 bis 90 Minuten spürbar nach.","Kurze Pausen mit Bewegung oder Blick in die Ferne stellen die Konzentration wieder her.","Social Media ist keine Pause fürs Gehirn, es beschäftigt es weiter.","Plane Pausen fest ein, wie Termine."],"frage":{"q":"Was ist eine gute Pause?","a":["Aufstehen und kurz bewegen","Weiter am Handy scrollen","Noch eine Aufgabe nebenbei"],"richtig":0,"erklaerung":"Echte Erholung gibt dem Gehirn Abstand von Reizen."},"tat":"Mache heute nach jedem Arbeitsblock eine echte Pause von fünf Minuten."}]};
+(function () {
+  "use strict";
+  var L = window.Logik, LS = DATA.lektionen, TH = {};
+  DATA.themen.forEach(function (t) { TH[t.id] = t; });
+  var PATH = "fuenfminuten/stand", sb = null, user = null, stand = {erledigt: {}, tage: {}};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, kids) {
+    var d = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === "text") d.textContent = attrs[k]; else if (k === "class") d.className = attrs[k]; else d.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return d;
+  }
+  var lk = function () { return "fuenfminuten-" + (user ? user.id : "anon"); };
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(lk()) || "null"); } catch (e) { return null; } }
+  function saveLocal() { try { localStorage.setItem(lk(), JSON.stringify(stand)); } catch (e) {} }
+  async function saveRemote() {
+    if (!sb || !user) return;
+    try { await sb.from("schach_docs").upsert({user_id: user.id, path: PATH, data: stand, updated_at: new Date().toISOString()}); } catch (e) {}
+  }
+  var heute = L.tagKey();
+
+  function renderStats() {
+    $("s-serie").textContent = L.serie(stand, heute);
+    $("s-done").textContent = Object.keys(stand.erledigt).length;
+    $("s-of").textContent = "von " + LS.length + " Lektionen";
+    var t = stand.tage[heute]; $("s-heute").textContent = t ? t.lektionen.length : 0;
+    var box = $("themen"); box.replaceChildren();
+    DATA.themen.forEach(function (t) {
+      var all = LS.filter(function (l) { return l.thema === t.id; }), d = all.filter(function (l) { return stand.erledigt[l.id]; }).length;
+      var bar = el("div", {class: "bar"}, [el("i", {style: "width:" + Math.round(100 * d / all.length) + "%"})]);
+      box.appendChild(el("div", {class: "thema"}, [el("span", {text: t.icon}), el("span", {text: t.title}), bar, el("small", {text: d + "/" + all.length})]));
+    });
+  }
+
+  function show(node) { $("stage").replaceChildren(node); }
+  function start(l) {
+    var i = 0;
+    function karte() {
+      var dots = el("div", {class: "dots"}, l.karten.map(function (_, j) { return el("i", {class: j <= i ? "on" : ""}); }));
+      var next = el("button", {class: "btn primary", type: "button", text: i < l.karten.length - 1 ? "Weiter" : "Zur Frage"});
+      next.onclick = function () { if (i < l.karten.length - 1) { i++; karte(); } else frage(); };
+      var row = el("div", {class: "row"}, [next]);
+      if (i > 0) { var zur = el("button", {class: "btn", type: "button", text: "Zurück"}); zur.onclick = function () { i--; karte(); }; row.insertBefore(zur, next); }
+      show(el("div", {}, [el("span", {class: "tag", text: TH[l.thema].icon + " " + TH[l.thema].title}), el("h2", {text: l.title}), dots, el("p", {class: "kern", text: l.karten[i]}), row]));
+    }
+    function frage() {
+      var q = l.frage, answered = false, opts = [];
+      var expl = el("p", {class: "expl", hidden: ""}), row = el("div", {class: "row"});
+      q.a.forEach(function (txt, j) {
+        var b = el("button", {class: "btn opt", type: "button", text: txt}); opts.push(b);
+        b.onclick = function () {
+          if (answered) return; answered = true;
+          var ok = j === q.richtig;
+          b.classList.add(ok ? "ok" : "no"); opts[q.richtig].classList.add("ok");
+          expl.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + q.erklaerung; expl.hidden = false;
+          var fertig = el("button", {class: "btn primary", type: "button", text: "Fertig"});
+          fertig.onclick = function () { abschluss(l, ok); }; row.appendChild(fertig);
+        };
+      });
+      show(el("div", {}, [el("span", {class: "tag", text: "Frage zu: " + l.title}), el("h2", {text: q.q}), el("div", {}, opts), expl, row]));
+    }
+    karte();
+  }
+  function abschluss(l, richtig) {
+    var r = L.abschliessen(stand, l.id, richtig, heute); stand = r.stand; saveLocal(); saveRemote(); renderStats();
+    var mehr = L.naechste(LS, stand, heute, l.id), serie = L.serie(stand, heute);
+    var row = el("div", {class: "row"});
+    if (mehr) { var b = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b.onclick = function () { start(mehr); }; row.appendChild(b); }
+    row.appendChild(el("a", {class: "btn primary", href: "../lernen/", text: "Zurück zu Lernen"}));
+    show(el("div", {}, [el("span", {class: "tag", text: "✓ Geschafft"}), el("h2", {text: serie > 1 ? serie + " Tage in Folge" : "Heute erledigt"}),
+      el("p", {class: "expl", text: "Das war deine Fünf-Minuten-Einheit „" + l.title + "“."}),
+      el("div", {class: "tat"}, [el("b", {text: "Tat für heute: "}), l.tat]), row]));
+  }
+  function home() {
+    var l = L.tageslektion(LS, stand, heute), t = stand.tage[heute], erledigtHeute = t && t.lektionen.length && stand.erledigt[t.lektionen[0]];
+    var b = el("button", {class: "btn primary", type: "button", text: erledigtHeute ? "Noch einmal ansehen" : "Los, fünf Minuten"});
+    b.onclick = function () { start(l); };
+    var row = el("div", {class: "row"}, [b]);
+    if (erledigtHeute) { var m = L.naechste(LS, stand, heute, l.id); if (m) { var b2 = el("button", {class: "btn", type: "button", text: "Noch eine Lektion"}); b2.onclick = function () { start(m); }; row.appendChild(b2); } }
+    show(el("div", {}, [el("span", {class: "tag", text: erledigtHeute ? "✓ Heute geschafft" : "Heute dran"}), el("h2", {text: l.title}),
+      el("p", {class: "expl", text: TH[l.thema].icon + " " + TH[l.thema].title + " · " + l.karten.length + " Karten, 1 Frage, ca. 5 Minuten"}), row]));
+  }
+
+  (async function () {
+    var loc = loadLocal(); if (loc) stand = L.mischen(loc, null);
+    renderStats(); home();
+    var cfg = window.SR_CONFIG || {};
+    try {
+      if (!cfg.supabaseUrl || !window.supabase) { $("fuss").textContent = "Ohne Konto: dein Stand bleibt in diesem Browser."; return; }
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      var s = await sb.auth.getSession(); user = s.data.session ? s.data.session.user : null;
+      if (!user) { $("fuss").textContent = "Nicht angemeldet: dein Stand bleibt in diesem Browser."; return; }
+      var anon = null; try { anon = JSON.parse(localStorage.getItem("fuenfminuten-anon") || "null"); } catch (e) {}
+      var r = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", PATH).maybeSingle();
+      stand = L.mischen(L.mischen(loadLocal(), anon), r.data && r.data.data);
+      saveLocal();
+      if (!r.error) saveRemote();
+      $("fuss").textContent = "Dein Stand ist in deinem Konto gespeichert.";
+      renderStats(); home();
+    } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>
