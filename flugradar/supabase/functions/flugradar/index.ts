@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     if (!sp.get("lat") || !isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
       return json(JSON.stringify({ error: "lat/lon fehlen" }), 400);
     }
-    r = Math.max(2, Math.min(100, Math.round(isFinite(r) ? r : 15)));
+    r = Math.max(2, Math.min(250, Math.round(isFinite(r) ? r : 15)));
     q = { mode: "point", la: lat.toFixed(2), lo: lon.toFixed(2), r }; key = `${q.la},${q.lo},${r}`;
   }
   const hit = cache.get(key);
