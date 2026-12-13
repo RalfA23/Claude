@@ -52,6 +52,18 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
 .fuss{margin-top:22px;color:var(--muted);font-size:.85rem}
 .sum{color:var(--muted);text-align:center;margin-bottom:8px}
 .sum b{color:var(--warm)}
+.abs{margin:26px 0 4px;font-size:1.15rem;color:var(--accent)}
+.monat{border-top:1px solid var(--line);padding:10px 0}
+.gef{display:flex;gap:4px;margin:4px 0}
+.gb{font-size:1.2rem;border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:2px 8px;cursor:pointer;opacity:.6}
+.gb.on{opacity:1;border-color:var(--accent);background:var(--surface)}
+.zeile{display:flex;align-items:center;gap:8px}.zeile span{min-width:2ch;color:var(--muted)}.zeile input{margin-top:6px}
+.ziel{border-top:1px solid var(--line);padding:12px 0}.ziel input[type=text],.ziel input[type=date]{margin-top:6px}
+.ziel .intro{margin:4px 0}
+.dat{display:block;margin-top:6px;color:var(--muted);font-size:.9rem}.dat input{width:auto;margin-left:6px}
+.haken{display:flex;align-items:center;gap:6px}.haken input{width:22px;height:22px;accent-color:var(--accent)}
+select{width:100%;font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px}
+@media print{body{background:#fff;color:#000}.back,.tabs,.row,.fuss,.eyebrow{display:none}.card{border:0;background:none}pre{background:none}}
 </style>
 </head>
 <body>
@@ -59,7 +71,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
   <a class="back" href="../lernen/">← Lernen</a>
   <p class="eyebrow">Lebensplattform · Lernen</p>
   <h1>Jahresrückblick 2026</h1>
-  <p class="intro">Nimm dir eine halbe Stunde: erst das Lebensrad, dann ein ehrlicher Blick zurück, dann Ziele für 2027. Alles wird laufend gespeichert.</p>
+  <p class="intro">Fünf Etappen an einem ruhigen Abend: zurückblicken, verstehen, loslassen, ausrichten, umsetzen. Alles wird laufend gespeichert, du kannst jederzeit aufhören und weitermachen.</p>
   <div class="tabs" id="tabs" role="tablist"></div>
   <section class="card" id="stage"></section>
   <p class="fuss" id="fuss"></p>
@@ -67,7 +79,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
 <script>
 (function () {
   "use strict";
-  var L = window.Logik, PATH = "rueckblick/2026", sb = null, user = null, d = L.leer(), tab = "rad", timer = null;
+  var L = window.Logik, PATH = "rueckblick/2026", sb = null, user = null, d = L.leer(), tab = "rueck", timer = null;
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -86,19 +98,39 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
     d.stand = new Date().toISOString(); saveLocal(); renderTabs();
     clearTimeout(timer); timer = setTimeout(saveRemote, 800);
   }
-  var TABS = [{id: "rad", t: "1 Lebensrad"}, {id: "rueck", t: "2 Rückblick"}, {id: "ziele", t: "3 Ziele 2027"}, {id: "ergebnis", t: "Ergebnis"}];
+  var TABS = L.ETAPPEN.map(function (e) { return {id: e.id, t: e.t}; }).concat([{id: "ergebnis", t: "Ergebnis"}]);
+  function go(zu) { tab = zu; renderTabs(); render(); window.scrollTo(0, 0); }
   function renderTabs() {
-    var f = L.fortschritt(d), z = {rad: f.rad + "/" + f.von.rad, rueck: f.antw + "/" + f.von.antw, ziele: f.ziele + "/" + f.von.ziele};
     var box = $("tabs"); box.replaceChildren();
     TABS.forEach(function (t) {
-      var b = el("button", {class: "tab" + (tab === t.id ? " on" : ""), type: "button", role: "tab", "aria-selected": tab === t.id ? "true" : "false"}, [t.t, z[t.id] ? el("small", {text: " " + z[t.id]}) : null]);
-      b.onclick = function () { tab = t.id; renderTabs(); render(); window.scrollTo(0, 0); };
+      var p = t.id === "ergebnis" ? null : L.etappe(d, t.id);
+      var b = el("button", {class: "tab" + (tab === t.id ? " on" : ""), type: "button", role: "tab", "aria-selected": tab === t.id ? "true" : "false"}, [t.t, p ? el("small", {text: " " + p[0] + "/" + p[1]}) : null]);
+      b.onclick = function () { go(t.id); };
       box.appendChild(b);
     });
   }
   function weiter(zu, text) {
-    var b = el("button", {class: "btn primary", type: "button", text: text}); b.onclick = function () { tab = zu; renderTabs(); render(); window.scrollTo(0, 0); };
+    var b = el("button", {class: "btn primary", type: "button", text: text}); b.onclick = function () { go(zu); };
     return el("div", {class: "row"}, [b]);
+  }
+  function kopf(id) {
+    var e = L.ETAPPEN.filter(function (x) { return x.id === id; })[0];
+    return [el("h2", {text: e.t.slice(2)}), el("p", {class: "intro", text: e.intro})];
+  }
+  function fragen(wrap, id) {
+    L.FRAGEN.filter(function (f) { return f.e === id; }).forEach(function (f) {
+      var ta = f.kurz ? el("input", {type: "text", "aria-label": f.q}) : el("textarea", {"aria-label": f.q}); ta.value = d.antw[f.id] || "";
+      ta.oninput = function () { d.antw[f.id] = ta.value; changed(); };
+      wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: f.q}), ta]));
+    });
+  }
+  function abschnitt(wrap, titel, hinweis) {
+    wrap.appendChild(el("h3", {class: "abs", text: titel}));
+    if (hinweis) wrap.appendChild(el("p", {class: "intro", text: hinweis}));
+  }
+  function feld(obj, key, tag, label, ph) {
+    var n = el(tag === "area" ? "textarea" : "input", tag === "area" ? {"aria-label": label, placeholder: ph || ""} : {type: tag === "date" ? "date" : "text", "aria-label": label, placeholder: ph || ""});
+    n.value = obj[key] || ""; n.oninput = function () { obj[key] = n.value; changed(); }; return n;
   }
   function svgRad() {
     var NS = "http://www.w3.org/2000/svg", cx = 150, cy = 150, r = 100, s = document.createElementNS(NS, "svg");
@@ -115,15 +147,26 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
     pts.forEach(function (p) { add("circle", {cx: p[0], cy: p[1], r: 3.5, fill: "#f0b86e"}); });
     return s;
   }
-  function viewRad() {
-    var wrap = el("div"), radBox = el("div"), sum = el("p", {class: "sum"});
+  function zeitachse(wrap) {
+    abschnitt(wrap, "Zeitachse", "Was war los? Ein Stichwort pro Monat und wie du dich gefühlt hast.");
+    L.MONATE.forEach(function (m, i) {
+      var knoepfe = el("div", {class: "gef", role: "group", "aria-label": "Gefühl " + m});
+      L.GEFUEHLE.forEach(function (g) {
+        var b = el("button", {type: "button", class: "gb" + (d.gefuehl[i] === g ? " on" : ""), text: g, "aria-pressed": d.gefuehl[i] === g ? "true" : "false"});
+        b.onclick = function () { d.gefuehl[i] = d.gefuehl[i] === g ? "" : g; Array.prototype.forEach.call(knoepfe.children, function (k) { var an = k.textContent === d.gefuehl[i]; k.className = "gb" + (an ? " on" : ""); k.setAttribute("aria-pressed", an ? "true" : "false"); }); changed(); };
+        knoepfe.appendChild(b);
+      });
+      wrap.appendChild(el("div", {class: "monat"}, [el("b", {text: m}), knoepfe, feld(d.zeit, i, "text", "Stichworte " + m, "Was war im " + m + "?")]));
+    });
+  }
+  function lebensrad(wrap) {
+    var radBox = el("div"), sum = el("p", {class: "sum"});
     function upd() {
       radBox.replaceChildren(svgRad());
       var s = L.schnitt(d.rad); sum.replaceChildren();
       if (s) sum.append("Durchschnitt ", el("b", {text: String(s).replace(".", ",")}), " von 10");
     }
-    wrap.appendChild(el("h2", {text: "Wie zufrieden bist du?"}));
-    wrap.appendChild(el("p", {class: "intro", text: "Bewerte jeden Bereich für 2026 von 1 (gar nicht) bis 10 (voll da). Spontan, nicht grübeln. Die Notiz hilft dir später, die Zahl zu verstehen."}));
+    abschnitt(wrap, "Lebensrad", "Bewerte jeden Bereich für 2026 von 1 (gar nicht zufrieden) bis 10 (voll da). Spontan, nicht grübeln. Die Notiz hilft dir später, die Zahl zu verstehen.");
     wrap.appendChild(radBox); wrap.appendChild(sum);
     L.BEREICHE.forEach(function (b) {
       var out = el("output", {text: d.rad[b.id] ? String(d.rad[b.id]) : "–"});
@@ -134,35 +177,70 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
       nt.oninput = function () { d.notiz[b.id] = nt.value; changed(); };
       wrap.appendChild(el("div", {class: "bereich"}, [el("div", {class: "bkopf"}, [el("span", {text: b.icon + " " + b.title}), out]), rg, nt]));
     });
-    upd(); wrap.appendChild(weiter("rueck", "Weiter zum Rückblick"));
-    return wrap;
+    upd();
   }
-  function viewRueck() {
-    var wrap = el("div", {}, [el("h2", {text: "Was war 2026?"}), el("p", {class: "intro", text: "Ein paar Sätze reichen. Stichworte sind auch gut."})]);
-    var e = L.extreme(d.rad);
-    if (e.top) wrap.appendChild(el("p", {class: "intro", text: "Dein Rad sagt: am stärksten " + e.top.icon + " " + e.top.title + ", am meisten Luft nach oben bei " + e.low.icon + " " + e.low.title + "."}));
-    L.FRAGEN.forEach(function (f) {
-      var ta = el("textarea", {"aria-label": f.q}); ta.value = d.antw[f.id] || "";
-      ta.oninput = function () { d.antw[f.id] = ta.value; changed(); };
-      wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: f.q}), ta]));
-    });
-    wrap.appendChild(weiter("ziele", "Weiter zu den Zielen")); return wrap;
+  function zwoelf(wrap) {
+    abschnitt(wrap, "Mein Jahr in zwölf Zeilen", "Fasse 2026 in zwölf kurzen Sätzen zusammen, einer pro Zeile. Was bleibt hängen?");
+    for (var i = 0; i < 12; i++) wrap.appendChild(el("div", {class: "zeile"}, [el("span", {text: (i + 1) + "."}), feld(d.zwoelf, i, "text", "Zeile " + (i + 1))]));
   }
-  function viewZiele() {
-    var wrap = el("div", {}, [el("h2", {text: "Was soll 2027 anders werden?"}), el("p", {class: "intro", text: "Ein konkretes Ziel pro Bereich, das du in einem Satz sagen kannst. Mit Zahl oder Termin wird es greifbar. Leer lassen ist erlaubt."})]);
-    var m = el("input", {type: "text", placeholder: "z. B. Ruhe, Gesundheit, Mut", "aria-label": "Motto", value: d.themen || ""});
-    m.oninput = function () { d.themen = m.value; changed(); };
-    wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: "Mein Motto für 2027 (ein bis drei Wörter)"}), m]));
+  function bereichsWuensche(wrap) {
+    abschnitt(wrap, "Wünsche je Bereich", "Was soll sich in jedem Lebensbereich ändern? Leer lassen ist erlaubt.");
     L.BEREICHE.forEach(function (b) {
       var n = L.zahl(d.rad[b.id]);
-      var ta = el("textarea", {"aria-label": "Ziel " + b.title}); ta.value = d.ziel[b.id] || "";
-      ta.oninput = function () { d.ziel[b.id] = ta.value; changed(); };
-      wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: b.icon + " " + b.title + (n ? " (2026: " + n + "/10)" : "")}), ta]));
+      wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: b.icon + " " + b.title + (n ? " (2026: " + n + "/10)" : "")}), feld(d.ziel, b.id, "area", "Wunsch " + b.title)]));
     });
-    wrap.appendChild(weiter("ergebnis", "Zum Ergebnis")); return wrap;
+  }
+  function zielKarte(i) { if (!d.ziele[i]) d.ziele[i] = {}; return d.ziele[i]; }
+  function zieleListe(wrap) {
+    abschnitt(wrap, "Meine Ziele für " + (d.jahr + 1), "Bis zu acht Ziele. Formuliere so, dass du am Ende ehrlich „ja“ oder „nein“ sagen kannst: Bei „erreicht, wenn …“ steht die Messlatte.");
+    for (var i = 0; i < L.N_ZIELE; i++) {
+      var z = zielKarte(i);
+      wrap.appendChild(el("div", {class: "ziel"}, [el("b", {text: "Ziel " + (i + 1)}), feld(z, "text", "text", "Ziel " + (i + 1), "Mein Ziel"), feld(z, "erreicht", "text", "Erreicht wenn, Ziel " + (i + 1), "Erreicht, wenn …"), el("label", {class: "dat"}, ["Bis wann ", feld(z, "datum", "date", "Datum Ziel " + (i + 1))])]));
+    }
+  }
+  function pyramide(wrap) {
+    abschnitt(wrap, "Pyramide des Fokus", "Alles gleichzeitig geht nicht. Wähle die drei Ziele, die 2027 wirklich zählen. Der Rest darf warten.");
+    var l = L.zielListe(d);
+    if (!l.length) { wrap.appendChild(el("p", {class: "intro", text: "Trag oben erst Ziele ein, dann kannst du hier auswählen."})); return; }
+    for (var k = 0; k < L.N_FOKUS; k++) (function (k) {
+      var sel = el("select", {"aria-label": "Fokus " + (k + 1)}, [el("option", {value: "", text: "– wählen –"})].concat(l.map(function (o) { return el("option", {value: String(o.i), text: (o.i + 1) + ". " + o.z.text}); })));
+      sel.value = d.fokus[k] == null ? "" : String(d.fokus[k]);
+      sel.onchange = function () { d.fokus[k] = sel.value; changed(); };
+      wrap.appendChild(el("div", {class: "frage"}, [el("b", {text: ["Das Wichtigste", "Als Zweites", "Als Drittes"][k]}), sel]));
+    })(k);
+  }
+  function schritte(wrap) {
+    abschnitt(wrap, "Der erste Schritt", "Zu jedem Ziel ein erster Schritt, den du diese Woche gehen kannst. Haken setzen, wenn das Ziel erreicht ist.");
+    var l = L.zielListe(d);
+    if (!l.length) { wrap.appendChild(el("p", {class: "intro", text: "Noch keine Ziele. Gehe zurück zu „4 Ausrichten“."})); return; }
+    l.forEach(function (o) {
+      var cb = el("input", {type: "checkbox", "aria-label": "Erreicht: " + o.z.text}); cb.checked = !!o.z.fertig;
+      cb.onchange = function () { o.z.fertig = cb.checked; changed(); };
+      wrap.appendChild(el("div", {class: "ziel"}, [el("label", {class: "haken"}, [cb, el("b", {text: " " + (o.i + 1) + ". " + o.z.text})]), o.z.erreicht ? el("p", {class: "intro", text: "Erreicht, wenn: " + o.z.erreicht}) : null, feld(o.z, "schritt", "text", "Erster Schritt Ziel " + (o.i + 1), "Mein erster Schritt")]));
+    });
+  }
+  function wennDann(wrap) {
+    abschnitt(wrap, "Wenn … dann", "Welche Hürde kommt bestimmt? Plane die Antwort vorher: „Wenn ich abends müde bin, dann gehe ich trotzdem zehn Minuten raus.“");
+    for (var i = 0; i < L.N_WENN; i++) { if (!d.wenn[i]) d.wenn[i] = {}; wrap.appendChild(el("div", {class: "ziel"}, [feld(d.wenn[i], "wenn", "text", "Wenn " + (i + 1), "Wenn …"), feld(d.wenn[i], "dann", "text", "Dann " + (i + 1), "dann …")])); }
+  }
+  function viewEtappe(id) {
+    var wrap = el("div", {}, kopf(id));
+    if (id === "rueck") { zeitachse(wrap); lebensrad(wrap); abschnitt(wrap, "Menschen, Erfolge, Gefühle"); fragen(wrap, id); }
+    else if (id === "versteh") {
+      var e = L.extreme(d.rad);
+      if (e.top) wrap.appendChild(el("p", {class: "intro", text: "Dein Rad sagt: am stärksten " + e.top.icon + " " + e.top.title + ", am meisten Luft nach oben bei " + e.low.icon + " " + e.low.title + "."}));
+      fragen(wrap, id); zwoelf(wrap);
+    } else if (id === "los") fragen(wrap, id);
+    else if (id === "aus") { fragen(wrap, id); bereichsWuensche(wrap); zieleListe(wrap); pyramide(wrap); }
+    else { schritte(wrap); wennDann(wrap); abschnitt(wrap, "Brief an mein zukünftiges Ich"); fragen(wrap, id); }
+    var i = L.ETAPPEN.map(function (x) { return x.id; }).indexOf(id), nx = L.ETAPPEN[i + 1];
+    wrap.appendChild(nx ? weiter(nx.id, "Weiter: " + nx.t) : weiter("ergebnis", "Zum Ergebnis"));
+    return wrap;
   }
   function viewErgebnis() {
     var wrap = el("div", {}, [el("h2", {text: "Dein Jahresrückblick"}), svgRad()]);
+    var st = L.zielStand(d);
+    if (st.gesamt) wrap.appendChild(el("p", {class: "sum", text: st.fertig + " von " + st.gesamt + " Zielen erreicht"}));
     var pre = el("pre", {text: L.text(d)}), msg = el("p", {class: "intro"});
     var cp = el("button", {class: "btn primary", type: "button", text: "Text kopieren"});
     cp.onclick = async function () {
@@ -174,13 +252,11 @@ pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--sur
       var a = el("a", {href: URL.createObjectURL(new Blob([pre.textContent], {type: "text/plain;charset=utf-8"})), download: "jahresrueckblick-2026.txt"});
       document.body.appendChild(a); a.click(); a.remove();
     };
-    wrap.appendChild(pre); wrap.appendChild(el("div", {class: "row"}, [cp, dl])); wrap.appendChild(msg);
+    var pr = el("button", {class: "btn", type: "button", text: "Drucken"}); pr.onclick = function () { window.print(); };
+    wrap.appendChild(pre); wrap.appendChild(el("div", {class: "row"}, [cp, dl, pr])); wrap.appendChild(msg);
     return wrap;
   }
-  function render() {
-    var v = tab === "rad" ? viewRad() : tab === "rueck" ? viewRueck() : tab === "ziele" ? viewZiele() : viewErgebnis();
-    $("stage").replaceChildren(v);
-  }
+  function render() { $("stage").replaceChildren(tab === "ergebnis" ? viewErgebnis() : viewEtappe(tab)); }
   (async function () {
     var loc = loadLocal(); if (loc) d = L.mischen(loc, null);
     renderTabs(); render();
