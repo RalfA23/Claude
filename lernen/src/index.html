@@ -87,6 +87,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       text: "Kleine Schritte, große Wirkung. Die Kernaussagen der Produktivikus-Videos als To-do-Liste: Fokus, Gewohnheiten, Energie, Gelassenheit. Abhaken, was du umgesetzt hast, mit drei To-dos für jeden Tag.", href: "../essenz/"},
     {id: "fuenfminuten", sec: "lesen", icon: "⏱️", title: "Fünf Minuten", g: "linear-gradient(135deg,#ffb547,#8a3a1a)",
       text: "Jeden Tag eine kurze Lerneinheit: vier Karten, eine Quizfrage und eine kleine Tat für heute. Zu Denken, Lernen, Geld, Körper, Reden und Fokus, mit Serie und Fortschritt.", href: "../fuenfminuten/"},
+    {id: "geschichte", sec: "lesen", icon: "🏛️", title: "Geschichte", g: "linear-gradient(135deg,#e0b25c,#4a2a14)",
+      text: "Geschichte an Persönlichkeiten, wie in der Paladin-App: Kleopatra, Caesar, Leonardo, Marie Curie und mehr. Erzählt in Häppchen, mit Quiz, Sammelkarten und Deep Dive.", href: "../geschichte/"},
     {id: "sprachen", sec: "sprachen", icon: "🗣️", title: "Sprachen", g: "linear-gradient(135deg,#ff8a5c,#8a2b5a)",
       text: "Niederländisch, Japanisch, Thai, Koreanisch, Englisch und Türkisch: nachsprechen mit Spracherkennung, Dialoge, Schreiben und Lesen, mit Punkten, Serien und Stufen.", href: "../sprachen/"},
     {id: "schach", sec: "koennen", icon: "♞", title: "Schachtraining", g: "linear-gradient(135deg,#8d9aa5,#1f2a33)",
@@ -163,6 +165,9 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       // Fünf Minuten (schach_docs fuenfminuten/stand)
       var fm = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", "fuenfminuten/stand").maybeSingle();
       if (!fm.error && fm.data && fm.data.data && fm.data.data.erledigt) { var fn = Object.keys(fm.data.data.erledigt).length; if (fn) stat("fuenfminuten", fn + (fn === 1 ? " Lektion" : " Lektionen")); }
+      // Geschichte (schach_docs geschichte/stand)
+      var gs = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", "geschichte/stand").maybeSingle();
+      if (!gs.error && gs.data && gs.data.data && gs.data.data.erledigt) { var gn = Object.keys(gs.data.data.erledigt).length; if (gn) stat("geschichte", gn + (gn === 1 ? " Karte" : " Karten")); }
       // Sterne und geschaffte Stücke am Klavier (schach_docs, Pfad klavier/stand)
       var k = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", "klavier/stand").maybeSingle();
       var kl = !k.error && k.data && k.data.data && k.data.data.lieder;

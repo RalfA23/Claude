@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1a1410">
+<title>Geschichte</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="logik.js"></script>
+<style>
+/* Geschichte: Lernen an Persönlichkeiten (Paladin-Vorbild). Geschichte in Häppchen, Quiz, Sammelkarten, Deep Dive. */
+:root{--bg:#1a1410;--surface:#261d16;--surface2:#33261b;--fg:#f6ecd9;--muted:#bba98c;--line:#46352a;--accent:#e0b25c;--warm:#e07a5c;--bad:#ff7a7a;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+.wrap{max-width:680px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:12px}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:800}
+h2{font-size:1.5rem;font-weight:800}
+p{margin:0}
+.stats{display:flex;gap:10px;margin:16px 0}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+.stat b{display:block;font:800 1.5rem var(--display);color:var(--accent)}
+.stat span{font-size:.8rem;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 20px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:8px}
+.seite{font-size:1.15rem;line-height:1.6;min-height:9em;margin:14px 0}
+.dots{display:flex;gap:6px;margin:6px 0 4px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{font:700 1rem var(--body);padding:12px 20px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);color:#2a1c06;border-color:var(--accent)}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px;background:var(--surface2)}
+.opt.ok{border-color:var(--accent);background:#3d3015}
+.opt.no{border-color:var(--bad)}
+.expl{margin-top:14px;color:var(--muted)}
+.portrait{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.portrait .ico{font-size:2.6rem;width:70px;height:70px;border-radius:50%;background:var(--surface2);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.portrait small{color:var(--muted);display:block}
+.sammlung{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+.pk{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;color:var(--fg);font:inherit;cursor:pointer}
+.pk:hover{border-color:var(--muted)}
+.pk .ico{font-size:2rem;display:block}
+.pk b{display:block;font-size:.95rem;margin-top:4px}
+.pk small{color:var(--muted);font-size:.78rem}
+.pk.zu{opacity:.7}
+.pk.zu .ico{filter:grayscale(1)}
+.pk.voll{border-color:var(--accent);background:linear-gradient(160deg,#3d3015,var(--surface))}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 10px}
+.chip{font:700 .9rem var(--body);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip.on{background:var(--accent);color:#2a1c06;border-color:var(--accent)}
+.sterne{letter-spacing:.1em;color:var(--accent)}
+.fakt{margin-top:10px;background:var(--surface2);border-radius:12px;padding:10px 14px}
+.sammelkarte{border:2px solid var(--accent);border-radius:20px;padding:20px;background:linear-gradient(160deg,#4a3a17,var(--surface));text-align:center}
+.sammelkarte .ico{font-size:3.4rem}
+.fuss{margin-top:22px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../lernen/">← Lernen</a>
+  <p class="eyebrow">Lebensplattform · Lernen</p>
+  <h1>Geschichte</h1>
+  <div class="stats">
+    <div class="stat"><b id="s-serie">0</b><span>Tage in Folge</span></div>
+    <div class="stat"><b id="s-karten">0</b><span id="s-of">Karten</span></div>
+    <div class="stat"><b id="s-sterne">0</b><span>Sterne</span></div>
+  </div>
+  <section class="card" id="stage" aria-live="polite"></section>
+  <h2 style="margin-top:26px;font-size:1.2rem">Deine Sammlung</h2>
+  <div class="chips" id="chips" role="group" aria-label="Epoche wählen"></div>
+  <div class="sammlung" id="sammlung"></div>
+  <p class="fuss" id="fuss"></p>
+</div>
+<script>
+/*DATEN*/
+(function () {
+  "use strict";
+  var L = window.Logik, PS = DATA.personen, EP = {};
+  DATA.epochen.forEach(function (e) { EP[e.id] = e; });
+  var PATH = "geschichte/stand", sb = null, user = null, stand = {erledigt: {}, tage: {}, deep: {}};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, kids) {
+    var d = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === "text") d.textContent = attrs[k]; else if (k === "class") d.className = attrs[k]; else d.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return d;
+  }
+  var lk = function () { return "geschichte-" + (user ? user.id : "anon"); };
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(lk()) || "null"); } catch (e) { return null; } }
+  function saveLocal() { try { localStorage.setItem(lk(), JSON.stringify(stand)); } catch (e) {} }
+  async function saveRemote() {
+    if (!sb || !user) return;
+    try { await sb.from("schach_docs").upsert({user_id: user.id, path: PATH, data: stand, updated_at: new Date().toISOString()}); } catch (e) {}
+  }
+  var heute = L.tagKey(), filter = "alle";
+  function sterne(n) { return "★★★".slice(0, n) + "☆☆☆".slice(0, 3 - n); }
+  function punkte(p) { var e = stand.erledigt[p.id]; return e ? Math.max(0, Math.min(3, Number(e.richtig) || 0)) : 0; }
+
+  function renderStats() {
+    $("s-serie").textContent = L.serie(stand, heute);
+    $("s-karten").textContent = Object.keys(stand.erledigt).length;
+    $("s-of").textContent = "von " + PS.length + " Karten";
+    $("s-sterne").textContent = PS.reduce(function (a, p) { return a + punkte(p); }, 0);
+  }
+  function renderSammlung() {
+    var chips = $("chips"); chips.replaceChildren();
+    [{id: "alle", icon: "📚", title: "Alle"}].concat(DATA.epochen).forEach(function (e) {
+      var b = el("button", {class: "chip" + (filter === e.id ? " on" : ""), type: "button", "aria-pressed": filter === e.id ? "true" : "false", text: e.icon + " " + e.title});
+      b.onclick = function () { filter = e.id; renderSammlung(); };
+      chips.appendChild(b);
+    });
+    var box = $("sammlung"); box.replaceChildren();
+    PS.filter(function (p) { return filter === "alle" || p.epoche === filter; }).forEach(function (p) {
+      var voll = !!stand.erledigt[p.id];
+      var b = el("button", {class: "pk " + (voll ? "voll" : "zu"), type: "button"}, [el("span", {class: "ico", text: p.icon}), el("b", {text: p.name}), el("small", {text: voll ? sterne(punkte(p)) + " · " + p.jahre : p.jahre})]);
+      b.onclick = function () { window.scrollTo(0, 0); voll ? karte(p) : start(p); };
+      box.appendChild(b);
+    });
+  }
+  function show(node) { $("stage").replaceChildren(node); }
+  function kopf(p) { return el("div", {class: "portrait"}, [el("div", {class: "ico", text: p.icon}), el("div", {}, [el("h2", {text: p.name}), el("small", {text: p.rolle + " · " + p.jahre})])]); }
+
+  /* Geschichte in Häppchen, dann drei Fragen, dann die Sammelkarte. */
+  function start(p) {
+    var i = 0;
+    function seite() {
+      var dots = el("div", {class: "dots"}, p.story.map(function (_, j) { return el("i", {class: j <= i ? "on" : ""}); }));
+      var next = el("button", {class: "btn primary", type: "button", text: i < p.story.length - 1 ? "Weiter" : "Zum Quiz"});
+      next.onclick = function () { if (i < p.story.length - 1) { i++; seite(); } else quiz(p); };
+      var row = el("div", {class: "row"}, [next]);
+      if (i > 0) { var zur = el("button", {class: "btn", type: "button", text: "Zurück"}); zur.onclick = function () { i--; seite(); }; row.insertBefore(zur, next); }
+      show(el("div", {}, [el("span", {class: "tag", text: EP[p.epoche].icon + " " + EP[p.epoche].title}), kopf(p), dots, el("p", {class: "seite", text: p.story[i]}), row]));
+    }
+    seite();
+  }
+  function quiz(p) {
+    var n = 0, richtig = 0;
+    function frage() {
+      var q = p.quiz[n], answered = false, opts = [];
+      var expl = el("p", {class: "expl", hidden: ""}), row = el("div", {class: "row"});
+      q.a.forEach(function (txt, j) {
+        var b = el("button", {class: "btn opt", type: "button", text: txt}); opts.push(b);
+        b.onclick = function () {
+          if (answered) return; answered = true;
+          var ok = j === q.richtig; if (ok) richtig++;
+          b.classList.add(ok ? "ok" : "no"); opts[q.richtig].classList.add("ok");
+          expl.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + q.erklaerung; expl.hidden = false;
+          var w = el("button", {class: "btn primary", type: "button", text: n < p.quiz.length - 1 ? "Nächste Frage" : "Fertig"});
+          w.onclick = function () { if (n < p.quiz.length - 1) { n++; frage(); } else fertig(p, richtig); };
+          row.appendChild(w);
+        };
+      });
+      show(el("div", {}, [el("span", {class: "tag", text: "Frage " + (n + 1) + " von " + p.quiz.length + " · " + p.name}), el("h2", {text: q.q}), el("div", {}, opts), expl, row]));
+    }
+    frage();
+  }
+  function fertig(p, richtig) {
+    var neu = !stand.erledigt[p.id];
+    stand = L.abschliessen(stand, p.id, richtig, heute).stand; saveLocal(); saveRemote(); renderStats(); renderSammlung();
+    var serie = L.serie(stand, heute);
+    var kopfzeile = richtig + " von " + p.quiz.length + " richtig " + sterne(richtig);
+    show(el("div", {}, [el("span", {class: "tag", text: neu ? "✓ Neue Karte freigeschaltet" : "✓ Wiederholt"}), el("h2", {text: kopfzeile}),
+      el("p", {class: "expl", text: serie > 1 ? serie + " Tage in Folge." : "Heute erledigt."}), kartenNode(p), nachher(p)]));
+  }
+  function kartenNode(p) {
+    return el("div", {class: "sammelkarte"}, [el("div", {class: "ico", text: p.icon}), el("h3", {text: p.name}), el("small", {text: p.rolle + " · " + p.jahre})].concat(p.karte.map(function (f) { return el("div", {class: "fakt", text: f}); })));
+  }
+  function nachher(p) {
+    var row = el("div", {class: "row"});
+    var d = el("button", {class: "btn", type: "button", text: stand.deep[p.id] ? "🔍 Deep Dive noch einmal" : "🔍 Deep Dive"}); d.onclick = function () { deep(p); }; row.appendChild(d);
+    var m = L.naechste(PS, stand, heute, p.id);
+    if (m) { var b = el("button", {class: "btn primary", type: "button", text: "Nächste Person: " + m.name}); b.onclick = function () { window.scrollTo(0, 0); start(m); }; row.appendChild(b); }
+    var z = el("button", {class: "btn", type: "button", text: "Zur Übersicht"}); z.onclick = function () { home(); }; row.appendChild(z);
+    return row;
+  }
+  function karte(p) {
+    show(el("div", {}, [el("span", {class: "tag", text: sterne(punkte(p)) + " · Karte in deiner Sammlung"}), kartenNode(p), nachher(p),
+      el("div", {class: "row"}, [(function () { var b = el("button", {class: "btn", type: "button", text: "Geschichte noch einmal"}); b.onclick = function () { start(p); }; return b; })()])]));
+  }
+  function deep(p) {
+    var i = 0;
+    function seite() {
+      var next = el("button", {class: "btn primary", type: "button", text: i < p.deep.length - 1 ? "Weiter" : "Fertig ✓"});
+      next.onclick = function () {
+        if (i < p.deep.length - 1) { i++; seite(); return; }
+        stand.deep[p.id] = true; saveLocal(); saveRemote(); karte(p);
+      };
+      var row = el("div", {class: "row"}, [next]);
+      show(el("div", {}, [el("span", {class: "tag", text: "🔍 Deep Dive · " + p.name + " (" + (i + 1) + "/" + p.deep.length + ")"}), el("p", {class: "seite", text: p.deep[i]}), row]));
+    }
+    seite();
+  }
+  function home() {
+    var p = L.tageslektion(PS, stand, heute), t = stand.tage[heute], gemacht = t && t.lektionen.length && stand.erledigt[t.lektionen[0]];
+    var b = el("button", {class: "btn primary", type: "button", text: gemacht ? "Noch einmal lesen" : "Los, Geschichte starten"});
+    b.onclick = function () { start(p); };
+    var row = el("div", {class: "row"}, [b]);
+    if (gemacht) { var m = L.naechste(PS, stand, heute, p.id); if (m) { var b2 = el("button", {class: "btn", type: "button", text: "Noch eine Person"}); b2.onclick = function () { start(m); }; row.appendChild(b2); } }
+    show(el("div", {}, [el("span", {class: "tag", text: gemacht ? "✓ Heute geschafft" : "Person des Tages"}), kopf(p),
+      el("p", {class: "expl", text: EP[p.epoche].icon + " " + EP[p.epoche].title + " · " + p.story.length + " Häppchen, 3 Fragen, 1 Sammelkarte"}), row]));
+  }
+
+  (async function () {
+    var loc = loadLocal(); if (loc) stand = L.mischen(loc, null);
+    renderStats(); renderSammlung(); home();
+    var cfg = window.SR_CONFIG || {};
+    try {
+      if (!cfg.supabaseUrl || !window.supabase) { $("fuss").textContent = "Ohne Konto: dein Stand bleibt in diesem Browser."; return; }
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      var s = await sb.auth.getSession(); user = s.data.session ? s.data.session.user : null;
+      if (!user) { $("fuss").textContent = "Nicht angemeldet: dein Stand bleibt in diesem Browser."; return; }
+      var r = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", PATH).maybeSingle();
+      stand = L.mischen(L.mischen(loadLocal(), null), r.data && r.data.data);
+      saveLocal();
+      if (!r.error) saveRemote();
+      $("fuss").textContent = "Dein Stand ist in deinem Konto gespeichert.";
+      renderStats(); renderSammlung(); home();
+    } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>
