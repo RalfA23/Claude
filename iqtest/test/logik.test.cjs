@@ -114,7 +114,7 @@ test("Auswertung Mehr: Höchstwerte, Umkehr-Items, Stufen", () => {
 const unter = (a, b) => a.filter(x => b.includes(x));
 test("Pools sind größer als eine Runde", () => {
   assert.equal(D.kognitivPool().length, 60);
-  assert.equal(D.eqPool().length, 35);
+  assert.equal(D.eqPool().length, 44);
   for (const [pool, quote] of [[D.kognitivPool(), D.KOG_N], [D.eqPool(), D.EQ_N], [D.mehrPool(), D.MEHR_N]]) {
     assert.equal(new Set(pool.map(a => a.id)).size, pool.length);
     for (const b of Object.keys(quote)) assert.ok(pool.filter(a => a.bereich === b).length >= quote[b], b);
@@ -139,7 +139,7 @@ test("EQ und Weitere: ungesehene Aufgaben kommen zuerst, Menge und Bereiche blei
   e1.forEach(a => { g[a.id] = 1; });
   const e2 = D.eq(g, 6), neu = e2.filter(a => !g[a.id]).length;
   assert.equal(e2.length, 22);
-  assert.equal(neu, 13);
+  assert.equal(neu, 22);
   assert.equal(new Set(e2.map(a => a.bereich)).size, 4);
   const m1 = D.mehr(g, 5);
   m1.forEach(a => { g[a.id] = 1; });
@@ -152,4 +152,12 @@ test("EQ und Weitere: ungesehene Aufgaben kommen zuerst, Menge und Bereiche blei
 test("Ohne Seed ist die Auswahl stabil, mit Seed wechselt sie", () => {
   assert.deepEqual(D.kognitiv().map(a => a.id), D.kognitiv().map(a => a.id));
   assert.notDeepEqual(D.kognitiv({}, 1).map(a => a.id), D.kognitiv({}, 2).map(a => a.id));
+});
+test("Jeder Bereich hat mindestens zwei Runden Vorrat", () => {
+  for (const [pool, quote] of [[D.kognitivPool(), D.KOG_N], [D.eqPool(), D.EQ_N], [D.mehrPool(), D.MEHR_N]]) {
+    for (const b of Object.keys(quote)) assert.ok(pool.filter(a => a.bereich === b).length >= 2 * quote[b], b);
+  }
+  const g = {}, m1 = D.mehr(g, 3);
+  m1.forEach(a => { g[a.id] = 1; });
+  assert.equal(D.mehr(g, 4).filter(a => g[a.id]).length, 0);
 });
