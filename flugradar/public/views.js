@@ -296,11 +296,31 @@
       }, 10000);
     })();
   }
+  // Flughäfen für die Abflugsuche: IATA, Name, Breite, Länge
+  var AIRPORTS = [["SIN","Singapur Changi",1.3644,103.9915],["HAM","Hamburg",53.6304,9.9882],["FRA","Frankfurt",50.0379,8.5622],["MUC","München",48.3538,11.7861],["BER","Berlin",52.3667,13.5033],["DUS","Düsseldorf",51.2895,6.7668],["CGN","Köln/Bonn",50.8659,7.1427],["STR","Stuttgart",48.6899,9.2220],["HAJ","Hannover",52.4611,9.6850],["LHR","London Heathrow",51.4700,-0.4543],["LGW","London Gatwick",51.1537,-0.1821],["CDG","Paris Charles de Gaulle",49.0097,2.5479],["AMS","Amsterdam",52.3105,4.7683],["MAD","Madrid",40.4983,-3.5676],["BCN","Barcelona",41.2974,2.0833],["FCO","Rom Fiumicino",41.8003,12.2389],["ZRH","Zürich",47.4647,8.5492],["VIE","Wien",48.1103,16.5697],["CPH","Kopenhagen",55.6180,12.6560],["IST","Istanbul",41.2753,28.7519],["DXB","Dubai",25.2532,55.3657],["DOH","Doha",25.2731,51.6081],["AUH","Abu Dhabi",24.4330,54.6511],["JFK","New York JFK",40.6413,-73.7781],["EWR","Newark",40.6895,-74.1745],["LAX","Los Angeles",33.9416,-118.4085],["SFO","San Francisco",37.6213,-122.3790],["ORD","Chicago O'Hare",41.9742,-87.9073],["ATL","Atlanta",33.6407,-84.4277],["MIA","Miami",25.7959,-80.2870],["YYZ","Toronto",43.6777,-79.6248],["HND","Tokio Haneda",35.5494,139.7798],["NRT","Tokio Narita",35.7720,140.3929],["ICN","Seoul Incheon",37.4602,126.4407],["PEK","Peking",40.0799,116.5975],["PVG","Shanghai Pudong",31.1443,121.8083],["HKG","Hongkong",22.3080,113.9185],["BKK","Bangkok",13.6900,100.7501],["KUL","Kuala Lumpur",2.7456,101.7099],["CGK","Jakarta",-6.1256,106.6559],["DPS","Bali Denpasar",-8.7482,115.1672],["MNL","Manila",14.5086,121.0194],["DEL","Delhi",28.5562,77.1000],["BOM","Mumbai",19.0896,72.8656],["SYD","Sydney",-33.9399,151.1753],["MEL","Melbourne",-37.6690,144.8410],["AKL","Auckland",-37.0082,174.7850],["JNB","Johannesburg",-26.1392,28.2460],["CPT","Kapstadt",-33.9715,18.6021],["CAI","Kairo",30.1219,31.4056],["GRU","São Paulo",-23.4356,-46.4731],["MEX","Mexiko-Stadt",19.4363,-99.0721],["PMI","Palma de Mallorca",39.5517,2.7388],["LIS","Lissabon",38.7742,-9.1342],["ATH","Athen",37.9364,23.9445],["WAW","Warschau",52.1657,20.9671],["OSL","Oslo",60.1976,11.1004],["ARN","Stockholm Arlanda",59.6498,17.9238],["HEL","Helsinki",60.3172,24.9633],["DUB","Dublin",53.4264,-6.2499]];
+  function findAirport(q) {
+    q = q.trim().replace(/^(ab|von|abflug|abflüge|airport|flughafen)\s+/i, "").toUpperCase();
+    if (!q) return null;
+    for (var i = 0; i < AIRPORTS.length; i++) if (AIRPORTS[i][0] === q) return AIRPORTS[i];
+    if (q.length < 3) return null;
+    for (var j = 0; j < AIRPORTS.length; j++) if (AIRPORTS[j][1].toUpperCase().indexOf(q) === 0) return AIRPORTS[j];
+    return null;
+  }
+  // Flugzeuge, die gerade am Flughafen starten: am Boden oder tief und steigend, im Umkreis von 12 Seemeilen.
+  function departuresAt(ap) {
+    return fetch(FR.PROXY + "?lat=" + ap[2] + "&lon=" + ap[3] + "&r=12").then(function (r) { return r.json(); }).then(function (j) {
+      var out = (j && j.ac || []).filter(function (a) { return a.flight && (a.ground || ((a.alt || 0) < 8000 && (a.vs || 0) > 300)); });
+      out.sort(function (x, y) { return (y.ground ? 1 : 0) - (x.ground ? 1 : 0) || (x.alt || 0) - (y.alt || 0); });
+      return out.slice(0, 15);
+    });
+  }
   function viewSearch() {
     var input, msg, res;
     function go() {
       var q = input.value.trim(); if (!q) return;
       msg.textContent = "Suche …"; msg.className = "smsg";
+      var ap = /^[A-Za-z]{3}$/.test(q) || /^(ab|von|abflug|abflüge|airport|flughafen)\s/i.test(q) ? findAirport(q) : null;
+      if (ap) return showDepartures(ap);
       resolveCandidates(q).then(function (cands) {
         var i = 0;
         (function nextTry() {
@@ -314,6 +334,22 @@
         })();
       });
     }
+    function showDepartures(ap) {
+      departuresAt(ap).then(function (list) {
+        res.replaceChildren();
+        if (!list.length) { msg.textContent = "Gerade startet nichts in " + ap[1] + " (" + ap[0] + ")."; msg.className = "smsg warn"; return; }
+        msg.textContent = list.length + " Flugzeuge starten oder rollen gerade in " + ap[1] + ". Tippe eines an, um es zu verfolgen."; msg.className = "smsg";
+        list.forEach(function (a) {
+          var cs0 = a.flight.replace(/\s+/g, "").toUpperCase(); FR.lookup(cs0);
+          var d = h("div", "sres"); d.style.cursor = "pointer";
+          var head = h("div", "sh", cs0 + (a.type ? " · " + a.type : "")); d.appendChild(head);
+          d.appendChild(h("div", "dim", (a.ground ? "am Boden" : "steigt, " + Math.round((a.alt || 0) * 0.3048) + " m") + (a.gs ? " · " + Math.round(a.gs * 1.852) + " km/h" : "")));
+          setTimeout(function () { var e = FR.enrich(a); if (e.route && e.route.to) head.textContent = cs0 + " → " + e.route.to + (e.route.from ? " (ab " + e.route.from + ")" : ""); }, 2500);
+          d.addEventListener("click", function () { startTrack("callsign", cs0, a); res.replaceChildren(); showResult(a); msg.textContent = "Gefunden. Alle Ansichten zeigen jetzt dieses Flugzeug."; });
+          res.appendChild(d);
+        });
+      }).catch(function () { msg.textContent = "Abflugsuche gerade nicht erreichbar."; msg.className = "smsg warn"; });
+    }
     function showResult(a) {
       var e = FR.enrich(a); res.replaceChildren();
       var d = h("div", "sres"); d.appendChild(h("div", "sh", cs(e) + " · " + F.airline(e))); d.appendChild(h("div", "", F.type(e) + (e.route && e.route.from ? " · " + e.route.from + " → " + e.route.to : "")));
@@ -326,8 +362,8 @@
       mount: function (p) {
         p.classList.add("psearch"); var w = h("div", "search");
         w.appendChild(h("h2", "", "Flug verfolgen"));
-        w.appendChild(h("p", "dim", "Gib eine Flugnummer (LH400, DLH400) oder ein Kennzeichen (D-AIBD) ein, auch wenn das Flugzeug weit weg ist. Alle Ansichten zeigen es dann."));
-        var row = h("div", "srow"); input = h("input"); input.type = "text"; input.placeholder = "z. B. LH400 oder D-AIBD"; input.autocapitalize = "characters"; input.autocomplete = "off"; input.spellcheck = false;
+        w.appendChild(h("p", "dim", "Gib eine Flugnummer (LH400, DLH400) oder ein Kennzeichen (D-AIBD) ein, auch wenn das Flugzeug weit weg ist. Oder einen Flughafencode wie SIN oder HAM: dann siehst du, was dort gerade startet."));
+        var row = h("div", "srow"); input = h("input"); input.type = "text"; input.placeholder = "LH400, D-AIBD oder SIN"; input.autocapitalize = "characters"; input.autocomplete = "off"; input.spellcheck = false;
         var b = h("button", "primary", "Suchen"); b.addEventListener("click", go); input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
         row.appendChild(input); row.appendChild(b); w.appendChild(row);
         msg = h("div", "smsg", trackState.q ? "Verfolge " + trackState.q : ""); w.appendChild(msg); res = h("div", ""); w.appendChild(res);
