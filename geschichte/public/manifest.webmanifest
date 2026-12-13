@@ -1,0 +1,14 @@
+{
+  "name": "Geschichte",
+  "short_name": "Geschichte",
+  "description": "Geschichte lernen an Persönlichkeiten: Geschichten, Quiz und Sammelkarten.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1410",
+  "theme_color": "#1a1410",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
