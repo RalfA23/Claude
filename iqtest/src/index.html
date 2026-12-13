@@ -131,7 +131,7 @@ details a{color:var(--accent)}
 <script>
 (function () {
   "use strict";
-  var D = window.Denk, PATH = "iqtest/verlauf", sb = null, user = null, verlauf = [];
+  var D = window.Denk, PATH = "iqtest/verlauf", sb = null, user = null, verlauf = [], gesehen = {};
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, kids) {
     var d = document.createElement(tag);
@@ -162,10 +162,14 @@ details a{color:var(--accent)}
   var st = null; // {mode, list, i, ant}
   var MODI = {kog: "Denkvermögen", eq: "Emotionale Intelligenz", mehr: "Weitere Intelligenzen", beide: "Kopf und Gefühl", alles: "Alles zusammen"};
   function start(mode) {
-    var list = [];
-    if (mode === "kog" || mode === "beide" || mode === "alles") list = list.concat(D.kognitiv());
-    if (mode === "eq" || mode === "beide" || mode === "alles") list = list.concat(D.eq());
-    if (mode === "mehr" || mode === "alles") list = list.concat(D.mehr());
+    var list = [], seed = Math.floor(Math.random() * 4294967296);
+    // Bei jeder Teilnahme zuerst Aufgaben, die noch nie oder am längsten nicht gezeigt wurden
+    if (mode === "kog" || mode === "beide" || mode === "alles") list = list.concat(D.kognitiv(gesehen, seed));
+    if (mode === "eq" || mode === "beide" || mode === "alles") list = list.concat(D.eq(gesehen, seed + 1));
+    if (mode === "mehr" || mode === "alles") list = list.concat(D.mehr(gesehen, seed + 2));
+    var jetzt = Date.now();
+    list.forEach(function (a) { gesehen[a.id] = jetzt; });
+    speichern();
     st = {mode: mode, list: list, i: 0, ant: {}};
     $("home").hidden = true; $("ergebnis").hidden = true; $("test").hidden = false;
     window.scrollTo(0, 0);
@@ -290,9 +294,11 @@ details a{color:var(--accent)}
   /* ---------- Verlauf und Speicher ---------- */
   var lk = function () { return "iqtest-" + (user ? user.id : "anon"); };
   function speichern() {
-    try { localStorage.setItem(lk(), JSON.stringify(verlauf)); } catch (e) {}
-    if (sb && user) { try { sb.from("schach_docs").upsert({user_id: user.id, path: PATH, data: {verlauf: verlauf}, updated_at: new Date().toISOString()}).then(function () {}, function () {}); } catch (e) {} }
+    try { localStorage.setItem(lk(), JSON.stringify(verlauf)); localStorage.setItem(lk() + "-gesehen", JSON.stringify(gesehen)); } catch (e) {}
+    if (sb && user) { try { sb.from("schach_docs").upsert({user_id: user.id, path: PATH, data: {verlauf: verlauf, gesehen: gesehen}, updated_at: new Date().toISOString()}).then(function () {}, function () {}); } catch (e) {} }
   }
+  function ladenG() { try { var g = JSON.parse(localStorage.getItem(lk() + "-gesehen") || "{}"); return g && typeof g === "object" && !Array.isArray(g) ? g : {}; } catch (e) { return {}; } }
+  function mischenG(a, b) { var o = {}; [a, b].forEach(function (g) { Object.keys(g || {}).forEach(function (k) { var v = +g[k]; if (v > (o[k] || 0)) o[k] = v; }); }); return o; }
   function laden() { try { var v = JSON.parse(localStorage.getItem(lk()) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function mischenV(a, b) { var seen = {}, out = []; (a || []).concat(b || []).forEach(function (x) { if (x && x.t && !seen[x.t]) { seen[x.t] = 1; out.push(x); } }); return out.sort(function (x, y) { return x.t < y.t ? 1 : -1; }).slice(0, 20); }
   function renderVerlauf() {
@@ -304,7 +310,7 @@ details a{color:var(--accent)}
     });
   }
   D.QUELLEN.forEach(function (q) { $("quellen").appendChild(el("li", {}, [el("a", {href: q.url, target: "_blank", rel: "noopener noreferrer", text: q.titel})])); });
-  verlauf = laden(); renderVerlauf();
+  verlauf = laden(); gesehen = ladenG(); renderVerlauf();
   $("fuss").textContent = "Ohne Konto bleibt dein Verlauf in diesem Browser.";
   (async function () {
     var cfg = window.SR_CONFIG || {};
@@ -315,6 +321,7 @@ details a{color:var(--accent)}
       if (!user) return;
       var r = await sb.from("schach_docs").select("data").eq("user_id", user.id).eq("path", PATH).maybeSingle();
       verlauf = mischenV(mischenV(laden(), verlauf), r.data && r.data.data && r.data.data.verlauf);
+      gesehen = mischenG(mischenG(ladenG(), gesehen), r.data && r.data.data && r.data.data.gesehen);
       try { localStorage.setItem(lk(), JSON.stringify(verlauf)); } catch (e) {}
       if (!r.error) speichern();
       $("fuss").textContent = "Dein Verlauf ist in deinem Konto gespeichert.";

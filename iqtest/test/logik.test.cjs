@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const D = require("../src/logik.js");
 
 test("Matrizen: Antwort eindeutig, Optionen verschieden, Regeln in Zeilen und Spalten erfüllt", () => {
+  assert.equal(D.MATRIZEN.length, 16);
   D.MATRIZEN.forEach((spec, i) => {
     const a = D.matrixAufgabe(spec, i);
     assert.equal(a.sicht.length, 9);
@@ -27,10 +28,11 @@ test("Zahlenreihen: Antwort ist unter den Optionen und eindeutig", () => {
     assert.ok(s.o.includes(antwort), "Reihe " + (i + 1));
     assert.equal(new Set(s.o).size, s.o.length);
   });
-  assert.deepEqual(D.kognitiv().filter(a => a.bereich === "reihen").map(a => a.optionen[a.richtig]), ["10", "48", "25", "8", "16", "47", "33", "20"]);
+  assert.deepEqual(D.kognitivPool().filter(a => a.bereich === "reihen").map(a => a.optionen[a.richtig]).slice(0, 8), ["10", "48", "25", "8", "16", "47", "33", "20"]);
+  assert.deepEqual(D.kognitivPool().filter(a => a.bereich === "reihen").map(a => a.optionen[a.richtig]).slice(8), ["25", "1", "216", "28", "75", "21", "22", "8"]);
 });
 test("Textaufgaben: Index im Bereich, keine doppelten Optionen", () => {
-  for (const a of D.kognitiv().filter(x => x.art === "text")) {
+  for (const a of D.kognitivPool().filter(x => x.art === "text")) {
     assert.ok(a.richtig >= 0 && a.richtig < a.optionen.length, a.id);
     assert.equal(new Set(a.optionen).size, a.optionen.length, a.id);
     assert.ok(a.erkl.length > 10);
@@ -96,8 +98,8 @@ test("Weitere Intelligenzen: Skalen und Remote-Associates-Aufgaben", () => {
   assert.deepEqual(D.mehr().map(a => a.id), m.map(a => a.id));
 });
 test("Remote Associates: richtige Lösung ist das Grundwort", () => {
-  const r = D.mehr().filter(a => a.art === "rat").sort((x, y) => x.id.localeCompare(y.id));
-  assert.deepEqual(r.map(a => a.optionen[a.richtig]), ["Brief", "Wasser", "Sonne", "Haus", "Buch", "Licht"]);
+  const r = D.mehrPool().filter(a => a.art === "rat").sort((x, y) => x.id.localeCompare(y.id, "de", {numeric: true}));
+  assert.deepEqual(r.map(a => a.optionen[a.richtig]), ["Brief", "Wasser", "Sonne", "Haus", "Buch", "Licht", "Apfel", "Tür", "Geld", "Wind", "Hand", "Feuer"]);
 });
 test("Auswertung Mehr: Höchstwerte, Umkehr-Items, Stufen", () => {
   const m = D.mehr(), hoch = {}, tief = {};
@@ -107,4 +109,47 @@ test("Auswertung Mehr: Höchstwerte, Umkehr-Items, Stufen", () => {
   assert.equal(h.cq.stufe, "Stark ausgeprägt"); assert.equal(t.cq.stufe, "Eher schwach");
   assert.equal(h.cq.beleg, "gut"); assert.equal(h.koerper.beleg, "schwach");
   assert.ok(m.find(a => a.art === "skala" && a.punkte[4] === 0));
+});
+
+const unter = (a, b) => a.filter(x => b.includes(x));
+test("Pools sind größer als eine Runde", () => {
+  assert.equal(D.kognitivPool().length, 60);
+  assert.equal(D.eqPool().length, 35);
+  for (const [pool, quote] of [[D.kognitivPool(), D.KOG_N], [D.eqPool(), D.EQ_N], [D.mehrPool(), D.MEHR_N]]) {
+    assert.equal(new Set(pool.map(a => a.id)).size, pool.length);
+    for (const b of Object.keys(quote)) assert.ok(pool.filter(a => a.bereich === b).length >= quote[b], b);
+  }
+});
+test("Kognitiv: zweite Teilnahme bringt ausschließlich neue Aufgaben", () => {
+  const gesehen = {};
+  const r1 = D.kognitiv(gesehen, 11);
+  assert.equal(r1.length, 30);
+  r1.forEach(a => { gesehen[a.id] = 1000; });
+  const r2 = D.kognitiv(gesehen, 22);
+  assert.equal(r2.length, 30);
+  assert.deepEqual(unter(r1.map(a => a.id), r2.map(a => a.id)), []);
+  // dritte Runde: wieder die am längsten nicht gesehenen zuerst
+  r2.forEach(a => { gesehen[a.id] = 2000; });
+  const r3 = D.kognitiv(gesehen, 33);
+  assert.equal(r3.length, 30);
+  assert.equal(r3.filter(a => gesehen[a.id] === 1000).length, 30);
+});
+test("EQ und Weitere: ungesehene Aufgaben kommen zuerst, Menge und Bereiche bleiben gleich", () => {
+  const g = {}, e1 = D.eq(g, 5);
+  e1.forEach(a => { g[a.id] = 1; });
+  const e2 = D.eq(g, 6), neu = e2.filter(a => !g[a.id]).length;
+  assert.equal(e2.length, 22);
+  assert.equal(neu, 13);
+  assert.equal(new Set(e2.map(a => a.bereich)).size, 4);
+  const m1 = D.mehr(g, 5);
+  m1.forEach(a => { g[a.id] = 1; });
+  const m2 = D.mehr(g, 6);
+  assert.equal(m2.length, 38);
+  assert.equal(m2.filter(a => a.art === "rat").length, 6);
+  assert.deepEqual(unter(m1.filter(a => a.art === "rat").map(a => a.id), m2.filter(a => a.art === "rat").map(a => a.id)), []);
+  assert.equal(Object.keys(D.auswertenMehr(m2, {})).length, 8);
+});
+test("Ohne Seed ist die Auswahl stabil, mit Seed wechselt sie", () => {
+  assert.deepEqual(D.kognitiv().map(a => a.id), D.kognitiv().map(a => a.id));
+  assert.notDeepEqual(D.kognitiv({}, 1).map(a => a.id), D.kognitiv({}, 2).map(a => a.id));
 });
