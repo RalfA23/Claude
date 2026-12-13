@@ -41,7 +41,7 @@
     {id: "um", t: "5 Umsetzen", intro: "Aus Zielen werden erste Schritte. Plane Hürden mit Wenn-dann ein und schreib dir selbst einen Brief."}
   ];
   const leer = () => ({jahr: 2026, rad: {}, notiz: {}, ziel: {}, antw: {}, themen: "", stand: "",
-    zeit: {}, gefuehl: {}, zwoelf: {}, ziele: {}, fokus: {}, wenn: {}});
+    zeit: {}, gefuehl: {}, zwoelf: {}, ziele: {}, fokus: {}, wenn: {}, soll: {}, duell: {wins: {}, n: 0}, siegel: ""});
   const zahl = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(1, Math.min(10, Math.round(n))) : 0; };
   function mischen(a, b) {
     const x = Object.assign(leer(), a || {}), y = b || {};
@@ -102,6 +102,31 @@
       return [Math.round((cx + Math.cos(a) * r * w) * 10) / 10, Math.round((cy + Math.sin(a) * r * w) * 10) / 10];
     });
   }
+  /* Prioritäten-Duell: 12 Paare (Nachbarn im Ring und Gegenüber), die gewählte Seite bekommt einen Punkt. */
+  const DUELL = (() => {
+    const n = BEREICHE.length, p = [];
+    for (let i = 0; i < n; i++) p.push([BEREICHE[i].id, BEREICHE[(i + 1) % n].id]);
+    for (let i = 0; i < n / 2; i++) p.push([BEREICHE[i].id, BEREICHE[i + n / 2].id]);
+    return p.map((x, k) => (k % 2 ? [x[1], x[0]] : x));
+  })();
+  /* Rangliste der Bereiche: erst Siege, bei Gleichstand der niedrigere Radwert (mehr Luft nach oben), dann Reihenfolge. */
+  function rangDuell(duell, rad) {
+    const w = (duell && duell.wins) || {};
+    return BEREICHE.map((b, i) => ({b, i, w: Number(w[b.id]) || 0, r: zahl((rad || {})[b.id]) || 5}))
+      .sort((a, c) => c.w - a.w || a.r - c.r || a.i - c.i).map(o => o.b);
+  }
+  const MOTTOS = ["Mut", "Ruhe", "Fokus", "Leichtigkeit", "Mehr Zeit", "Bewegung", "Klarheit", "Verbundenheit", "Neugier", "Genug", "Wachstum", "Freude"];
+  /* Ideen zum Antippen, je Bereich. */
+  const VORLAGEN = {
+    gesundheit: ["Dreimal pro Woche trainieren", "Jeden Abend vor 23 Uhr schlafen", "10.000 Schritte an fünf Tagen pro Woche"],
+    familie: ["Jede Woche einen festen Abend mit Familie oder Freunden", "Einmal im Monat jemanden besuchen, den ich vermisse", "Ein gemeinsamer Urlaub"],
+    partner: ["Einmal pro Woche ein Date oder bewusste Zeit zu zweit", "Jeden Tag ein ehrliches Gespräch ohne Handy", "Ein gemeinsames Projekt starten"],
+    beruf: ["Ein berufliches Ziel mit Datum festlegen", "Eine Weiterbildung abschließen", "Jede Woche einen freien Fokus-Block"],
+    geld: ["Jeden Monat einen festen Betrag zurücklegen", "Eine Übersicht über alle Ausgaben führen", "Ein Sparziel für ein Wunschprojekt"],
+    lernen: ["Jeden Tag 20 Minuten lernen", "Ein Buch pro Monat lesen", "Eine neue Fähigkeit bis zum Sommer beherrschen"],
+    freizeit: ["Jede Woche eine Stunde nur für mein Hobby", "Eine neue Sache ausprobieren", "Einen Ausflug pro Monat"],
+    sinn: ["Täglich zehn Minuten Ruhe oder Meditation", "Jede Woche einen handyfreien Abend", "Meinen Wohnraum ausmisten"]
+  };
   const datumDe = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") ? s.slice(8) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : "";
   /* Ergebnis als Text zum Kopieren. */
   function text(d) {
@@ -128,17 +153,22 @@
     if (fr("los").length) { L.push("", "3 LOSLASSEN"); block("", "los"); }
     const zl = zielListe(d), fo = Object.keys(d.fokus).sort().map(k => d.fokus[k]).filter(v => v !== "" && v != null).map(Number).filter(i => voll(ziel(d, i).text));
     const bz = BEREICHE.filter(b => voll(d.ziel[b.id]));
-    if (fr("aus").length || zl.length || bz.length || voll(d.themen)) {
+    const dr = rangDuell(d.duell, d.rad).slice(0, N_FOKUS), hatDuell = d.duell && d.duell.n >= DUELL.length;
+    if (hatDuell || voll(d.siegel) || fr("aus").length || zl.length || bz.length || voll(d.themen)) {
       L.push("", "4 AUSRICHTEN (" + (d.jahr + 1) + ")");
       if (voll(d.themen)) L.push("Mein Motto: " + d.themen.trim());
+      if (hatDuell) L.push("Meine Fokus-Bereiche: " + dr.map(b => b.icon + " " + b.title).join(", "));
       block("", "aus");
       if (bz.length) { L.push("", "WÜNSCHE JE BEREICH"); bz.forEach(b => L.push(b.icon + " " + b.title + ": " + d.ziel[b.id].trim())); }
       if (zl.length) {
         L.push("", "MEINE ZIELE");
         zl.forEach(o => { L.push((o.i + 1) + ". " + (o.z.fertig ? "[x] " : "[ ] ") + o.z.text.trim()); if (voll(o.z.erreicht)) L.push("   Erreicht, wenn: " + o.z.erreicht.trim()); if (datumDe(o.z.datum)) L.push("   Bis: " + datumDe(o.z.datum)); });
       }
+      const sl = BEREICHE.filter(b => zahl(d.soll[b.id]) > 0 && zahl(d.rad[b.id]) > 0);
+      if (sl.length) { L.push("", "LEBENSRAD 2026 → 2027"); sl.forEach(b => L.push(b.icon + " " + b.title + ": " + zahl(d.rad[b.id]) + " → " + zahl(d.soll[b.id]))); }
       if (fo.length) { L.push("", "PYRAMIDE DES FOKUS"); fo.forEach((i, k) => L.push((k + 1) + ". " + ziel(d, i).text.trim() + (voll(ziel(d, i).schritt) ? " (erster Schritt: " + ziel(d, i).schritt.trim() + ")" : ""))); }
     }
+    if (voll(d.siegel)) L.push("", "Mit meinem Siegel besiegelt am " + (datumDe(d.siegel) || d.siegel) + ".");
     const sch = zl.filter(o => voll(o.z.schritt));
     const wd = Array.from({length: N_WENN}, (_, i) => d.wenn[i] || {}).filter(x => voll(x.wenn) && voll(x.dann));
     if (sch.length || wd.length || fr("um").length) {
@@ -149,6 +179,6 @@
     }
     return L.join("\n").replace(/\n{3,}/g, "\n\n");
   }
-  const api = {BEREICHE, MONATE, GEFUEHLE, ETAPPEN, FRAGEN, N_ZIELE, N_WENN, N_FOKUS, leer, zahl, mischen, schnitt, extreme, etappe, fortschritt, zielListe, zielStand, radPunkte, text};
+  const api = {BEREICHE, MONATE, GEFUEHLE, ETAPPEN, FRAGEN, N_ZIELE, N_WENN, N_FOKUS, DUELL, MOTTOS, VORLAGEN, rangDuell, leer, zahl, mischen, schnitt, extreme, etappe, fortschritt, zielListe, zielStand, radPunkte, text};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Logik = api;
 })(typeof window !== "undefined" ? window : globalThis);
