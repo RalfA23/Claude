@@ -58,14 +58,18 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
   <a class="back" href="../">← Portal</a>
   <p class="eyebrow">Lebensplattform · Lernen</p>
   <h1>Lernen</h1>
-  <p class="lede">Alles, womit du besser wirst: schneller lesen, Bücher in Minuten erfassen, mehr Wertungspunkte, neue Sprachen, Bücher festhalten und Klavier spielen. Dein Fortschritt bleibt, wo er war.</p>
+  <p class="lede">Alles, womit du besser wirst: schneller lesen, Bücher in Minuten erfassen, täglich ein Häppchen Wissen, neue Sprachen, mehr Wertungspunkte, Klavier spielen und das Jahr auswerten. Dein Fortschritt bleibt, wo er war.</p>
 
-  <h2 id="h-lesen">Lesen und Wissen</h2>
+  <h2 id="h-lesen">Lesen und Bücher</h2>
   <div class="grid" id="lesen"></div>
+  <h2 id="h-wissen">Wissen in Häppchen</h2>
+  <div class="grid" id="wissen"></div>
   <h2 id="h-sprachen">Sprachen</h2>
   <div class="grid" id="sprachen"></div>
   <h2 id="h-koennen">Schach und Musik</h2>
   <div class="grid" id="koennen"></div>
+  <h2 id="h-selbst">Selbstführung und Planung</h2>
+  <div class="grid" id="selbst"></div>
   <p class="empty" id="none" hidden>Für dein Konto ist noch kein Lernkurs freigeschaltet.</p>
   <footer>Neue Kurse kommen hier dazu. Einzelne Kurse lassen sich im Portal unter „👥 Freigaben“ pro Konto freischalten.</footer>
 </div>
@@ -83,13 +87,13 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       text: "Deine Wissensplattform für Bücher: eintragen oder ISBN scannen, Kurzzusammenfassung von Claude, eigene Learnings, Sterne und Schlagwörter.", href: "../buecher/"},
     {id: "kurz", perm: "buecher", sec: "lesen", icon: "⚡", title: "Kurz gelesen", g: "linear-gradient(135deg,#e0795c,#5a1f2a)",
       text: "Bücher in wenigen Minuten, wie bei Blinkist: Kernidee und die wichtigsten Gedanken in Häppchen, zum Lesen oder Vorlesen. Mit Katalog zum Entdecken und Kurzfassungen zu deinen eigenen Büchern.", href: "../buecher/#kurz"},
-    {id: "essenz", sec: "lesen", icon: "✅", title: "Produktivität", g: "linear-gradient(135deg,#5fd3a7,#1d4a6a)",
+    {id: "essenz", sec: "selbst", icon: "✅", title: "Produktivität", g: "linear-gradient(135deg,#5fd3a7,#1d4a6a)",
       text: "Kleine Schritte, große Wirkung. Die Kernaussagen der Produktivikus-Videos als To-do-Liste: Fokus, Gewohnheiten, Energie, Gelassenheit. Abhaken, was du umgesetzt hast, mit drei To-dos für jeden Tag.", href: "../essenz/"},
-    {id: "fuenfminuten", sec: "lesen", icon: "⏱️", title: "Fünf Minuten", g: "linear-gradient(135deg,#ffb547,#8a3a1a)",
+    {id: "fuenfminuten", sec: "wissen", icon: "⏱️", title: "Fünf Minuten", g: "linear-gradient(135deg,#ffb547,#8a3a1a)",
       text: "Jeden Tag eine kurze Lerneinheit: vier Karten, eine Quizfrage und eine kleine Tat für heute. Zu Denken, Lernen, Geld, Körper, Reden und Fokus, mit Serie und Fortschritt.", href: "../fuenfminuten/"},
-    {id: "geschichte", sec: "lesen", icon: "🏛️", title: "Geschichte", g: "linear-gradient(135deg,#e0b25c,#4a2a14)",
+    {id: "geschichte", sec: "wissen", icon: "🏛️", title: "Geschichte", g: "linear-gradient(135deg,#e0b25c,#4a2a14)",
       text: "Geschichte an Persönlichkeiten, wie in der Paladin-App: Kleopatra, Caesar, Leonardo, Marie Curie und mehr. Erzählt in Häppchen, mit Quiz, Sammelkarten und Deep Dive.", href: "../geschichte/"},
-    {id: "rueckblick", sec: "lesen", icon: "🎯", title: "Jahresrückblick", g: "linear-gradient(135deg,#6fd0c0,#1d3a52)",
+    {id: "rueckblick", sec: "selbst", icon: "🎯", title: "Jahresrückblick", g: "linear-gradient(135deg,#6fd0c0,#1d3a52)",
       text: "Das Jahr 2026 in fünf Etappen: Zeitachse, Lebensrad, Fehler und Muster, Loslassen, Ziele mit Datum, Pyramide des Fokus, Wenn-dann und Brief an dein künftiges Ich. Als Text zum Kopieren und Drucken.", href: "../rueckblick/"},
     {id: "sprachen", sec: "sprachen", icon: "🗣️", title: "Sprachen", g: "linear-gradient(135deg,#ff8a5c,#8a2b5a)",
       text: "Niederländisch, Japanisch, Thai, Koreanisch, Englisch und Türkisch: nachsprechen mit Spracherkennung, Dialoge, Schreiben und Lesen, mit Punkten, Serien und Stufen.", href: "../sprachen/"},
@@ -105,7 +109,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return d;
   }
-  var cards = {}, SECS = ["lesen", "sprachen", "koennen"];
+  var cards = {}, SECS = ["lesen", "wissen", "sprachen", "koennen", "selbst"];
   function render(mods, admin, done) {
     SECS.forEach(function (s) { $(s).replaceChildren(); }); cards = {};
     var shown = COURSES.filter(function (c) {
