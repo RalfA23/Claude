@@ -32,7 +32,15 @@
     {regel: "Form und Füllung wandern in jeder Zeile im Kreis, aber mit unterschiedlicher Verschiebung.", form: R.latein(1), fill: R.latein(2), size: R.konst(2), count: R.konst(1)},
     {regel: "Die Form ist pro Zeile gleich, die Größe wandert im Kreis, die Anzahl wächst nach rechts.", form: R.zeile([2, 0, 1]), fill: R.konst(1), size: R.latein(1), count: R.stufe()},
     {regel: "Form und Füllung wandern im Kreis, die Größe nimmt nach rechts ab.", form: R.latein(1), fill: R.latein(1, [2, 0, 1]), size: R.stufe(true), count: R.konst(0)},
-    {regel: "Dritte Figur = Anzahl der ersten plus zweiten, die Form wandert im Kreis, die Füllung ist pro Zeile gleich, die Größe wandert gegenläufig.", form: R.latein(2), fill: R.zeile([1, 2, 0]), size: R.latein(2, [1, 0, 2]), count: R.summe()}
+    {regel: "Dritte Figur = Anzahl der ersten plus zweiten, die Form wandert im Kreis, die Füllung ist pro Zeile gleich, die Größe wandert gegenläufig.", form: R.latein(2), fill: R.zeile([1, 2, 0]), size: R.latein(2, [1, 0, 2]), count: R.summe()},
+    {regel: "Die Formen wandern gegenläufig im Kreis, die Füllung nimmt nach rechts ab, in jedem Feld sind zwei Figuren.", form: R.latein(2), fill: R.stufe(true), size: R.konst(1), count: R.konst(1)},
+    {regel: "Die Form ist pro Zeile gleich, die Füllung wandert im Kreis, die Figuren sind groß.", form: R.zeile([1, 2, 0]), fill: R.latein(1), size: R.konst(2), count: R.konst(0)},
+    {regel: "Die Füllung ist pro Zeile gleich, die Größe wandert im Kreis, die Anzahl wächst nach rechts.", form: R.konst(2), fill: R.zeile([0, 1, 2]), size: R.latein(1), count: R.stufe()},
+    {regel: "Form und Füllung wandern mit unterschiedlicher Verschiebung im Kreis, die Größe wächst nach rechts, es sind immer drei Figuren.", form: R.latein(1, [1, 2, 0]), fill: R.latein(2), size: R.stufe(), count: R.konst(2)},
+    {regel: "Form und Größe wandern gegenläufig im Kreis, die Anzahl ist pro Zeile gleich (3, 1, 2).", form: R.latein(1), fill: R.konst(0), size: R.latein(2), count: R.zeile([2, 0, 1])},
+    {regel: "Dritte Figur = Anzahl der ersten plus zweiten, die Form nimmt nach rechts ab, die Füllung ist pro Zeile gleich (voll, grau, leer).", form: R.stufe(true), fill: R.zeile([2, 1, 0]), size: R.konst(1), count: R.summe()},
+    {regel: "Immer Kreise: Die Füllung wandert im Kreis, die Größe gegenläufig, die Anzahl nimmt nach rechts ab.", form: R.konst(0), fill: R.latein(1), size: R.latein(2), count: R.stufe(true)},
+    {regel: "Die Form ist pro Zeile gleich, die Größe nimmt nach rechts ab, die Anzahl wandert im Kreis, alles ist voll.", form: R.zeile([0, 1, 2]), fill: R.konst(2), size: R.stufe(true), count: R.latein(1)}
   ];
   function zelle(spec, r, c) { return {form: spec.form[r][c], fill: spec.fill[r][c], size: spec.size[r][c], count: spec.count[r][c]}; }
   function gleich(a, b) { return ATTR.every(k => a[k] === b[k]); }
@@ -57,7 +65,15 @@
     {n: 5, f: i => 1 + i * (i + 1) / 2, o: [14, 15, 16, 17, 18], erkl: "Die Abstände wachsen: +1, +2, +3, +4, dann +5."},
     {n: 4, f: i => 3 * Math.pow(2, i) - 1, o: [41, 45, 46, 47, 48], erkl: "Mal 2, plus 1: 2, 5, 11, 23, 47."},
     {n: 5, f: i => Math.pow(2, i) + 1, o: [31, 33, 34, 35, 37], erkl: "Zweierpotenz plus 1: 2, 3, 5, 9, 17, 33. Die Abstände verdoppeln sich."},
-    {n: 7, f: i => i % 2 === 0 ? 3 * (i / 2 + 1) : 5 * ((i - 1) / 2 + 1), o: [18, 19, 20, 21, 24], erkl: "Zwei Reihen im Wechsel: 3, 6, 9, 12 (+3) und 5, 10, 15, 20 (+5)."}
+    {n: 7, f: i => i % 2 === 0 ? 3 * (i / 2 + 1) : 5 * ((i - 1) / 2 + 1), o: [18, 19, 20, 21, 24], erkl: "Zwei Reihen im Wechsel: 3, 6, 9, 12 (+3) und 5, 10, 15, 20 (+5)."},
+    {n: 5, f: i => 5 + 4 * i, o: [23, 24, 25, 26, 29], erkl: "Jedes Mal +4."},
+    {n: 4, f: i => 81 / Math.pow(3, i), o: [0, 1, 2, 6, 9], erkl: "Jede Zahl wird durch 3 geteilt."},
+    {n: 5, f: i => Math.pow(i + 1, 3), o: [196, 200, 216, 225, 256], erkl: "Kubikzahlen: 1³, 2³, 3³, 4³, 5³, 6³."},
+    {n: 5, f: i => { let a = 2; for (let k = 0; k < i; k++) a = k % 2 === 0 ? a * 2 : a + 2; return a; }, o: [16, 26, 28, 30, 32], erkl: "Abwechselnd mal 2 und plus 2: 2, 4, 6, 12, 14, 28."},
+    {n: 5, f: i => 100 - i * i, o: [72, 75, 76, 77, 80], erkl: "Die Abstände sind −1, −3, −5, −7, dann −9."},
+    {n: 5, f: i => (i + 1) * (i + 2) / 2, o: [19, 20, 21, 22, 25], erkl: "Dreieckszahlen: die Abstände wachsen um 1 (+2, +3, +4, +5, dann +6)."},
+    {n: 5, f: i => 7 + 3 * i, o: [20, 21, 22, 23, 25], erkl: "Jedes Mal +3."},
+    {n: 6, f: i => i % 2 === 0 ? 20 - 4 * (i / 2) : 3 + 3 * ((i - 1) / 2), o: [8, 9, 10, 12, 15], erkl: "Zwei Reihen im Wechsel: 20, 16, 12, 8 (−4) und 3, 6, 9 (+3)."}
   ];
   function reihenAufgabe(s, i) {
     const id = "z" + (i + 1), reihe = Array.from({length: s.n}, (_, k) => s.f(k)), antwort = s.f(s.n);
@@ -74,7 +90,15 @@
     ["Thermometer : Temperatur = Kompass : ?", ["Magnet", "Norden", "Nadel", "Richtung", "Karte"], 3, "Das Messgerät und die Größe, die es anzeigt."],
     ["Mut : Feigheit = Großzügigkeit : ?", ["Verschwendung", "Armut", "Geiz", "Neid", "Güte"], 2, "Gegensatzpaare."],
     ["Dürre : Wasser = Hunger : ?", ["Fülle", "Gier", "Sattheit", "Nahrung", "Appetit"], 3, "Dürre ist ein Mangel an Wasser, Hunger ein Mangel an Nahrung."],
-    ["Prolog : Epilog = Auftakt : ?", ["Takt", "Beginn", "Abschluss", "Pause", "Melodie"], 2, "Vorspiel und Nachspiel, Anfang und Ende."]
+    ["Prolog : Epilog = Auftakt : ?", ["Takt", "Beginn", "Abschluss", "Pause", "Melodie"], 2, "Vorspiel und Nachspiel, Anfang und Ende."],
+    ["Auge : Sehen = Ohr : ?", ["Hören", "Laut", "Musik", "Kopf", "Schall"], 0, "Das Organ und seine Aufgabe."],
+    ["Raupe : Schmetterling = Kaulquappe : ?", ["Teich", "Frosch", "Fisch", "Wasser", "Molch"], 1, "Larve und fertiges Tier."],
+    ["Zeitung : Redakteur = Film : ?", ["Kino", "Regisseur", "Schauspieler", "Popcorn", "Leinwand"], 1, "Das Werk und der, der es verantwortlich gestaltet."],
+    ["Hitze : Schwitzen = Kälte : ?", ["Frieren", "Winter", "Eis", "Mantel", "Schnee"], 0, "Reiz und körperliche Reaktion."],
+    ["Fisch : Schwarm = Schaf : ?", ["Wolle", "Herde", "Hirte", "Weide", "Lamm"], 1, "Die Gruppe der jeweiligen Tiere."],
+    ["lang : kurz = breit : ?", ["groß", "weit", "schmal", "dick", "eng"], 2, "Gegensatzpaare."],
+    ["Pilot : Flugzeug = Kapitän : ?", ["Hafen", "Schiff", "Meer", "Crew", "Anker"], 1, "Wer das Fahrzeug führt."],
+    ["Bäcker : Brot = Tischler : ?", ["Holz", "Möbel", "Säge", "Werkstatt", "Nagel"], 1, "Der Handwerker und sein Erzeugnis."]
   ].map((a, i) => ({id: "a" + (i + 1), bereich: "analogien", art: "text", frage: a[0], optionen: a[1], richtig: a[2], erkl: a[3]}));
 
   /* ---------- Schlussfolgern ---------- */
@@ -85,7 +109,13 @@
     ["Anna ist größer als Ben. Ben ist größer als Clara. Dora ist kleiner als Clara. Wer ist am kleinsten?", ["Anna", "Ben", "Clara", "Dora"], 3, "Reihenfolge: Anna, Ben, Clara, Dora."],
     ["Anna ist älter als Ben. Clara ist jünger als Ben. Dora ist älter als Anna. Wer ist die zweitälteste Person?", ["Anna", "Ben", "Clara", "Dora"], 0, "Reihenfolge von alt nach jung: Dora, Anna, Ben, Clara."],
     ["Wenn es regnet, ist die Straße nass. Die Straße ist nass. Hat es geregnet?", JNV, 2, "Nass kann sie auch aus anderen Gründen sein (Reinigungswagen, Rohrbruch). Aus der Folge lässt sich die Ursache nicht sicher ableiten."],
-    ["Wenn der Alarm auslöst, geht das Licht an. Das Licht ist nicht an. Was folgt?", ["Der Alarm hat ausgelöst", "Der Alarm hat nicht ausgelöst", "Das Licht ist kaputt", "Es lässt sich nichts sagen"], 1, "Wäre der Alarm ausgelöst worden, wäre das Licht an. Es ist nicht an, also kein Alarm."]
+    ["Wenn der Alarm auslöst, geht das Licht an. Das Licht ist nicht an. Was folgt?", ["Der Alarm hat ausgelöst", "Der Alarm hat nicht ausgelöst", "Das Licht ist kaputt", "Es lässt sich nichts sagen"], 1, "Wäre der Alarm ausgelöst worden, wäre das Licht an. Es ist nicht an, also kein Alarm."],
+    ["Alle Katzen sind Säugetiere. Kein Säugetier hat Federn. Hat eine Katze Federn?", JNV, 1, "Katzen sind Säugetiere, und Säugetiere haben keine Federn."],
+    ["Manche Lehrer sind Musiker. Alle Musiker sind kreativ. Sind manche Lehrer kreativ?", JNV, 0, "Die Lehrer, die Musiker sind, sind damit auch kreativ."],
+    ["Ben ist schneller als Carl. Eva ist langsamer als Carl. Fiona ist langsamer als Eva. Wer ist am zweitschnellsten?", ["Ben", "Carl", "Eva", "Fiona"], 1, "Reihenfolge von schnell nach langsam: Ben, Carl, Eva, Fiona."],
+    ["Wenn ich Kaffee trinke, kann ich nicht einschlafen. Ich kann einschlafen. Was folgt?", ["Ich habe Kaffee getrunken", "Ich habe keinen Kaffee getrunken", "Ich habe Tee getrunken", "Es lässt sich nichts sagen"], 1, "Wer einschlafen kann, hat keinen Kaffee getrunken (Umkehrschluss der Bedingung)."],
+    ["Alle Mitglieder des Clubs sind über 18. Mia ist 17. Ist Mia Mitglied?", JNV, 1, "Mia ist unter 18, also kann sie kein Mitglied sein."],
+    ["Einige Ärzte sind Läufer. Alle Läufer sind fit. Sind alle Ärzte fit?", JNV, 2, "Fit sind sicher nur die Ärzte, die Läufer sind. Über die anderen sagen die Angaben nichts."]
   ].map((a, i) => ({id: "s" + (i + 1), bereich: "schluss", art: "text", frage: a[0], optionen: a[1], richtig: a[2], erkl: a[3]}));
 
   const BEREICHE = {
@@ -94,7 +124,22 @@
     analogien: {name: "Wortanalogien", hinweis: "Dieselbe Beziehung wie im ersten Wortpaar im zweiten Paar finden."},
     schluss: {name: "Schlussfolgern", hinweis: "Nur aus den Angaben folgern, nicht aus Weltwissen."}
   };
-  function kognitiv() { return [].concat(MATRIZEN.map(matrixAufgabe), REIHEN.map(reihenAufgabe), ANALOGIEN, SCHLUSS); }
+  function kognitivPool() { return [].concat(MATRIZEN.map(matrixAufgabe), REIHEN.map(reihenAufgabe), ANALOGIEN, SCHLUSS); }
+
+  /* ---------- Auswahl: bei jeder Teilnahme möglichst neue Aufgaben ---------- */
+  // gesehen: {Aufgaben-Kennung: Zeitpunkt, zu dem sie zuletzt gezeigt wurde}. Je Bereich kommen zuerst ungesehene Aufgaben (zufällig), danach die am längsten nicht gesehenen.
+  // Ohne seed ist die Auswahl fest (für Tests), der Browser übergibt einen Zufallswert.
+  function waehle(pool, quote, gesehen, seed) {
+    const g = gesehen || {}, r = rng(seed == null ? 1 : seed), out = [];
+    Object.keys(quote).forEach(b => {
+      const gruppe = pool.filter(a => a.bereich === b);
+      const rang = mischen(gruppe, Math.floor(r() * 4294967296)).sort((x, y) => (g[x.id] || 0) - (g[y.id] || 0));
+      rang.slice(0, quote[b]).sort((x, y) => gruppe.indexOf(x) - gruppe.indexOf(y)).forEach(a => out.push(a));
+    });
+    return out;
+  }
+  const KOG_N = {matrizen: 8, reihen: 8, analogien: 8, schluss: 6};
+  function kognitiv(gesehen, seed) { return waehle(kognitivPool(), KOG_N, gesehen, seed); }
 
   /* ---------- Emotionale Intelligenz ---------- */
   // Optionen: [Text, Punkte]. Genau eine beste Antwort (1), die übrigen 0 bis 0,5. Die Bewertung folgt der Fachliteratur (Konsens-/Expertenschlüssel), nicht einer Normstichprobe.
@@ -129,14 +174,29 @@
     ["handhaben", "Ein Teammitglied kommt zum dritten Mal zu spät, du ärgerst dich. Was tust du?", [["Unter vier Augen die Beobachtung und ihre Wirkung schildern und nach einer Lösung fragen", 1], ["Es ansprechen, aber mit deutlichem Vorwurf", 0.25], ["Weiter ignorieren", 0], ["Ihn vor dem Team bloßstellen", 0]]],
     ["handhaben", "Als Teamleitung erlebst du einen Streit zwischen zwei Kollegen. Was ist am sinnvollsten?", [["Beide getrennt anhören, dann ein moderiertes gemeinsames Gespräch", 1], ["Beide ermahnen, sich zusammenzureißen", 0.25], ["Abwarten, bis es sich legt", 0.25], ["Die Seite unterstützen, die du magst", 0]]],
     ["handhaben", "Du kommst gereizt nach Hause, dein Partner fragt harmlos, wie der Tag war. Was ist am besten?", [["Sagen, dass du angespannt bist und das nicht an ihm liegt, und kurz Pause machen", 1], ["Schweigen und dich zurückziehen", 0.25], ["Sagen, alles sei gut, und später explodieren", 0], ["Zurückfauchen", 0]]],
-    ["handhaben", "Eine Kollegin erzählt von ihrer Beförderung, du bist neidisch. Was ist am besten?", [["Ehrlich gratulieren und dein Gefühl als Hinweis auf eigene Ziele nehmen", 1], ["Kurz gratulieren und nichts weiter dazu sagen", 0.5], ["Nicht antworten", 0.25], ["Den Erfolg kleinreden", 0]]]
+    ["handhaben", "Eine Kollegin erzählt von ihrer Beförderung, du bist neidisch. Was ist am besten?", [["Ehrlich gratulieren und dein Gefühl als Hinweis auf eigene Ziele nehmen", 1], ["Kurz gratulieren und nichts weiter dazu sagen", 0.5], ["Nicht antworten", 0.25], ["Den Erfolg kleinreden", 0]]],
+    ["wahrnehmen", "Ein Kunde atmet hörbar aus, reibt sich die Stirn und sagt knapp: „Das geht so nicht weiter.“ Was fühlt er am ehesten?", [["Genervtheit und Anspannung", 1], ["Traurigkeit", 0.25], ["Begeisterung", 0], ["Gelassenheit", 0]]],
+    ["wahrnehmen", "Eine Nachbarin wippt mit dem Fuß, dreht an ihrem Ring und schaut immer wieder zur Tür, bevor ihr Besuch kommt. Was fühlt sie am ehesten?", [["Nervosität", 1], ["Langeweile", 0.25], ["Wut", 0], ["Trauer", 0]]],
+    ["wahrnehmen", "Dein Sohn schaut zu Boden, zieht die Schultern hoch und sagt leise: „Ich habe die Vase kaputt gemacht.“ Was fühlt er am ehesten?", [["Scham und Schuld", 1], ["Angst vor Ärger", 0.5], ["Stolz", 0], ["Freude", 0]]],
+    ["nutzen", "Du musst eine unangenehme Nachricht überbringen. Welche innere Haltung hilft am meisten?", [["Ruhig, klar und freundlich", 1], ["Betont fröhlich, um es zu überspielen", 0.25], ["Gereizt, um es hinter sich zu bringen", 0], ["Möglichst gar nichts fühlen", 0]]],
+    ["nutzen", "Du brauchst Energie für ein Workout nach einem langen Tag. Was hilft am ehesten?", [["Aktivierende Musik und ein kurzes Warm-up", 1], ["Ruhige, langsame Musik", 0.25], ["Noch eine Stunde grübeln", 0], ["Warten, bis die Laune von selbst kommt", 0]]],
+    ["nutzen", "Du musst eine schwierige Entscheidung treffen und bist gerade sehr wütend. Was ist klug?", [["Abkühlen lassen und später entscheiden", 1], ["Andere entscheiden lassen", 0.25], ["Sofort entscheiden, solange die Energie da ist", 0], ["Die Wut unterdrücken und sofort entscheiden", 0]]],
+    ["nutzen", "Du suchst eine Lösung für ein festgefahrenes Problem. Welcher Zustand hilft nach Studien am ehesten?", [["Entspannt und offen, etwa nach einem Spaziergang", 1], ["Möglichst angespannt, damit man wach bleibt", 0.25], ["Unter starkem Zeitdruck", 0], ["Müde und gereizt", 0]]],
+    ["verstehen", "Eva wartet seit Wochen auf die Antwort auf ihre Bewerbung. Heute kommt die Zusage. Was fühlt sie am wahrscheinlichsten?", [["Freude und Erleichterung", 1], ["Nur Freude", 0.5], ["Neid", 0], ["Ekel", 0]]],
+    ["verstehen", "Paul hat einem Kollegen etwas Persönliches anvertraut, und der hat es weitererzählt. Was fühlt Paul am wahrscheinlichsten?", [["Gekränktheit und Ärger", 1], ["Nur Ärger", 0.5], ["Stolz", 0], ["Langeweile", 0]]],
+    ["verstehen", "Eine Läuferin hat monatelang trainiert und gewinnt den Wettkampf knapp. Welche Gefühle folgen am wahrscheinlichsten?", [["Freude, Stolz und Erschöpfung", 1], ["Nur Erschöpfung", 0.25], ["Neid", 0], ["Ekel", 0]]],
+    ["handhaben", "Dein Chef gibt dir kurz vor Feierabend eine Aufgabe, die du heute nicht schaffst. Du bist verärgert. Was ist am besten?", [["Ehrlich sagen, was heute machbar ist, und einen Termin vorschlagen", 1], ["Wortlos bis spät arbeiten", 0.25], ["Zusagen und es dann liegen lassen", 0], ["Laut protestieren", 0]]],
+    ["handhaben", "Dein Kind weint, weil sein Spielzeug kaputtgegangen ist. Was hilft am meisten?", [["Das Gefühl benennen, trösten und dann gemeinsam nach einer Lösung schauen", 1], ["Sofort ein neues kaufen", 0.25], ["Ablenken, ohne darüber zu sprechen", 0.25], ["Sagen, es sei doch nur ein Spielzeug", 0]]],
+    ["handhaben", "Ein Freund sagt kurzfristig ab, du hattest dich sehr gefreut und bist enttäuscht. Was ist am besten?", [["Die Enttäuschung freundlich sagen und einen neuen Termin ausmachen", 1], ["Sagen, alles sei in Ordnung, und innerlich grollen", 0.25], ["Ihn ein paar Tage ignorieren", 0], ["Ihm Vorwürfe machen", 0]]]
   ];
-  function eq() {
+  const EQ_N = {wahrnehmen: 6, nutzen: 4, verstehen: 6, handhaben: 6};
+  function eqPool() {
     return EQ_ROH.map((a, i) => {
       const id = "e" + (i + 1), m = mischen(a[2].map((o, j) => ({o, j})), hash(id));
       return {id, bereich: a[0], art: "eq", frage: a[1], optionen: m.map(x => x.o[0]), punkte: m.map(x => x.o[1]), richtig: m.findIndex(x => x.o[1] === 1)};
     });
   }
+  function eq(gesehen, seed) { return waehle(eqPool(), EQ_N, gesehen, seed); }
 
 
   /* ---------- Weitere Intelligenzen (AQ, CQ, SQ, DQ, körperlich, kreativ) ---------- */
@@ -185,7 +245,28 @@
     SK("kreativ_selbst", "Mir fallen zu einem Problem oft viele verschiedene Lösungen ein."),
     SK("kreativ_selbst", "Ich probiere gern ungewöhnliche Wege aus, auch wenn sie scheitern können."),
     SK("kreativ_selbst", "Ich verbinde oft Ideen aus ganz verschiedenen Bereichen."),
-    SK("kreativ_selbst", "Ich bleibe lieber bei bewährten Lösungen, statt Neues auszuprobieren.", true)
+    SK("kreativ_selbst", "Ich bleibe lieber bei bewährten Lösungen, statt Neues auszuprobieren.", true),
+    // weitere Aussagen, damit bei jeder Teilnahme andere kommen
+    SK("aq", "Ich sehe schwierige Phasen als etwas, das vorübergeht."),
+    SK("aq", "Wenn ein Plan scheitert, suche ich schnell einen anderen Weg."),
+    SK("aq", "Misserfolge nehme ich oft persönlich und denke, ich sei eben nicht gut genug.", true),
+    SK("cq", "Ich bin neugierig auf Bräuche und Sprachen anderer Länder."),
+    SK("cq", "Wenn ich in einer fremden Kultur etwas nicht verstehe, frage ich nach, statt vorschnell zu urteilen."),
+    SK("sq_sozial", "Ich kann gut zuhören, ohne gleich Ratschläge zu geben."),
+    SK("sq_sozial", "Ich spreche Konflikte an, bevor sie groß werden."),
+    SK("sq_sozial", "Smalltalk ist mir unangenehm, ich vermeide ihn meist.", true),
+    SK("sq_sinn", "Ich fühle mich mit etwas verbunden, das größer ist als ich selbst."),
+    SK("sq_sinn", "Bei Entscheidungen frage ich mich, was wirklich zählt."),
+    SK("sq_sinn", "Ich lebe eher in den Tag hinein, ohne darüber nachzudenken, was mir wichtig ist.", true),
+    SK("dq", "Ich weiß, wie ich meine Privatsphäre in sozialen Netzwerken einstelle."),
+    SK("dq", "Ich erkenne Phishing-Mails und verdächtige Links meist rechtzeitig."),
+    SK("dq", "Ich lege das Handy bewusst weg, wenn ich mit Menschen zusammen bin."),
+    SK("koerper", "Ich bemerke Anspannung in Nacken oder Schultern früh."),
+    SK("koerper", "Mein Gleichgewicht ist gut."),
+    SK("koerper", "Ich achte auf meine Körperhaltung und korrigiere sie, wenn sie ungünstig ist."),
+    SK("kreativ_selbst", "Gute Einfälle kommen mir oft, wenn ich mit etwas ganz anderem beschäftigt bin."),
+    SK("kreativ_selbst", "Probleme, für die es noch keine Lösung gibt, finde ich spannend."),
+    SK("kreativ_selbst", "Eine Aufgabe erledige ich am liebsten genau so, wie sie vorgegeben ist.", true)
   ];
   // Remote Associates: ein Wort, das mit allen drei Wörtern ein Kompositum bildet.
   const RAT_ROH = [
@@ -194,15 +275,26 @@
     ["Brille · Blume · Schein", ["Mond", "Stern", "Sonne", "Licht", "Tag"], 2, "Sonnenbrille, Sonnenblume, Sonnenschein."],
     ["Boot · Tür · Schuh", ["Tor", "Haus", "Fuß", "Schiff", "Zimmer"], 1, "Hausboot, Haustür, Hausschuh."],
     ["Laden · Rücken · Messe", ["Zeitung", "Heft", "Buch", "Wort", "Seite"], 2, "Buchladen, Buchrücken, Buchmesse."],
-    ["Jahr · Hupe · Schalter", ["Fern", "Licht", "Blink", "Hell", "Strahl"], 1, "Lichtjahr, Lichthupe, Lichtschalter."]
+    ["Jahr · Hupe · Schalter", ["Fern", "Licht", "Blink", "Hell", "Strahl"], 1, "Lichtjahr, Lichthupe, Lichtschalter."],
+    ["Mus · Kern · Strudel", ["Obst", "Apfel", "Birne", "Frucht", "Nuss"], 1, "Apfelmus, Apfelkern, Apfelstrudel."],
+    ["Klinke · Schloss · Stopper", ["Tür", "Wand", "Haus", "Schlüssel", "Dach"], 0, "Türklinke, Türschloss, Türstopper."],
+    ["Beutel · Schein · Automat", ["Geld", "Bank", "Münze", "Kasse", "Wert"], 0, "Geldbeutel, Geldschein, Geldautomat."],
+    ["Rad · Mühle · Stärke", ["Luft", "Wind", "Sturm", "Dampf", "Sonne"], 1, "Windrad, Windmühle, Windstärke."],
+    ["Tuch · Tasche · Schuh", ["Fuß", "Hand", "Arm", "Kopf", "Finger"], 1, "Handtuch, Handtasche, Handschuh."],
+    ["Wehr · Werk · Zeug", ["Brand", "Feuer", "Flamme", "Rauch", "Glut"], 1, "Feuerwehr, Feuerwerk, Feuerzeug."]
   ];
-  function mehr() {
+  const MEHR_N = {aq: 5, cq: 5, sq_sozial: 4, sq_sinn: 4, dq: 5, koerper: 5, kreativ_selbst: 4, kreativ_aufg: 6};
+  function mehrPool() {
     const sk = SKALEN_ROH.map((a, i) => ({id: "k" + (i + 1), bereich: a[0], art: "skala", frage: a[1], optionen: LIKERT, punkte: a[2] ? [1, 0.75, 0.5, 0.25, 0] : [0, 0.25, 0.5, 0.75, 1]}));
     const rat = RAT_ROH.map((a, i) => {
       const id = "r" + (i + 1), m = mischen(a[1].map((o, j) => ({o, j})), hash(id));
       return {id, bereich: "kreativ_aufg", art: "rat", frage: a[0], optionen: m.map(x => x.o), richtig: m.findIndex(x => x.j === a[2]), erkl: a[3]};
     });
-    return mischen(sk, 7).concat(rat);
+    return sk.concat(rat);
+  }
+  function mehr(gesehen, seed) {
+    const w = waehle(mehrPool(), MEHR_N, gesehen, seed);
+    return mischen(w.filter(a => a.art === "skala"), seed == null ? 7 : seed + 7).concat(w.filter(a => a.art === "rat"));
   }
   const mehrStufe = p => p >= 70 ? "Stark ausgeprägt" : p >= 45 ? "Mittel" : "Eher schwach";
   function auswertenMehr(aufgaben, antworten) {
@@ -264,6 +356,6 @@
     {titel: "Schlegel & Scherer (2016/2018): Geneva Emotion Recognition Test (GERT) und neuere Fähigkeitstests", url: "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.01116/full"}
   ];
 
-  const api = {mehr, auswertenMehr, mehrStufe, MEHR, LIKERT, rng, hash, mischen, kognitiv, eq, matrixAufgabe, MATRIZEN, REIHEN, ANALOGIEN, SCHLUSS, BEREICHE, ZWEIGE, NORM, phi, auswertenKognitiv, auswertenEQ, eqStufe, gleich, QUELLEN};
+  const api = {mehr, auswertenMehr, mehrStufe, MEHR, LIKERT, rng, hash, mischen, kognitiv, eq, kognitivPool, eqPool, mehrPool, waehle, KOG_N, EQ_N, MEHR_N, matrixAufgabe, MATRIZEN, REIHEN, ANALOGIEN, SCHLUSS, BEREICHE, ZWEIGE, NORM, phi, auswertenKognitiv, auswertenEQ, eqStufe, gleich, QUELLEN};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Denk = api;
 })(typeof window !== "undefined" ? window : globalThis);

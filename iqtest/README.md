@@ -10,3 +10,6 @@ IQ- und EQ-Orientierungstest unter `/iqtest/`, Karte in der Sammelkachel Spiele 
 
 ## Weitere Intelligenzen (seit PR „Denktest mehr“, 2026-12-12)
 Modus „Weitere Intelligenzen“ (und „Alles zusammen“): 32 Selbsteinschätzungs-Items auf fünf Stufen (AQ, CQ, SQ sozial, SQ Sinn, DQ, körperlich, Kreativ-Selbstbild) plus 6 Remote-Associates-Aufgaben (kreatives Denken). Kein Einzelwert wie beim IQ, sondern Profil in Prozent mit Kennzeichnung `beleg` (gut / teils / schwach) je Bereich: CQ (CQS) und RAT gelten als validiert, AQ/SQ sozial teils, SQ Sinn/DQ/körperlich eher Schlagworte. Definition in `MEHR` und `SKALEN_ROH` (logik.js).
+
+## Neue Fragen bei jeder Teilnahme (2026-12-13)
+`logik.js` hat Aufgaben-Pools, die größer als eine Runde sind (kognitiv 60 für 30, EQ 35 für 22, Weitere 64 für 38). `kognitiv/eq/mehr(gesehen, seed)` ziehen je Bereich zuerst ungesehene Aufgaben, danach die am längsten nicht gezeigten (`waehle`, Mengen in `KOG_N`, `EQ_N`, `MEHR_N`). `gesehen` = {Kennung: Zeitpunkt}, localStorage `iqtest-<user>-gesehen` und mit Konto in `iqtest/verlauf` (data.gesehen). Zweite Teilnahme: Denkvermögen komplett neu; EQ und Weitere teils neu (13 von 22 EQ, 6 von 6 Kreativ-Aufgaben, Aussagen je Bereich überwiegend). Kennungen bestehender Aufgaben nicht ändern, neue hinten anhängen.
