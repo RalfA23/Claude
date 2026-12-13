@@ -409,7 +409,7 @@
     if (t) return t.ok ? t.img : null;
     var img = new Image(); t = tiles[key] = {img: img, ok: false};
     img.onload = function () { t.ok = true; cb && cb(); }; img.onerror = function () { t.bad = true; };
-    img.src = "https://" + "abcd"[(x + y) % 4] + ".basemaps.cartocdn.com/dark_nolabels/" + z + "/" + x + "/" + y + ".png";
+    img.src = "https://" + "abc"[(x + y) % 3] + ".tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
     return null;
   }
   function mx(lon, z) { return (lon + 180) / 360 * Math.pow(2, z) * 256; }
@@ -443,7 +443,7 @@
       for (var tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++) for (var ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) {
         var im = tileImg(z, tx, ty, draw); if (im) g.drawImage(im, tx * 256 - ox, ty * 256 - oy, 256, 256);
       }
-      g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(8,12,18,.58)"; g.fillRect(0, 0, W, H);
       function P(la, lo) { return [mx(lo, z) - ox, my(la, z) - oy]; }
       function dot(q, col, label, sub, right) {
         g.fillStyle = col; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
@@ -468,7 +468,7 @@
       }
       if (a) { var q = P(a.lat, a.lon); g.save(); g.translate(q[0], q[1]); g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 6; planeShape(g, a.trk, 13, "#ffe066"); g.restore(); g.fillStyle = "#ffe066"; g.font = "bold 13px ui-monospace, monospace"; g.textAlign = "left"; g.fillText(cs(a), q[0] + 17, q[1] - 6); }
       if (a) { g.fillStyle = "rgba(8,10,12,.78)"; rr(g, 10, 10, Math.min(W - 20, 330), 54, 8); g.fill(); g.fillStyle = "#fff"; g.textAlign = "left"; g.font = "bold 14px system-ui, sans-serif"; g.fillText(cs(a) + " · " + F.airline(a), 20, 30); g.fillStyle = "rgba(255,255,255,.75)"; g.font = "12px system-ui, sans-serif"; g.fillText(F.type(a) + " · " + F.alt(a) + " · " + F.speed(a), 20, 47); if (info) { g.fillText(info, 20, 61 - 1 + 0); } }
-      g.fillStyle = "rgba(255,255,255,.55)"; g.font = "10px system-ui, sans-serif"; g.textAlign = "right"; g.fillText("© OpenStreetMap-Mitwirkende © CARTO", W - 8, H - 8);
+      g.fillStyle = "rgba(255,255,255,.55)"; g.font = "10px system-ui, sans-serif"; g.textAlign = "right"; g.fillText("© OpenStreetMap-Mitwirkende", W - 8, H - 8);
     }
     return {
       mount: function (p) { cv = mkCanvas(p); },
