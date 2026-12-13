@@ -415,7 +415,7 @@ body.saver.moved { cursor: default; }
   // Das Konto kommt aus der Portal-Anmeldung (Supabase-Sitzung im Browser), die Seite selbst braucht kein Login.
   // Anrede: zuerst user_metadata.anrede des Kontos, sonst diese Tabelle (Muster auf die E-Mail), sonst keine.
   const ANREDEN = [
-    { fuer: /kudnick/i, anrede: 'CAPICOP', farben: ['lila','blau','gruen'], farbwelten: true },
+    { fuer: /kudnick/i, anrede: 'CAPICOP', farben: ['lila','blau','gruen'], farbwelten: true, weihnacht: true },
   ];
   let konto = '', meta = {};
   try {
@@ -460,12 +460,30 @@ body.saver.moved { cursor: default; }
     if (gruss === 'GUTEN MORGEN') return '{gelb}{gelb}{gelb}\nGUTEN MORGEN!\nHEUTE WIRD EIN\nGUTER TAG\n{gelb}{gelb}{gelb}';
     return `${rand}\n${gruss}!\n${rueck}`;
   }
+  // Weihnachtsnachrichten: nur für Konten mit weihnacht (Tabelle ANREDEN oder user_metadata.weihnacht), 1. Dezember bis 26. Dezember.
+  // Kommen in der Rotation alle paar Bildschirme dran, außerdem als Knopf „Weihnachten“.
+  const mitWeihnacht = !!(meta.weihnacht ?? eintrag?.weihnacht);
+  const imAdvent = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 26;
+  const WEIHNACHT = [
+    () => `{rot}{gruen}{rot}{gruen}{rot}{gruen}{rot}\nFROHE WEIHNACHTEN${anrede ? '\n' + anrede : ''}\n{gruen}{rot}{gruen}{rot}{gruen}{rot}{gruen}`,
+    () => '{gelb}\nMERRY CHRISTMAS\nUND EIN GLUECKLICHES\nNEUES JAHR\n{gelb}',
+    () => { const t = Math.ceil((new Date(new Date().getFullYear(), 11, 24, 18) - new Date()) / 864e5);
+      return t > 1 ? `{rot}{gruen}{rot}\nNOCH ${t} TAGE BIS\nHEILIGABEND\n{gruen}{rot}{gruen}` : t === 1 ? '{rot}{gruen}{rot}\nMORGEN IST\nHEILIGABEND!\n{gruen}{rot}{gruen}' : '{rot}{gruen}{rot}\nHEUTE IST\nHEILIGABEND!\n{gruen}{rot}{gruen}'; },
+    () => '{weiss}{weiss}{weiss}\nLEISE RIESELT\nDER SCHNEE\n{weiss}{weiss}{weiss}',
+    () => `{gruen}{rot}{gruen}\nEINE SCHOENE\nWEIHNACHTSZEIT${anrede ? '\nFUER DICH, ' + anrede : ''}\n{rot}{gruen}{rot}`,
+    () => '{gelb}{rot}{gelb}\nPLAETZCHEN, KERZEN,\nGLUEHWEIN UND RUHE\n{gelb}{rot}{gelb}',
+    () => `{rot}{gelb}{gruen}\nALLES GUTE ZUM FEST${anrede ? '\n' + anrede + '!' : ''}\n{gruen}{gelb}{rot}`,
+    () => '{gruen}\nSTILLE NACHT,\nHEILIGE NACHT\n{rot}',
+  ];
+  let weihIdx = Math.floor(Math.random() * WEIHNACHT.length);
+  const weihnachtScreen = () => (mitWeihnacht && imAdvent()) ? { align: true, text: WEIHNACHT[weihIdx++ % WEIHNACHT.length]() } : null;
   const PRESETS = [
     ...(anrede ? [['Gruß', grussText()]] : []),
     ['Guten Morgen', '{gelb}{gelb}{gelb}\nGUTEN MORGEN!\nHEUTE WIRD EIN\nGUTER TAG\n{gelb}{gelb}{gelb}'],
     ['Kaffee', 'ERST KAFFEE,\nDANN DIE WELT.\n\n{orange}{rot}{orange}'],
     ['Wochenende', '{blau}{gruen}{gelb}{orange}{rot}{lila}{blau}{gruen}{gelb}{orange}{rot}{lila}\nENDLICH\nWOCHENENDE!\n{blau}{gruen}{gelb}{orange}{rot}{lila}{blau}{gruen}{gelb}{orange}{rot}{lila}'],
     ['Zitat', '"DIE BESTE ZEIT, EINEN BAUM ZU PFLANZEN, WAR VOR 20 JAHREN. DIE ZWEITBESTE IST JETZT."'],
+    ...(mitWeihnacht ? [['Weihnachten', WEIHNACHT[0]()]] : []),
     ['Willkommen', '{gruen}\nWILLKOMMEN\nZUHAUSE\n{gruen}'],
   ];
   PRESETS.forEach(([name, text]) => {
@@ -802,7 +820,7 @@ body.saver.moved { cursor: default; }
   }
 
   const clockScreen = () => ({ align: true, text: clockText(), live: true });
-  const SCREENS = [clockScreen, weatherScreen, quoteScreen, calendarScreen, newsScreen, sayingScreen, countdownScreen];
+  const SCREENS = [clockScreen, weatherScreen, weihnachtScreen, quoteScreen, calendarScreen, weihnachtScreen, newsScreen, sayingScreen, weihnachtScreen, countdownScreen];
   let rotPos = 0, current = null;
   function rotateStep() {
     for (let i = 0; i < SCREENS.length; i++) {
