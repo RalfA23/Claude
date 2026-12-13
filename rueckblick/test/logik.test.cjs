@@ -54,3 +54,25 @@ test("Alte Daten ohne neue Felder laden", () => {
   const alt = {jahr: 2026, rad: {geld: 4}, notiz: {}, ziel: {}, antw: {}, themen: "", stand: "2026-12-13T10:00"};
   const d = L.mischen(null, alt); assert.deepEqual(d.zeit, {}); assert.ok(L.text(d).includes("Finanzen: 4"));
 });
+
+test("Duell: 12 Paare, alle Bereiche kommen vor, keine Selbstduelle", () => {
+  assert.equal(L.DUELL.length, 12);
+  const ids = new Set(L.BEREICHE.map(b => b.id)), seen = new Set();
+  for (const [a, b] of L.DUELL) { assert.ok(ids.has(a) && ids.has(b)); assert.notEqual(a, b); seen.add(a); seen.add(b); }
+  assert.equal(seen.size, L.BEREICHE.length);
+});
+test("rangDuell: Siege zuerst, bei Gleichstand niedrigerer Radwert", () => {
+  const r = L.rangDuell({wins: {geld: 3, beruf: 3, gesundheit: 5}}, {geld: 8, beruf: 4});
+  assert.deepEqual(r.slice(0, 3).map(b => b.id), ["gesundheit", "beruf", "geld"]);
+  assert.equal(L.rangDuell({wins: {}}, {}).length, 8);
+});
+test("Mottos und Vorlagen vollständig", () => {
+  assert.equal(L.MOTTOS.length, 12);
+  for (const b of L.BEREICHE) assert.ok(L.VORLAGEN[b.id].length >= 3, b.id);
+});
+test("Text enthält Fokus, Soll und Siegel", () => {
+  const d = L.leer(); d.rad = {gesundheit: 4, geld: 6}; d.soll = {gesundheit: 8};
+  d.duell = {wins: {gesundheit: 6}, n: 12}; d.siegel = "2026-12-13"; d.ziele[0] = {text: "Laufen"};
+  const t = L.text(d);
+  for (const s of ["Meine Fokus-Bereiche: 💪 Gesundheit & Fitness", "Gesundheit & Fitness: 4 → 8", "besiegelt am 13.12.2026"]) assert.ok(t.includes(s), s);
+});
