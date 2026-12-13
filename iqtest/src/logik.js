@@ -187,7 +187,16 @@
     ["verstehen", "Eine Läuferin hat monatelang trainiert und gewinnt den Wettkampf knapp. Welche Gefühle folgen am wahrscheinlichsten?", [["Freude, Stolz und Erschöpfung", 1], ["Nur Erschöpfung", 0.25], ["Neid", 0], ["Ekel", 0]]],
     ["handhaben", "Dein Chef gibt dir kurz vor Feierabend eine Aufgabe, die du heute nicht schaffst. Du bist verärgert. Was ist am besten?", [["Ehrlich sagen, was heute machbar ist, und einen Termin vorschlagen", 1], ["Wortlos bis spät arbeiten", 0.25], ["Zusagen und es dann liegen lassen", 0], ["Laut protestieren", 0]]],
     ["handhaben", "Dein Kind weint, weil sein Spielzeug kaputtgegangen ist. Was hilft am meisten?", [["Das Gefühl benennen, trösten und dann gemeinsam nach einer Lösung schauen", 1], ["Sofort ein neues kaufen", 0.25], ["Ablenken, ohne darüber zu sprechen", 0.25], ["Sagen, es sei doch nur ein Spielzeug", 0]]],
-    ["handhaben", "Ein Freund sagt kurzfristig ab, du hattest dich sehr gefreut und bist enttäuscht. Was ist am besten?", [["Die Enttäuschung freundlich sagen und einen neuen Termin ausmachen", 1], ["Sagen, alles sei in Ordnung, und innerlich grollen", 0.25], ["Ihn ein paar Tage ignorieren", 0], ["Ihm Vorwürfe machen", 0]]]
+    ["handhaben", "Ein Freund sagt kurzfristig ab, du hattest dich sehr gefreut und bist enttäuscht. Was ist am besten?", [["Die Enttäuschung freundlich sagen und einen neuen Termin ausmachen", 1], ["Sagen, alles sei in Ordnung, und innerlich grollen", 0.25], ["Ihn ein paar Tage ignorieren", 0], ["Ihm Vorwürfe machen", 0]]],
+    ["wahrnehmen", "Eine Mitarbeiterin lächelt breit, klatscht in die Hände und redet schneller als sonst, nachdem sie die Nachricht über das neue Projekt gelesen hat. Was fühlt sie am ehesten?", [["Begeisterung", 1], ["Erleichterung", 0.25], ["Wut", 0], ["Müdigkeit", 0]]],
+    ["wahrnehmen", "Dein Bruder meidet deinen Blick, spricht stockend und knetet seine Hände, als er dir von seiner Kündigung erzählt. Was fühlt er am ehesten?", [["Scham und Unsicherheit", 1], ["Gleichgültigkeit", 0], ["Stolz", 0], ["Wut", 0.25]]],
+    ["wahrnehmen", "Eine Passantin rümpft die Nase, zieht die Oberlippe hoch und wendet sich ab, als sie an einer Mülltonne vorbeigeht. Was fühlt sie am ehesten?", [["Ekel", 1], ["Angst", 0], ["Trauer", 0], ["Überraschung", 0.25]]],
+    ["verstehen", "Anna hat ihrer Freundin zugesagt zu helfen, vergisst es aber. Als sie es merkt, ist die Freundin schon verärgert. Wie entwickelt sich Annas Gefühl am wahrscheinlichsten?", [["Schuldgefühl, das zur Entschuldigung drängt", 1], ["Gleichgültigkeit", 0], ["Stolz", 0], ["Neid", 0.0]]],
+    ["verstehen", "Ein Mann steht lange vor einem Vorstellungsgespräch unter Spannung. Direkt danach merkt er, dass es gut gelaufen ist. Was folgt am ehesten?", [["Erleichterung, dann vorsichtige Freude", 1], ["Sofort Langeweile", 0], ["Ekel", 0], ["Trauer", 0.25]]],
+    ["verstehen", "Sophie sieht, wie die Kollegin vor ihr für die gemeinsame Idee gelobt wird. Was fühlt sie am wahrscheinlichsten?", [["Ärger und Neid, vielleicht mit Kränkung", 1], ["Reine Freude", 0.25], ["Langeweile", 0], ["Erleichterung", 0]]],
+    ["handhaben", "Dein Partner hat vergessen, dass ihr zum Essen verabredet wart. Du bist verletzt. Was ist am besten?", [["Sagen, dass dich das verletzt hat, und fragen, was passiert ist", 1], ["Nichts sagen und beleidigt sein", 0], ["Ihn beschuldigen, dir nie zuzuhören", 0.25], ["Es herunterspielen und innerlich weiter grollen", 0.25]]],
+    ["handhaben", "Du bist vor einer Prüfung sehr nervös. Was hilft am meisten?", [["Langsam atmen, die Nervosität als Anspannung akzeptieren und sich auf die erste Aufgabe konzentrieren", 1], ["Sich einreden, man sei überhaupt nicht nervös", 0.25], ["Noch schnell den ganzen Stoff wiederholen", 0.25], ["Die Prüfung absagen", 0]]],
+    ["handhaben", "Eine Kollegin weint nach einem Gespräch mit dem Chef im Flur. Was ist am sinnvollsten?", [["Ruhig fragen, ob sie reden möchte, und ihr Raum lassen, falls nicht", 1], ["So tun, als hättest du nichts gesehen", 0.25], ["Ihr sofort sagen, dass sie sich nicht aufregen soll", 0], ["Andere im Team davon erzählen", 0]]]
   ];
   const EQ_N = {wahrnehmen: 6, nutzen: 4, verstehen: 6, handhaben: 6};
   function eqPool() {
@@ -266,7 +275,19 @@
     SK("koerper", "Ich achte auf meine Körperhaltung und korrigiere sie, wenn sie ungünstig ist."),
     SK("kreativ_selbst", "Gute Einfälle kommen mir oft, wenn ich mit etwas ganz anderem beschäftigt bin."),
     SK("kreativ_selbst", "Probleme, für die es noch keine Lösung gibt, finde ich spannend."),
-    SK("kreativ_selbst", "Eine Aufgabe erledige ich am liebsten genau so, wie sie vorgegeben ist.", true)
+    SK("kreativ_selbst", "Eine Aufgabe erledige ich am liebsten genau so, wie sie vorgegeben ist.", true),
+    SK("aq", "Auch nach mehreren Rückschlägen hintereinander glaube ich weiter an meinen Weg."),
+    SK("aq", "Bei Problemen bleibe ich gelassen und suche Schritt für Schritt eine Lösung."),
+    SK("cq", "Ich lerne gern Gewohnheiten und Denkweisen aus anderen Kulturen kennen."),
+    SK("cq", "Mir fällt es leicht, mich auf andere Kommunikationsstile einzustellen."),
+    SK("cq", "Kulturelle Unterschiede machen mir im Umgang mit Menschen oft Mühe.", true),
+    SK("sq_sozial", "Ich merke schnell, wann jemand Unterstützung braucht, auch wenn er nichts sagt."),
+    SK("sq_sinn", "Ich habe Dinge, für die ich mich langfristig einsetze, auch ohne Gegenleistung."),
+    SK("dq", "Ich prüfe Berechtigungen, bevor ich eine neue App installiere."),
+    SK("dq", "Ich sichere wichtige Dateien regelmäßig."),
+    SK("koerper", "Ich lerne Tanzschritte oder Griffe durch Zuschauen schnell."),
+    SK("koerper", "Feine Handarbeit (Basteln, Reparieren, Instrument) fällt mir leicht."),
+    SK("kreativ_selbst", "Ich suche gezielt nach Wegen, Bekanntes anders zu machen.")
   ];
   // Remote Associates: ein Wort, das mit allen drei Wörtern ein Kompositum bildet.
   const RAT_ROH = [
