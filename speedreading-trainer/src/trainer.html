@@ -673,7 +673,7 @@ const advOpen=()=>!ADV||!HOSTED||IS_ADMIN||baseDone();
 /* Optional external storage: window.SR_STORAGE = {load():Promise<state|null>, save(state):Promise} (hosted app),
    otherwise the Claude artifact database is used when available. */
 const Store = {
-  backend:null, chain:Promise.resolve(), pending:null,
+  backend:null, loaded:false, chain:Promise.resolve(), pending:null,
   async connect(){
     try{
       if(window.SR_READY){ try{ await window.SR_READY; }catch(e){} }
@@ -685,16 +685,18 @@ const Store = {
       }
       if(!this.backend){ setSync("Fortschritt wird nur in diesem Browser gespeichert."); return; }
       const remote = await this.backend.load();
+      this.loaded=true;
       if(remote && remote.v && (remote.updatedAt||0) > (S.updatedAt||0)){ S=adopt(remote); localSave(S); render(); }
       else if(remote && remote.v && ADV && HOSTED){ ROOT=remote; }
       else if(S.updatedAt){ this.push(); }
       setSync("Fortschritt wird gespeichert und auf Handy und Rechner abgeglichen.");
-    }catch(e){ setSync("Speichern online gerade nicht möglich, der Fortschritt bleibt in diesem Browser."); }
+    }catch(e){ setSync(HOSTED?"Dein gespeicherter Fortschritt konnte gerade nicht geladen werden. Es wird nichts überschrieben. Bitte Seite neu laden oder neu anmelden.":"Speichern online gerade nicht möglich, der Fortschritt bleibt in diesem Browser."); }
     finally{ GATE.store=true; if(ADV) render(); }
   },
-  async refresh(){ if(!this.backend) return; try{ const r=await this.backend.load(); if(r&&r.v&&(r.updatedAt||0)>(S.updatedAt||0)&&!Run){ S=adopt(r); localSave(S); render(); } }catch(e){} },
+  async refresh(){ if(!this.backend) return; try{ const r=await this.backend.load(); const was=this.loaded; this.loaded=true; if(r&&r.v&&((r.updatedAt||0)>(S.updatedAt||0)||!was)&&!Run){ S=adopt(r); localSave(S); render(); setSync("Fortschritt wird gespeichert und auf Handy und Rechner abgeglichen."); } }catch(e){} },
   push(){
     if(!this.backend) return;
+    if(HOSTED && !this.loaded) return; // Nie schreiben, solange der gespeicherte Stand nicht geladen wurde (sonst würde ein leerer Stand ihn überschreiben).
     if(this.pending) return; this.pending=true;
     this.chain=this.chain.then(async()=>{ this.pending=false; try{ await this.backend.save(serial()); }catch(e){ setSync("Letzte Speicherung online fehlgeschlagen, wird beim nächsten Schritt erneut versucht."); } });
   }
