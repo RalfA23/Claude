@@ -27,7 +27,9 @@ p{margin:0}a{color:var(--accent)}
 .btn.primary{background:var(--accent);color:#06241f;border-color:var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
 select{font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
-.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;margin-top:12px;aspect-ratio:4/3;max-height:70vh}
+.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;margin-top:12px;aspect-ratio:4/3;max-height:75vh}
+.stage.hoch{aspect-ratio:3/4}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;font-family:var(--display);background:rgba(11,18,32,.5)}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
 .status{position:absolute;left:10px;bottom:10px;background:rgba(11,18,32,.8);border-radius:8px;padding:4px 10px;font-size:.9rem}
@@ -54,6 +56,7 @@ ul{margin:8px 0 0;padding-left:20px}
   <section class="card noprint">
     <div class="row">
       <label>Test <select id="test"></select></label>
+      <label>Kamera <select id="facing"><option value="environment">Rückkamera (Handy aufstellen)</option><option value="user">Frontkamera (Selfie)</option></select></label>
       <button class="btn" id="cam">Kamera starten</button>
       <label class="btn" for="file">Videodatei wählen</label><input type="file" id="file" accept="video/*" hidden>
     </div>
@@ -61,6 +64,7 @@ ul{margin:8px 0 0;padding-left:20px}
     <div class="stage" id="stage">
       <video id="video" playsinline muted></video>
       <canvas id="over"></canvas>
+      <div class="count" id="count" hidden></div>
       <div class="status" id="status">Noch keine Quelle gewählt.</div>
     </div>
     <div class="row" style="margin-top:12px">
@@ -89,7 +93,7 @@ ul{margin:8px 0 0;padding-left:20px}
     <button class="btn" id="clear" style="margin-top:10px">Verlauf löschen</button>
   </section>
 
-  <p class="note noprint">Hinweise: Ganzer Körper im Bild, gutes Licht, enge Kleidung, Kamera fest in Hüfthöhe. Die Winkel kommen aus einer Kamera und sind Schätzwerte (Abweichung einige Grad). Die Gelenkerkennung lädt beim ersten Start das Modell (MediaPipe) aus dem Netz. Der Verlauf liegt nur auf diesem Gerät.</p>
+  <p class="note noprint">Hinweise: Ganzer Körper im Bild, gutes Licht, enge Kleidung, Handy fest aufstellen (Hüfthöhe, 2 bis 3 m Abstand, Rückkamera, Hochformat passt für den ganzen Körper); nach „Messung starten“ bleiben 5 Sekunden, um in Position zu gehen. Die Winkel kommen aus einer Kamera und sind Schätzwerte (Abweichung einige Grad). Die Gelenkerkennung lädt beim ersten Start das Modell (MediaPipe) aus dem Netz. Der Verlauf liegt nur auf diesem Gerät.</p>
 </div>
 
 <script>
@@ -128,12 +132,15 @@ ul{margin:8px 0 0;padding-left:20px}
     try {
       stopSource(); endMeasure(false);
       await loadModel();
-      isCam = cam; $("stage").classList.toggle("mirror", cam);
+      var face = $("facing").value;
+      isCam = cam; $("stage").classList.toggle("mirror", cam && face === "user");
       if (cam) {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: face }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
         video.srcObject = stream;
       }
       await video.play();
+      await new Promise(function (ok) { if (video.videoWidth) ok(); else video.onloadedmetadata = ok; });
+      $("stage").classList.toggle("hoch", video.videoHeight > video.videoWidth);
       smooth = null; lastTs = -1; running = true; $("rec").disabled = false;
       status(cam ? "Kamera läuft. Stell dich so hin, dass dein ganzer Körper im Bild ist." : "Video läuft.");
       loop();
@@ -204,11 +211,17 @@ ul{margin:8px 0 0;padding-left:20px}
   }
 
   $("rec").onclick = function () {
+    $("rec").disabled = true;
+    if (!isCam) return startMeasure();
+    var n = 5, c = $("count"); c.hidden = false; c.textContent = n;
+    var iv = setInterval(function () { n--; if (n > 0) c.textContent = n; else { clearInterval(iv); c.hidden = true; startMeasure(); } }, 1000);
+  };
+  function startMeasure() {
     counter = new B.RepCounter(testSel.value); recording = true; startTime = Date.now();
     $("rec").disabled = true; $("stop").disabled = false; testSel.disabled = true; $("result").hidden = true;
     status("Messung läuft: 0 Wdh.");
     if (!isCam) { video.currentTime = 0; video.play(); }
-  };
+  }
   $("stop").onclick = function () { endMeasure(true); };
 
   var current = null;
