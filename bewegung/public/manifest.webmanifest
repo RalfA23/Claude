@@ -1,0 +1,14 @@
+{
+  "name": "Bewegungsanalyse",
+  "short_name": "Bewegung",
+  "description": "Bewegungsanalyse per Kamera: Gelenkwinkel, Symmetrie und Bericht, alles lokal im Browser.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
