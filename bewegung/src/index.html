@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Bewegungsanalyse</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<script src="logik.js"></script>
+<style>
+:root{box-sizing:border-box;--bg:#0b1220;--surface:#121b2c;--surface2:#18243a;--fg:#e6edf5;--muted:#8fa0b6;--line:#24324a;--accent:#7fd1c1;--left:#f2a65a;--right:#6cc4f2;--warn:#f2c38b;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2}
+h1{font-size:clamp(1.8rem,5vw,2.5rem)}h2{font-size:1.25rem}
+p{margin:0}a{color:var(--accent)}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:14px}
+.muted{color:var(--muted)}.lede{color:var(--muted);max-width:62ch;margin-top:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:inherit;font-weight:700;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);color:#06241f;border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+select{font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;margin-top:12px;aspect-ratio:4/3;max-height:70vh}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
+.status{position:absolute;left:10px;bottom:10px;background:rgba(11,18,32,.8);border-radius:8px;padding:4px 10px;font-size:.9rem}
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.tile{background:var(--surface2);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:1.7rem;font-family:var(--display)}
+.tile span{font-size:.8rem;color:var(--muted)}
+.l{color:var(--left)}.r{color:var(--right)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.95rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700;font-size:.8rem}
+ul{margin:8px 0 0;padding-left:20px}
+.hist button{margin:4px 6px 0 0}
+.note{font-size:.85rem;color:var(--muted);margin-top:16px}
+@media print{body{background:#fff;color:#000}.noprint,.stage,.live{display:none!important}.card{border:1px solid #999;background:#fff}.muted,th{color:#444}.l,.r{color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back noprint" href="../gesundheit/">← Gesundheit</a>
+  <h1>Bewegungsanalyse</h1>
+  <p class="lede">Die Kamera erkennt dein Körpergerüst und misst Gelenkwinkel, Bewegungsausmaß und Seitenunterschiede. Alles läuft in deinem Browser. Das Video wird nicht hochgeladen. Eine Orientierung für Training und Beweglichkeit, kein medizinisches Gerät.</p>
+
+  <section class="card noprint">
+    <div class="row">
+      <label>Test <select id="test"></select></label>
+      <button class="btn" id="cam">Kamera starten</button>
+      <label class="btn" for="file">Videodatei wählen</label><input type="file" id="file" accept="video/*" hidden>
+    </div>
+    <p class="muted" id="hint" style="margin-top:8px"></p>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="over"></canvas>
+      <div class="status" id="status">Noch keine Quelle gewählt.</div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="rec" disabled>Messung starten</button>
+      <button class="btn" id="stop" disabled>Messung beenden</button>
+      <span class="muted"><span class="l">■</span> links &nbsp;<span class="r">■</span> rechts</span>
+    </div>
+    <div class="live" id="live"></div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2 id="rtitle"></h2>
+    <p class="muted" id="rmeta"></p>
+    <div class="live" id="rtiles"></div>
+    <ul id="rnotes"></ul>
+    <table><thead><tr><th>Wdh.</th><th class="l">Links °</th><th class="r">Rechts °</th><th>Dauer s</th></tr></thead><tbody id="rtable"></tbody></table>
+    <div class="row noprint" style="margin-top:12px">
+      <button class="btn primary" id="print">Bericht drucken oder als PDF</button>
+      <button class="btn" id="copy">Bericht kopieren</button>
+    </div>
+  </section>
+
+  <section class="card noprint" id="histCard" hidden>
+    <h2>Frühere Messungen</h2>
+    <div class="hist" id="hist"></div>
+    <button class="btn" id="clear" style="margin-top:10px">Verlauf löschen</button>
+  </section>
+
+  <p class="note noprint">Hinweise: Ganzer Körper im Bild, gutes Licht, enge Kleidung, Kamera fest in Hüfthöhe. Die Winkel kommen aus einer Kamera und sind Schätzwerte (Abweichung einige Grad). Die Gelenkerkennung lädt beim ersten Start das Modell (MediaPipe) aus dem Netz. Der Verlauf liegt nur auf diesem Gerät.</p>
+</div>
+
+<script>
+(function () {
+  var B = window.Bewegung;
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $("video"), over = $("over"), ctx = over.getContext("2d");
+  var testSel = $("test");
+  Object.keys(B.TESTS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = B.TESTS[k].name; testSel.appendChild(o); });
+  function showHint() { var t = B.TESTS[testSel.value]; $("hint").textContent = t.view + " Gemessen wird: " + t.measure + "."; }
+  testSel.onchange = showHint; showHint();
+
+  var landmarker = null, stream = null, running = false, recording = false, counter = null, prev = null, startTime = 0, lastTs = -1, smooth = null, isCam = false, fileUrl = null;
+  var BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+  function status(t) { $("status").textContent = t; }
+
+  async function loadModel() {
+    if (landmarker) return landmarker;
+    status("Lade Erkennungsmodell …");
+    var base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+    var mod = await import(base + "/vision_bundle.mjs");
+    var fileset = await mod.FilesetResolver.forVisionTasks(base + "/wasm");
+    var opts = function (delegate) { return { baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: delegate }, runningMode: "VIDEO", numPoses: 1 }; };
+    try { landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch (e) { landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts("CPU")); }
+    return landmarker;
+  }
+
+  function stopSource() {
+    running = false;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+    video.pause(); video.srcObject = null; video.removeAttribute("src"); video.loop = false;
+  }
+  async function begin(cam) {
+    try {
+      stopSource(); endMeasure(false);
+      await loadModel();
+      isCam = cam; $("stage").classList.toggle("mirror", cam);
+      if (cam) {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        video.srcObject = stream;
+      }
+      await video.play();
+      smooth = null; lastTs = -1; running = true; $("rec").disabled = false;
+      status(cam ? "Kamera läuft. Stell dich so hin, dass dein ganzer Körper im Bild ist." : "Video läuft.");
+      loop();
+    } catch (e) { status("Fehler: " + (e && e.message ? e.message : e)); }
+  }
+  $("cam").onclick = function () { begin(true); };
+  $("file").onchange = async function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    stopSource(); fileUrl = URL.createObjectURL(f); video.src = fileUrl; video.loop = false;
+    video.onended = function () { if (recording) endMeasure(true); };
+    await begin(false);
+    ev.target.value = "";
+  };
+
+  function loop() {
+    if (!running) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      if (over.width !== video.videoWidth) { over.width = video.videoWidth; over.height = video.videoHeight; }
+      var ts = performance.now();
+      if (ts > lastTs) {
+        lastTs = ts;
+        var res = landmarker.detectForVideo(video, ts);
+        ctx.clearRect(0, 0, over.width, over.height);
+        if (res.landmarks && res.landmarks[0]) handle(res.landmarks[0], res.worldLandmarks && res.worldLandmarks[0], ts);
+        else { status("Keine Person erkannt."); renderLive(null); }
+      }
+    }
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
+  }
+
+  function handle(img, world, ts) {
+    smooth = B.smoothLandmarks(smooth, img, 0.5);
+    draw(smooth);
+    // Angles from world coordinates (metres, hip centred) are more reliable than the flat image coordinates.
+    var src = world ? world.map(function (p, i) { return { x: p.x, y: p.y, z: p.z, visibility: img[i].visibility }; }) : smooth;
+    if (!world) src = smooth;
+    var test = testSel.value, v = B.frameValues(test, src);
+    if (v && world) { var vi = B.frameValues(test, smooth); if (vi && vi.extra && v.extra) v.extra.knie = vi.extra.knie; }
+    renderLive(v);
+    if (!v) { status("Ganzer Körper nicht sichtbar."); return; }
+    status(recording ? "Messung läuft: " + counter.reps.length + " Wdh." : "Bereit.");
+    if (recording) { var rep = counter.push(v, ts); if (rep) status("Wiederholung " + rep.nr + " erkannt."); }
+  }
+
+  function draw(lm) {
+    var w = over.width, h = over.height;
+    ctx.lineWidth = Math.max(3, w / 220); ctx.lineCap = "round";
+    BONES.forEach(function (b) {
+      var a = lm[b[0]], c = lm[b[1]]; if (a.visibility < 0.4 || c.visibility < 0.4) return;
+      ctx.strokeStyle = (b[0] % 2 === 1 && b[1] % 2 === 1) || b[0] === 11 && b[1] === 23 ? "#f2a65a" : "#6cc4f2";
+      if (b[0] === 11 && b[1] === 12 || b[0] === 23 && b[1] === 24) ctx.strokeStyle = "#cfd8e3";
+      ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(c.x * w, c.y * h); ctx.stroke();
+    });
+    [11,12,13,14,15,16,23,24,25,26,27,28].forEach(function (i) {
+      var p = lm[i]; if (p.visibility < 0.4) return;
+      ctx.fillStyle = i % 2 === 1 ? "#f2a65a" : "#6cc4f2";
+      ctx.beginPath(); ctx.arc(p.x * w, p.y * h, Math.max(4, w / 140), 0, 7); ctx.fill();
+    });
+  }
+
+  function renderLive(v) {
+    var t = B.TESTS[testSel.value], el = $("live");
+    if (!v) { el.innerHTML = ""; return; }
+    var f = function (x) { return Math.round(x) + "°"; };
+    el.innerHTML = '<div class="tile l"><b>' + f(v.l) + '</b><span>links</span></div><div class="tile r"><b>' + f(v.r) + '</b><span>rechts</span></div>' +
+      '<div class="tile"><b>' + Math.round(B.symmetry(v.l, v.r)) + ' %</b><span>Symmetrie jetzt</span></div>' +
+      '<div class="tile"><b>' + f(v.extra.rumpf) + '</b><span>Rumpfneigung</span></div>';
+  }
+
+  $("rec").onclick = function () {
+    counter = new B.RepCounter(testSel.value); recording = true; startTime = Date.now();
+    $("rec").disabled = true; $("stop").disabled = false; testSel.disabled = true; $("result").hidden = true;
+    status("Messung läuft: 0 Wdh.");
+    if (!isCam) { video.currentTime = 0; video.play(); }
+  };
+  $("stop").onclick = function () { endMeasure(true); };
+
+  var current = null;
+  function endMeasure(show) {
+    if (!recording) return;
+    recording = false; $("stop").disabled = true; $("rec").disabled = !running; testSel.disabled = false;
+    if (!show) return;
+    var test = testSel.value, s = B.summarize(test, counter.reps);
+    current = { zeit: startTime, test: test, summary: s, reps: counter.reps.map(function (r) { return { nr: r.nr, l: r.l, r: r.r, dauer: r.dauer }; }) };
+    showResult(current);
+    if (s.wdh) saveHistory(current);
+    status("Messung beendet.");
+  }
+
+  function fmtDate(t) { return new Date(t).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }); }
+  function showResult(m) {
+    var s = m.summary;
+    $("result").hidden = false;
+    $("rtitle").textContent = "Ergebnis: " + s.name;
+    $("rmeta").textContent = fmtDate(m.zeit) + " · " + s.wdh + " Wiederholungen";
+    var f = function (x) { return x == null ? "–" : Math.round(x) + "°"; };
+    $("rtiles").innerHTML = s.wdh ? '<div class="tile l"><b>' + f(s.maxL) + '</b><span>links, Maximum (Ø ' + f(s.links) + ')</span></div><div class="tile r"><b>' + f(s.maxR) + '</b><span>rechts, Maximum (Ø ' + f(s.rechts) + ')</span></div><div class="tile"><b>' + s.symmetrie + ' %</b><span>Symmetrie</span></div><div class="tile"><b>' + s.dauer + ' s</b><span>Ø Dauer je Wdh.</span></div>' : "";
+    $("rnotes").innerHTML = s.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
+    $("rtable").innerHTML = m.reps.map(function (r) { return "<tr><td>" + r.nr + '</td><td class="l">' + Math.round(r.l) + '</td><td class="r">' + Math.round(r.r) + "</td><td>" + r.dauer + "</td></tr>"; }).join("");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function reportText(m) {
+    var s = m.summary, L = ["Bewegungsanalyse: " + s.name, fmtDate(m.zeit), "Wiederholungen: " + s.wdh];
+    if (s.wdh) { L.push("Links max " + s.maxL + "° (Ø " + s.links + "°), rechts max " + s.maxR + "° (Ø " + s.rechts + "°)", "Symmetrie " + s.symmetrie + " %, Ø Dauer " + s.dauer + " s"); }
+    s.hinweise.forEach(function (h) { L.push("- " + h); });
+    m.reps.forEach(function (r) { L.push("Wdh. " + r.nr + ": links " + r.l + "°, rechts " + r.r + "°, " + r.dauer + " s"); });
+    L.push("Schätzwerte aus Kamerabild, kein medizinisches Gerät.");
+    return L.join("\n");
+  }
+  $("print").onclick = function () { window.print(); };
+  $("copy").onclick = function () {
+    if (!current) return;
+    var t = reportText(current);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $("copy").textContent = "Kopiert ✓"; }, function () { window.prompt("Bericht kopieren:", t); });
+  };
+
+  var KEY = "bewegung.verlauf";
+  function readHistory() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+  function saveHistory(m) { var h = readHistory(); h.unshift(m); try { localStorage.setItem(KEY, JSON.stringify(h.slice(0, 30))); } catch (e) {} renderHistory(); }
+  function renderHistory() {
+    var h = readHistory(); $("histCard").hidden = !h.length;
+    $("hist").innerHTML = ""; 
+    h.forEach(function (m, i) {
+      var b = document.createElement("button"); b.className = "btn";
+      b.textContent = fmtDate(m.zeit) + " · " + m.summary.name + " · Symmetrie " + (m.summary.symmetrie == null ? "–" : m.summary.symmetrie + " %");
+      b.onclick = function () { current = m; showResult(m); };
+      $("hist").appendChild(b);
+    });
+  }
+  $("clear").onclick = function () { localStorage.removeItem(KEY); renderHistory(); };
+  renderHistory();
+  window.addEventListener("pagehide", stopSource);
+})();
+</script>
+</body>
+</html>
