@@ -26,11 +26,9 @@
   .arrow { cursor:pointer; }
   .arrow.hint .body { animation:pulse .7s ease-in-out 3; }
   .arrow.hint .tip { fill:#5b6cff; }
-  .arrow.shake { animation:shake .35s; }
-  .arrow.shake .body { stroke:#ff4d4d !important; }
-  .arrow.shake .tip { fill:#ff4d4d !important; }
+  .arrow.bump .body { stroke:#ff4d4d !important; }
+  .arrow.bump .tip { fill:#ff4d4d !important; }
   @keyframes pulse { 50% { stroke-width:5; stroke:#5b6cff; } }
-  @keyframes shake { 20%{transform:translate(-4px,0)} 40%{transform:translate(4px,0)} 60%{transform:translate(-3px,0)} 80%{transform:translate(3px,0)} }
   .msg { text-align:center; margin:12px 0 0; min-height:48px; }
   .msg b { font-size:20px; display:block; }
   .tools { display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
@@ -41,7 +39,7 @@
 <div class="wrap">
   <a class="back" href="../spiele/">← Spiele</a>
   <h1>Pfeile</h1>
-  <p class="lede">Tippe einen Pfeil an, und er fährt in Pfeilrichtung vom Feld. Aber nur, wenn ihm nichts im Weg steht.</p>
+  <p class="lede">Tippe einen Pfeil an, und er schlängelt sich in Pfeilrichtung vom Feld. Aber nur, wenn ihm nichts im Weg steht.</p>
   <div class="bar">
     <span class="pill" id="lvl">Level 1</span>
     <span class="pill hearts" id="hearts">❤️❤️❤️</span>
@@ -55,7 +53,7 @@
     <button id="bPrev">◀ Level</button>
     <button id="bNext">Level ▶</button>
   </div>
-  <p class="help">Ein Fehlgriff kostet ein Herz. Sind alle drei weg, wird das Level neu gemischt. Dein höchstes Level wird auf diesem Gerät gespeichert.</p>
+  <p class="help">Ein Fehlgriff kostet ein Herz. Sind alle drei weg, beginnt das Level von vorn. Dein höchstes Level wird auf diesem Gerät gespeichert. Version 5</p>
 </div>
 <script>
 /*ENGINE*/
@@ -135,7 +133,7 @@
     arrows.forEach(function (a) {
       var col = COLORS[0];
       var g = mk("g", { "class": "arrow", "data-id": a.id });
-      var hit = mk("polyline", { points: centers(a).map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 1.1, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var hit = mk("polyline", { points: centers(a).map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 0.95, "stroke-linecap": "round", "stroke-linejoin": "round" });
       var body = mk("polyline", { "class": "body", fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
       var tip = mk("polygon", { "class": "tip", fill: col });
       setShape(body, tip, centers(a));
@@ -145,31 +143,54 @@
     });
   }
 
+  // Bahn des Pfeils: seine eigene Linie, dann vom Kopf aus "ahead" Einheiten geradeaus
+  function track(a, ahead) {
+    var d = headDir(a), q = centers(a), hq = q[q.length - 1];
+    q.push([hq[0] + d[0] * ahead, hq[1] + d[1] * ahead]);
+    return q;
+  }
+  function moveTo(g, q, len, off) { setShape(g.querySelector(".body"), g.querySelector(".tip"), window_(q, off, off + len)); }
+
+  // Der Kopf zieht voran, der Körper folgt durch jede Kurve der eigenen Linie bis über den Rand
+  function slideOut(a, g) {
+    var d = headDir(a), h = centers(a).pop(), len = (a.cells.length - 1) * S;
+    var out = (d[0] > 0 ? W * S - h[0] : d[0] < 0 ? h[0] : d[1] > 0 ? H * S - h[1] : h[1]) + len + S;
+    var q = track(a, out + S), t0 = null;
+    g.classList.remove("bump", "hint");
+    g.style.pointerEvents = "none";
+    requestAnimationFrame(function step(t) {
+      if (t0 === null) t0 = t;
+      var off = (t - t0) * 0.25 * (1 + (t - t0) / 900);
+      if (off >= out) { g.remove(); return; }
+      moveTo(g, q, len, off);
+      requestAnimationFrame(step);
+    });
+  }
+
+  // Blockiert: bis ans Hindernis kriechen, anstoßen, auf demselben Weg zurück
+  function bump(a, g) {
+    if (a.moving) return;
+    a.moving = true;
+    var len = (a.cells.length - 1) * S, reach = freeCells(a, arrows, W, H) * S + S * 0.4;
+    var q = track(a, reach + S), t0 = null, half = Math.max(140, reach / 0.35);
+    g.classList.remove("hint"); g.classList.add("bump");
+    requestAnimationFrame(function step(t) {
+      if (t0 === null) t0 = t;
+      var p = (t - t0) / half;
+      if (p >= 2) { setShape(g.querySelector(".body"), g.querySelector(".tip"), centers(a)); g.classList.remove("bump"); a.moving = false; return; }
+      moveTo(g, q, len, reach * (p < 1 ? p : 2 - p));
+      requestAnimationFrame(step);
+    });
+  }
+
   function tap(a, g) {
-    if (busy || a.gone) return;
+    if (busy || a.gone || a.moving) return;
     if (canExit(a, arrows, W, H)) {
       a.gone = true;
-      var d = headDir(a), q = centers(a), hq = q[q.length - 1];
-      var len = 0, i;
-      for (i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-      // Verlängerung geradeaus vom Kopf bis über den Rand hinaus plus Körperlänge
-      var out = (d[0] > 0 ? W * S - hq[0] : d[0] < 0 ? hq[0] : d[1] > 0 ? H * S - hq[1] : hq[1]) + len + S;
-      q.push([hq[0] + d[0] * out, hq[1] + d[1] * out]);
-      var total = len + out, body = g.querySelector(".body"), tip = g.querySelector(".tip");
-      g.style.pointerEvents = "none";
-      var t0 = null, speed = 0.9; // Pixel (im Feld) pro Millisekunde
-      var step = function (t) {
-        if (t0 === null) t0 = t;
-        var off = (t - t0) * speed * (1 + (t - t0) / 400);
-        if (off >= total - len) { g.remove(); return; }
-        var w = window_(q, off, off + len);
-        if (w.length >= 2) setShape(body, tip, w);
-        requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+      slideOut(a, g);
       if (stats() === 0) won();
     } else {
-      g.classList.remove("shake"); void g.getBoundingClientRect(); g.classList.add("shake");
+      bump(a, g);
       if (navigator.vibrate) navigator.vibrate(40);
       lives--;
       stats();

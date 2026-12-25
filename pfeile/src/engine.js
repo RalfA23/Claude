@@ -33,8 +33,14 @@ export function occupied(arrows, skip) {
 }
 
 export function canExit(a, arrows, w, h) {
-  const occ = occupied(arrows, a);
-  return ray(a, w, h).every(c => !occ.has(c[0] + "," + c[1]));
+  return freeCells(a, arrows, w, h) === Infinity;
+}
+
+// Freie Zellen vor dem Kopf bis zum ersten Hindernis (auch der eigene Körper zählt), Infinity bei freiem Weg.
+export function freeCells(a, arrows, w, h) {
+  const occ = occupied(arrows.concat(a), null);
+  const i = ray(a, w, h).findIndex(c => occ.has(c[0] + "," + c[1]));
+  return i < 0 ? Infinity : i;
 }
 
 // Erzeugt ein garantiert lösbares Feld: Pfeile werden nacheinander gesetzt, der Weg eines neuen Pfeils darf
@@ -82,7 +88,8 @@ export function generate(w, h, seed, maxLen, mask) {
       let placed = false;
       for (const p of rand() < 0.5 ? [path, path.slice().reverse()] : [path.slice().reverse(), path]) {
         const a = { cells: p };
-        if (ray(a, w, h).every(c => !occ.has(key(c[0], c[1])))) {
+        // weder ein früher gesetzter Pfeil noch der eigene Körper darf im Weg liegen
+        if (ray(a, w, h).every(c => !occ.has(key(c[0], c[1])) && !mine.has(key(c[0], c[1])))) {
           arrows.push(a);
           for (const c of p) occ.add(key(c[0], c[1]));
           placed = true;
