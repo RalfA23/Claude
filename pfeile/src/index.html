@@ -95,6 +95,35 @@
   }
 
   function info0() { return levelInfo(level); }
+  function centers(a) { return a.cells.map(function (c) { return [c[0] * S + S / 2, c[1] * S + S / 2]; }); }
+  // Zeichnet Körper und Spitze entlang der Punktfolge q (Kopf = letzter Punkt)
+  function setShape(body, tip, q) {
+    var n = q.length, hx = q[n - 1][0], hy = q[n - 1][1];
+    var dx = hx - q[n - 2][0], dy = hy - q[n - 2][1], l = Math.hypot(dx, dy) || 1;
+    dx /= l; dy /= l;
+    var pts = q.slice(0, n - 1).map(function (z) { return z.join(","); });
+    pts.push((hx - dx * 2) + "," + (hy - dy * 2));
+    body.setAttribute("points", pts.join(" "));
+    var px = -dy, py = dx;
+    tip.setAttribute("points", [
+      (hx + dx * 6) + "," + (hy + dy * 6),
+      (hx - dx * 1.5 + px * 3.6) + "," + (hy - dy * 1.5 + py * 3.6),
+      (hx - dx * 1.5 - px * 3.6) + "," + (hy - dy * 1.5 - py * 3.6)].join(" "));
+  }
+  // Punkt bei Bogenlänge t auf der Folge q
+  function window_(q, t0, t1) {
+    var out = [], acc = 0, i;
+    function at(i, f) { return [q[i][0] + (q[i + 1][0] - q[i][0]) * f, q[i][1] + (q[i + 1][1] - q[i][1]) * f]; }
+    for (i = 0; i < q.length - 1; i++) {
+      var l = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]), s0 = acc, s1 = acc + l;
+      if (s1 > t0 && s0 < t1) {
+        if (!out.length) out.push(at(i, Math.max(0, (t0 - s0) / l)));
+        out.push(at(i, Math.min(1, (t1 - s0) / l)));
+      }
+      acc = s1;
+    }
+    return out;
+  }
   function draw() {
     var svg = $("svg");
     svg.replaceChildren();
@@ -106,19 +135,10 @@
     arrows.forEach(function (a) {
       var col = COLORS[0];
       var g = mk("g", { "class": "arrow", "data-id": a.id });
-      var pts = a.cells.map(function (c) { return (c[0] * S + S / 2) + "," + (c[1] * S + S / 2); });
-      var d = headDir(a), hc = a.cells[a.cells.length - 1];
-      var hx = hc[0] * S + S / 2, hy = hc[1] * S + S / 2;
-      // Linie endet kurz vor der Spitze, Spitze als Dreieck
-      var lastPts = pts.slice();
-      lastPts[lastPts.length - 1] = (hx - d[0] * 2) + "," + (hy - d[1] * 2);
-      var hit = mk("polyline", { points: pts.join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 1.1, "stroke-linecap": "round", "stroke-linejoin": "round" });
-      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
-      var px = -d[1], py = d[0];
-      var tip = mk("polygon", { "class": "tip", fill: col, points: [
-        (hx + d[0] * 6) + "," + (hy + d[1] * 6),
-        (hx - d[0] * 1.5 + px * 3.6) + "," + (hy - d[1] * 1.5 + py * 3.6),
-        (hx - d[0] * 1.5 - px * 3.6) + "," + (hy - d[1] * 1.5 - py * 3.6)].join(" ") });
+      var hit = mk("polyline", { points: centers(a).map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 1.1, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var body = mk("polyline", { "class": "body", fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var tip = mk("polygon", { "class": "tip", fill: col });
+      setShape(body, tip, centers(a));
       g.appendChild(hit); g.appendChild(body); g.appendChild(tip);
       g.addEventListener("click", function () { tap(a, g); });
       svg.appendChild(g);
@@ -129,15 +149,22 @@
     if (busy || a.gone) return;
     if (canExit(a, arrows, W, H)) {
       a.gone = true;
-      var d = headDir(a), dist = (d[0] ? (d[0] > 0 ? W - a.cells[a.cells.length - 1][0] : a.cells[a.cells.length - 1][0] + 1) : (d[1] > 0 ? H - a.cells[a.cells.length - 1][1] : a.cells[a.cells.length - 1][1] + 1)) + a.cells.length + 1;
+      var d = headDir(a), q = centers(a), hq = q[q.length - 1];
+      var len = 0, i;
+      for (i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
+      // Verlängerung geradeaus vom Kopf bis über den Rand hinaus plus Körperlänge
+      var out = (d[0] > 0 ? W * S - hq[0] : d[0] < 0 ? hq[0] : d[1] > 0 ? H * S - hq[1] : hq[1]) + len + S;
+      q.push([hq[0] + d[0] * out, hq[1] + d[1] * out]);
+      var total = len + out, body = g.querySelector(".body"), tip = g.querySelector(".tip");
       g.style.pointerEvents = "none";
-      var t0 = null, tot = dist * S, dur = 650;
+      var t0 = null, speed = 0.9; // Pixel (im Feld) pro Millisekunde
       var step = function (t) {
         if (t0 === null) t0 = t;
-        var p = Math.min(1, (t - t0) / dur), e = p * p;
-        g.setAttribute("transform", "translate(" + d[0] * tot * e + " " + d[1] * tot * e + ")");
-        g.setAttribute("opacity", String(1 - p * p * p));
-        if (p < 1) requestAnimationFrame(step); else g.remove();
+        var off = (t - t0) * speed * (1 + (t - t0) / 400);
+        if (off >= total - len) { g.remove(); return; }
+        var w = window_(q, off, off + len);
+        if (w.length >= 2) setShape(body, tip, w);
+        requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
       if (stats() === 0) won();
