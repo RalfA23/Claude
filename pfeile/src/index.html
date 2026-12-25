@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pfeile</title>
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root { color-scheme: dark; --bg:#14161c; --card:#1d2029; --ink:#eceff4; --mute:#8b93a7; }
+  :root { color-scheme: light; --bg:#ffffff; --card:#e8ebfb; --ink:#12122b; --mute:#6b7088; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
   .wrap { max-width:640px; margin:0 auto; padding:14px 14px 28px; }
@@ -18,17 +18,18 @@
   .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; flex-wrap:wrap; }
   .pill { background:var(--card); border-radius:999px; padding:6px 12px; font-weight:600; font-size:14px; }
   .hearts { letter-spacing:2px; }
-  button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #2c3040; border-radius:10px; padding:8px 12px; cursor:pointer; }
+  button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #d5d9f0; border-radius:10px; padding:8px 12px; cursor:pointer; }
   button:active { transform:scale(.97); }
-  button.primary { background:#ffd166; color:#1a1500; border-color:#ffd166; font-weight:700; }
-  .board { background:var(--card); border-radius:16px; padding:8px; touch-action:manipulation; }
+  button.primary { background:#5b6cff; color:#fff; border-color:#5b6cff; font-weight:700; }
+  .board { border-radius:16px; padding:4px 0; touch-action:manipulation; }
   svg { display:block; width:100%; height:auto; user-select:none; }
   .arrow { cursor:pointer; }
   .arrow.hint .body { animation:pulse .7s ease-in-out 3; }
+  .arrow.hint .tip { fill:#5b6cff; }
   .arrow.shake { animation:shake .35s; }
   .arrow.shake .body { stroke:#ff4d4d !important; }
   .arrow.shake .tip { fill:#ff4d4d !important; }
-  @keyframes pulse { 50% { stroke-width:8; filter:brightness(1.6); } }
+  @keyframes pulse { 50% { stroke-width:5; stroke:#5b6cff; } }
   @keyframes shake { 20%{transform:translate(-4px,0)} 40%{transform:translate(4px,0)} 60%{transform:translate(-3px,0)} 80%{transform:translate(3px,0)} }
   .msg { text-align:center; margin:12px 0 0; min-height:48px; }
   .msg b { font-size:20px; display:block; }
@@ -60,12 +61,13 @@
 /*ENGINE*/
 (function () {
   "use strict";
-  var NS = "http://www.w3.org/2000/svg", S = 40;
-  var COLORS = ["#ff7a59", "#4fd1c5", "#ffd166", "#a78bfa", "#60a5fa", "#f472b6", "#84cc16", "#fb923c"];
+  var NS = "http://www.w3.org/2000/svg", S = 20;
+  var COLORS = ["#12122b"];
   var $ = function (id) { return document.getElementById(id); };
   var KEY = "pfeile-level";
   var level = Math.max(1, parseInt(localStorage.getItem(KEY) || "1", 10) || 1);
-  var best = level;
+  var hl = parseInt((location.hash || "").slice(1), 10); if (hl > 0) level = hl;
+  var best = Math.max(level, hl || 0);
   var W, H, arrows, lives, busy, nonce = 0;
 
   function mk(tag, attrs) {
@@ -75,9 +77,9 @@
   }
 
   function start(newSeed) {
-    var sz = levelSize(level); W = sz[0]; H = sz[1];
+    var info = levelInfo(level); W = info.w; H = info.h;
     if (newSeed) nonce++;
-    arrows = generate(W, H, level * 7919 + nonce * 104729);
+    arrows = generate(W, H, level * 7919 + nonce * 104729, info.maxLen, shapeMask(info.shape, W, H));
     lives = 3; busy = false;
     $("msg").textContent = "";
     draw();
@@ -92,29 +94,31 @@
     return n;
   }
 
+  function info0() { return levelInfo(level); }
   function draw() {
     var svg = $("svg");
     svg.replaceChildren();
     svg.setAttribute("viewBox", "0 0 " + W * S + " " + H * S);
     // Punktraster
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
-      svg.appendChild(mk("circle", { cx: x * S + S / 2, cy: y * S + S / 2, r: 1.5, fill: "#343a4d" }));
+    var mk2 = shapeMask(info0().shape, W, H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (mk2(x, y))
+      svg.appendChild(mk("circle", { cx: x * S + S / 2, cy: y * S + S / 2, r: 0.7, fill: "#d5d9f0" }));
     arrows.forEach(function (a) {
-      var col = COLORS[a.id % COLORS.length];
+      var col = COLORS[0];
       var g = mk("g", { "class": "arrow", "data-id": a.id });
       var pts = a.cells.map(function (c) { return (c[0] * S + S / 2) + "," + (c[1] * S + S / 2); });
       var d = headDir(a), hc = a.cells[a.cells.length - 1];
       var hx = hc[0] * S + S / 2, hy = hc[1] * S + S / 2;
       // Linie endet kurz vor der Spitze, Spitze als Dreieck
       var lastPts = pts.slice();
-      lastPts[lastPts.length - 1] = (hx - d[0] * 4) + "," + (hy - d[1] * 4);
-      var hit = mk("polyline", { points: pts.join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 0.9, "stroke-linecap": "round", "stroke-linejoin": "round" });
-      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      lastPts[lastPts.length - 1] = (hx - d[0] * 2) + "," + (hy - d[1] * 2);
+      var hit = mk("polyline", { points: pts.join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 1.1, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
       var px = -d[1], py = d[0];
       var tip = mk("polygon", { "class": "tip", fill: col, points: [
-        (hx + d[0] * 11) + "," + (hy + d[1] * 11),
-        (hx - d[0] * 3 + px * 8) + "," + (hy - d[1] * 3 + py * 8),
-        (hx - d[0] * 3 - px * 8) + "," + (hy - d[1] * 3 - py * 8)].join(" ") });
+        (hx + d[0] * 6) + "," + (hy + d[1] * 6),
+        (hx - d[0] * 1.5 + px * 3.6) + "," + (hy - d[1] * 1.5 + py * 3.6),
+        (hx - d[0] * 1.5 - px * 3.6) + "," + (hy - d[1] * 1.5 - py * 3.6)].join(" ") });
       g.appendChild(hit); g.appendChild(body); g.appendChild(tip);
       g.addEventListener("click", function () { tap(a, g); });
       svg.appendChild(g);
