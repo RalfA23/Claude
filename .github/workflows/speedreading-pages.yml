@@ -3,9 +3,9 @@ name: Trainer veröffentlichen (Lesetraining und Schachtraining)
 on:
   push:
     branches: [main]
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   pull_request:
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -66,6 +66,9 @@ jobs:
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Flipper testen und bauen
         working-directory: flipper
+        run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
+      - name: Pfeile testen und bauen
+        working-directory: pfeile
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Hundeleben testen und bauen
         working-directory: hund
@@ -136,6 +139,7 @@ jobs:
           cp -r poker/dist site/poker
           cp -r flipper/dist site/flipper
           cp -r hund/dist site/hund
+          cp -r pfeile/dist site/pfeile
           cp -r spiele/dist site/spiele
           cp -r iqtest/dist site/iqtest
           cp -r lernen/dist site/lernen

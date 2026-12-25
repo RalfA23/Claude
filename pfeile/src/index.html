@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pfeile</title>
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --bg:#14161c; --card:#1d2029; --ink:#eceff4; --mute:#8b93a7; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+  .wrap { max-width:640px; margin:0 auto; padding:14px 14px 28px; }
+  .back { color:var(--mute); text-decoration:none; font-size:14px; }
+  h1 { margin:6px 0 2px; font-size:26px; }
+  .lede { color:var(--mute); margin:0 0 10px; font-size:14px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px; flex-wrap:wrap; }
+  .pill { background:var(--card); border-radius:999px; padding:6px 12px; font-weight:600; font-size:14px; }
+  .hearts { letter-spacing:2px; }
+  button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #2c3040; border-radius:10px; padding:8px 12px; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  button.primary { background:#ffd166; color:#1a1500; border-color:#ffd166; font-weight:700; }
+  .board { background:var(--card); border-radius:16px; padding:8px; touch-action:manipulation; }
+  svg { display:block; width:100%; height:auto; user-select:none; }
+  .arrow { cursor:pointer; transition:transform .55s cubic-bezier(.5,0,.9,.5), opacity .55s; }
+  .arrow.hint .body { animation:pulse .7s ease-in-out 3; }
+  .arrow.shake { animation:shake .35s; }
+  .arrow.shake .body { stroke:#ff4d4d !important; }
+  .arrow.shake .tip { fill:#ff4d4d !important; }
+  @keyframes pulse { 50% { stroke-width:11; filter:brightness(1.6); } }
+  @keyframes shake { 20%{transform:translate(-4px,0)} 40%{transform:translate(4px,0)} 60%{transform:translate(-3px,0)} 80%{transform:translate(3px,0)} }
+  .msg { text-align:center; margin:12px 0 0; min-height:48px; }
+  .msg b { font-size:20px; display:block; }
+  .tools { display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  .help { color:var(--mute); font-size:13px; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../spiele/">← Spiele</a>
+  <h1>Pfeile</h1>
+  <p class="lede">Tippe einen Pfeil an, und er fährt in Pfeilrichtung vom Feld. Aber nur, wenn ihm nichts im Weg steht.</p>
+  <div class="bar">
+    <span class="pill" id="lvl">Level 1</span>
+    <span class="pill hearts" id="hearts">❤️❤️❤️</span>
+    <span class="pill" id="left">0 übrig</span>
+  </div>
+  <div class="board"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="msg" id="msg"></div>
+  <div class="tools">
+    <button id="bHint">💡 Tipp</button>
+    <button id="bNew">🔄 Neu mischen</button>
+    <button id="bPrev">◀ Level</button>
+    <button id="bNext">Level ▶</button>
+  </div>
+  <p class="help">Ein Fehlgriff kostet ein Herz. Sind alle drei weg, wird das Level neu gemischt. Dein höchstes Level wird auf diesem Gerät gespeichert.</p>
+</div>
+<script>
+/*ENGINE*/
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg", S = 40;
+  var COLORS = ["#ff7a59", "#4fd1c5", "#ffd166", "#a78bfa", "#60a5fa", "#f472b6", "#84cc16", "#fb923c"];
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "pfeile-level";
+  var level = Math.max(1, parseInt(localStorage.getItem(KEY) || "1", 10) || 1);
+  var best = level;
+  var W, H, arrows, lives, busy, nonce = 0;
+
+  function mk(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function start(newSeed) {
+    var sz = levelSize(level); W = sz[0]; H = sz[1];
+    if (newSeed) nonce++;
+    arrows = generate(W, H, level * 7919 + nonce * 104729);
+    lives = 3; busy = false;
+    $("msg").textContent = "";
+    draw();
+    stats();
+  }
+
+  function stats() {
+    var n = arrows.filter(function (a) { return !a.gone; }).length;
+    $("lvl").textContent = "Level " + level;
+    $("hearts").textContent = "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+    $("left").textContent = n + " übrig";
+    return n;
+  }
+
+  function draw() {
+    var svg = $("svg");
+    svg.replaceChildren();
+    svg.setAttribute("viewBox", "0 0 " + W * S + " " + H * S);
+    // Punktraster
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
+      svg.appendChild(mk("circle", { cx: x * S + S / 2, cy: y * S + S / 2, r: 1.8, fill: "#343a4d" }));
+    arrows.forEach(function (a) {
+      var col = COLORS[a.id % COLORS.length];
+      var g = mk("g", { "class": "arrow", "data-id": a.id });
+      var pts = a.cells.map(function (c) { return (c[0] * S + S / 2) + "," + (c[1] * S + S / 2); });
+      var d = headDir(a), hc = a.cells[a.cells.length - 1];
+      var hx = hc[0] * S + S / 2, hy = hc[1] * S + S / 2;
+      // Linie endet kurz vor der Spitze, Spitze als Dreieck
+      var lastPts = pts.slice();
+      lastPts[lastPts.length - 1] = (hx - d[0] * 6) + "," + (hy - d[1] * 6);
+      var hit = mk("polyline", { points: pts.join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 0.9, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var px = -d[1], py = d[0];
+      var tip = mk("polygon", { "class": "tip", fill: col, points: [
+        (hx + d[0] * 15) + "," + (hy + d[1] * 15),
+        (hx - d[0] * 5 + px * 11) + "," + (hy - d[1] * 5 + py * 11),
+        (hx - d[0] * 5 - px * 11) + "," + (hy - d[1] * 5 - py * 11)].join(" ") });
+      g.appendChild(hit); g.appendChild(body); g.appendChild(tip);
+      g.addEventListener("click", function () { tap(a, g); });
+      svg.appendChild(g);
+    });
+  }
+
+  function tap(a, g) {
+    if (busy || a.gone) return;
+    if (canExit(a, arrows, W, H)) {
+      a.gone = true;
+      var d = headDir(a), dist = (d[0] ? (d[0] > 0 ? W - a.cells[a.cells.length - 1][0] : a.cells[a.cells.length - 1][0] + 1) : (d[1] > 0 ? H - a.cells[a.cells.length - 1][1] : a.cells[a.cells.length - 1][1] + 1)) + a.cells.length + 1;
+      g.style.transform = "translate(" + d[0] * dist * S + "px," + d[1] * dist * S + "px)";
+      g.style.opacity = "0";
+      g.style.pointerEvents = "none";
+      setTimeout(function () { g.remove(); }, 600);
+      if (stats() === 0) won();
+    } else {
+      g.classList.remove("shake"); void g.getBoundingClientRect(); g.classList.add("shake");
+      if (navigator.vibrate) navigator.vibrate(40);
+      lives--;
+      stats();
+      if (lives <= 0) lost();
+    }
+  }
+
+  function won() {
+    busy = true;
+    if (level >= best) { best = level + 1; localStorage.setItem(KEY, String(best)); }
+    var m = $("msg");
+    m.innerHTML = "<b>🎉 Geschafft!</b>";
+    var b = document.createElement("button");
+    b.className = "primary"; b.textContent = "Weiter zu Level " + (level + 1);
+    b.addEventListener("click", function () { level++; nonce = 0; start(); });
+    m.appendChild(b);
+  }
+
+  function lost() {
+    busy = true;
+    var m = $("msg");
+    m.innerHTML = "<b>💔 Keine Herzen mehr</b>";
+    var b = document.createElement("button");
+    b.className = "primary"; b.textContent = "Nochmal versuchen";
+    b.addEventListener("click", function () { start(false); });
+    m.appendChild(b);
+  }
+
+  $("bHint").addEventListener("click", function () {
+    if (busy) return;
+    var a = hint(arrows, W, H);
+    if (!a) return;
+    var g = document.querySelector('.arrow[data-id="' + a.id + '"]');
+    g.classList.remove("hint"); void g.getBoundingClientRect(); g.classList.add("hint");
+  });
+  $("bNew").addEventListener("click", function () { start(true); });
+  $("bPrev").addEventListener("click", function () { if (level > 1) { level--; nonce = 0; start(); } });
+  $("bNext").addEventListener("click", function () { if (level < best) { level++; nonce = 0; start(); } });
+  start();
+})();
+</script>
+</body>
+</html>

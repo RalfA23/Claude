@@ -1,0 +1,12 @@
+{
+  "name": "Pfeile",
+  "short_name": "Pfeile",
+  "description": "Knobelspiel: Tippe die Pfeile in der richtigen Reihenfolge an, damit alle das Feld verlassen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14161c",
+  "theme_color": "#14161c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
