@@ -39,52 +39,58 @@ export function canExit(a, arrows, w, h) {
 
 // Erzeugt ein garantiert lösbares Feld: Pfeile werden nacheinander gesetzt, der Weg eines neuen Pfeils darf
 // nur frei von bereits gesetzten sein. Gelöst wird dann in umgekehrter Reihenfolge.
-export function generate(w, h, seed, maxLen) {
+export function generate(w, h, seed, maxLen, mask) {
   const rand = rng(seed);
-  maxLen = maxLen || Math.max(4, Math.round((w + h) / 2));
+  maxLen = maxLen || Math.max(6, Math.round((w + h) / 2));
+  mask = mask || (() => true);
   const arrows = [];
   const occ = new Set();
   const key = (x, y) => x + "," + y;
   const cells = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push([x, y]);
-  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask(x, y)) cells.push([x, y]);
+  // von der Mitte nach außen: Wege der später gesetzten Pfeile zum Rand sind kurz, das Feld wird dichter
+  const jit = new Map();
+  for (const c of cells) jit.set(key(c[0], c[1]), Math.hypot(c[0] - w / 2, c[1] - h / 2) + rand() * Math.max(w, h) * 0.35);
+  cells.sort((p, q) => jit.get(key(p[0], p[1])) - jit.get(key(q[0], q[1])));
   for (const start of cells) {
     if (occ.has(key(start[0], start[1]))) continue;
-    // Zufallsweg ab start (bevorzugt geradeaus), Länge 2..maxLen
-    const target = 2 + Math.floor(rand() * (maxLen - 1));
-    const path = [start];
-    const mine = new Set([key(start[0], start[1])]);
-    let last = null;
-    while (path.length < target) {
-      const [cx, cy] = path[path.length - 1];
-      const opts = [];
-      for (let d = 0; d < 4; d++) {
-        const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const k = key(nx, ny);
-        if (occ.has(k) || mine.has(k)) continue;
-        opts.push(d);
-        if (d === last) opts.push(d, d);
+    // mehrere Versuche mit kürzer werdendem Weg, bis ein Kopf einen freien Weg zum Rand hat
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const cap = Math.max(2, maxLen - Math.floor(attempt / 2));
+      const target = 2 + Math.floor(rand() * (cap - 1));
+      const path = [start];
+      const mine = new Set([key(start[0], start[1])]);
+      let last = null;
+      while (path.length < target) {
+        const [cx, cy] = path[path.length - 1];
+        const opts = [];
+        for (let d = 0; d < 4; d++) {
+          const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h || !mask(nx, ny)) continue;
+          const k = key(nx, ny);
+          if (occ.has(k) || mine.has(k)) continue;
+          opts.push(d);
+          if (d === last) opts.push(d);
+        }
+        if (!opts.length) break;
+        const d = opts[Math.floor(rand() * opts.length)];
+        path.push([cx + DIRS[d][0], cy + DIRS[d][1]]);
+        mine.add(key(path[path.length - 1][0], path[path.length - 1][1]));
+        last = d;
       }
-      if (!opts.length) break;
-      const d = opts[Math.floor(rand() * opts.length)];
-      path.push([cx + DIRS[d][0], cy + DIRS[d][1]]);
-      mine.add(key(path[path.length - 1][0], path[path.length - 1][1]));
-      last = d;
-    }
-    // Kopf wählen: Ende oder Anfang, je nachdem wessen Weg frei ist
-    let done = false;
-    for (const p of rand() < 0.5 ? [path, path.slice().reverse()] : [path.slice().reverse(), path]) {
-      if (p.length < 2) continue;
-      const a = { cells: p };
-      if (ray(a, w, h).every(c => !occ.has(key(c[0], c[1])))) {
-        arrows.push(a);
-        for (const c of p) occ.add(key(c[0], c[1]));
-        done = true;
-        break;
+      if (path.length < 2) continue;
+      let placed = false;
+      for (const p of rand() < 0.5 ? [path, path.slice().reverse()] : [path.slice().reverse(), path]) {
+        const a = { cells: p };
+        if (ray(a, w, h).every(c => !occ.has(key(c[0], c[1])))) {
+          arrows.push(a);
+          for (const c of p) occ.add(key(c[0], c[1]));
+          placed = true;
+          break;
+        }
       }
+      if (placed) break;
     }
-    void done;
   }
   arrows.forEach((a, i) => { a.id = i; a.gone = false; });
   return arrows;
@@ -104,7 +110,21 @@ export function solvable(arrows, w, h) {
   }
 }
 
-export function levelSize(level) {
-  const n = Math.min(8 + Math.floor((level - 1) / 2), 16);
-  return [n, Math.min(n + 3, 20)];
+// Form des Feldes: Quadrat, Herz, Kreis, Raute im Wechsel.
+export const SHAPES = ["quadrat", "herz", "kreis", "raute"];
+export function shapeMask(name, w, h) {
+  return function (x, y) {
+    const u = (x + 0.5) / w * 2 - 1, v = (y + 0.5) / h * 2 - 1;
+    if (name === "herz") { const a = u * 1.25, b = -v * 1.2 + 0.1; const t = a * a + b * b - 1; return t * t * t - a * a * b * b * b <= 0; }
+    if (name === "kreis") return u * u + v * v <= 1;
+    if (name === "raute") return Math.abs(u) + Math.abs(v) <= 1.05;
+    return true;
+  };
 }
+
+export function levelInfo(level) {
+  const n = Math.min(12 + Math.floor((level - 1) / 2) * 2, 26);
+  const shape = level === 1 ? "quadrat" : SHAPES[(level - 1) % SHAPES.length];
+  return { w: n, h: n + (shape === "quadrat" ? 2 : 0), shape: shape, maxLen: 14 };
+}
+export function levelSize(level) { const i = levelInfo(level); return [i.w, i.h]; }
