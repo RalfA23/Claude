@@ -23,12 +23,12 @@
   button.primary { background:#ffd166; color:#1a1500; border-color:#ffd166; font-weight:700; }
   .board { background:var(--card); border-radius:16px; padding:8px; touch-action:manipulation; }
   svg { display:block; width:100%; height:auto; user-select:none; }
-  .arrow { cursor:pointer; transition:transform .55s cubic-bezier(.5,0,.9,.5), opacity .55s; }
+  .arrow { cursor:pointer; }
   .arrow.hint .body { animation:pulse .7s ease-in-out 3; }
   .arrow.shake { animation:shake .35s; }
   .arrow.shake .body { stroke:#ff4d4d !important; }
   .arrow.shake .tip { fill:#ff4d4d !important; }
-  @keyframes pulse { 50% { stroke-width:11; filter:brightness(1.6); } }
+  @keyframes pulse { 50% { stroke-width:8; filter:brightness(1.6); } }
   @keyframes shake { 20%{transform:translate(-4px,0)} 40%{transform:translate(4px,0)} 60%{transform:translate(-3px,0)} 80%{transform:translate(3px,0)} }
   .msg { text-align:center; margin:12px 0 0; min-height:48px; }
   .msg b { font-size:20px; display:block; }
@@ -98,7 +98,7 @@
     svg.setAttribute("viewBox", "0 0 " + W * S + " " + H * S);
     // Punktraster
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
-      svg.appendChild(mk("circle", { cx: x * S + S / 2, cy: y * S + S / 2, r: 1.8, fill: "#343a4d" }));
+      svg.appendChild(mk("circle", { cx: x * S + S / 2, cy: y * S + S / 2, r: 1.5, fill: "#343a4d" }));
     arrows.forEach(function (a) {
       var col = COLORS[a.id % COLORS.length];
       var g = mk("g", { "class": "arrow", "data-id": a.id });
@@ -107,14 +107,14 @@
       var hx = hc[0] * S + S / 2, hy = hc[1] * S + S / 2;
       // Linie endet kurz vor der Spitze, Spitze als Dreieck
       var lastPts = pts.slice();
-      lastPts[lastPts.length - 1] = (hx - d[0] * 6) + "," + (hy - d[1] * 6);
+      lastPts[lastPts.length - 1] = (hx - d[0] * 4) + "," + (hy - d[1] * 4);
       var hit = mk("polyline", { points: pts.join(" "), fill: "none", stroke: "transparent", "stroke-width": S * 0.9, "stroke-linecap": "round", "stroke-linejoin": "round" });
-      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      var body = mk("polyline", { "class": "body", points: lastPts.join(" "), fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" });
       var px = -d[1], py = d[0];
       var tip = mk("polygon", { "class": "tip", fill: col, points: [
-        (hx + d[0] * 15) + "," + (hy + d[1] * 15),
-        (hx - d[0] * 5 + px * 11) + "," + (hy - d[1] * 5 + py * 11),
-        (hx - d[0] * 5 - px * 11) + "," + (hy - d[1] * 5 - py * 11)].join(" ") });
+        (hx + d[0] * 11) + "," + (hy + d[1] * 11),
+        (hx - d[0] * 3 + px * 8) + "," + (hy - d[1] * 3 + py * 8),
+        (hx - d[0] * 3 - px * 8) + "," + (hy - d[1] * 3 - py * 8)].join(" ") });
       g.appendChild(hit); g.appendChild(body); g.appendChild(tip);
       g.addEventListener("click", function () { tap(a, g); });
       svg.appendChild(g);
@@ -126,10 +126,16 @@
     if (canExit(a, arrows, W, H)) {
       a.gone = true;
       var d = headDir(a), dist = (d[0] ? (d[0] > 0 ? W - a.cells[a.cells.length - 1][0] : a.cells[a.cells.length - 1][0] + 1) : (d[1] > 0 ? H - a.cells[a.cells.length - 1][1] : a.cells[a.cells.length - 1][1] + 1)) + a.cells.length + 1;
-      g.style.transform = "translate(" + d[0] * dist * S + "px," + d[1] * dist * S + "px)";
-      g.style.opacity = "0";
       g.style.pointerEvents = "none";
-      setTimeout(function () { g.remove(); }, 600);
+      var t0 = null, tot = dist * S, dur = 650;
+      var step = function (t) {
+        if (t0 === null) t0 = t;
+        var p = Math.min(1, (t - t0) / dur), e = p * p;
+        g.setAttribute("transform", "translate(" + d[0] * tot * e + " " + d[1] * tot * e + ")");
+        g.setAttribute("opacity", String(1 - p * p * p));
+        if (p < 1) requestAnimationFrame(step); else g.remove();
+      };
+      requestAnimationFrame(step);
       if (stats() === 0) won();
     } else {
       g.classList.remove("shake"); void g.getBoundingClientRect(); g.classList.add("shake");

@@ -105,6 +105,6 @@ export function solvable(arrows, w, h) {
 }
 
 export function levelSize(level) {
-  const n = Math.min(5 + Math.floor((level - 1) / 2), 14);
-  return [n, Math.min(n + (level > 3 ? 2 : 1), 18)];
+  const n = Math.min(8 + Math.floor((level - 1) / 2), 16);
+  return [n, Math.min(n + 3, 20)];
 }
