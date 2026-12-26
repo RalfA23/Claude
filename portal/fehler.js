@@ -17,6 +17,8 @@
     ["murmelbahn", "Murmelbahn"],
     ["spiele", "Spiele"],
     ["flipper", "Flipper"],
+    ["pfeile", "Pfeile"],
+    ["wimmelbild", "Wimmelbild"],
     ["poker", "Poker"],
     ["vestaboard", "Vestaboard"],
     ["gesundheit", "Gesundheit"],

@@ -1,0 +1,12 @@
+{
+  "name": "Wimmelbild",
+  "short_name": "Wimmelbild",
+  "description": "Suchspiel: Finde die versteckten Dinge im Wimmelbild, gegen die Uhr.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d1a2e",
+  "theme_color": "#1d1a2e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
