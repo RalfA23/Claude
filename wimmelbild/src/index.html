@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wimmelbild</title>
+<meta name="theme-color" content="#1d1a2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --bg:#1d1a2e; --card:#2c2750; --ink:#f4f1ff; --mute:#a9a3c9; --gold:#ffd166; --ok:#4fd1a5; --bad:#ff5c6c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+  .wrap { max-width:560px; margin:0 auto; padding:12px 12px calc(28px + env(safe-area-inset-bottom)); }
+  .back { color:var(--mute); text-decoration:none; font-size:14px; }
+  h1 { margin:6px 0 2px; font-size:28px; }
+  .lede { color:var(--mute); margin:0 0 12px; font-size:14px; }
+  button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #433c78; border-radius:12px; padding:9px 13px; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  button:disabled { opacity:.45; }
+  button.primary { background:var(--gold); color:#2a2110; border-color:var(--gold); font-weight:700; }
+  button.big { font-size:19px; padding:13px 22px; width:100%; }
+  .pill { background:var(--card); border-radius:999px; padding:6px 12px; font-weight:600; font-size:14px; white-space:nowrap; }
+  .bar { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin:6px 0 8px; }
+  .bar .low { color:var(--bad); }
+  .themes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .themes div { background:var(--card); border-radius:12px; padding:10px 6px; text-align:center; font-size:13px; color:var(--mute); }
+  .themes b { display:block; font-size:26px; font-weight:400; }
+  .row { display:flex; gap:8px; margin:10px 0; }
+  .row > * { flex:1; }
+  .seg button { border-radius:0; }
+  .seg button:first-child { border-radius:12px 0 0 12px; } .seg button:last-child { border-radius:0 12px 12px 0; }
+  .seg button.on { background:#5b4fd6; border-color:#5b4fd6; }
+  .list { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+  .chip { background:var(--card); border-radius:10px; padding:4px 9px; font-size:14px; }
+  .chip.done { opacity:.4; text-decoration:line-through; }
+  .chip.glow { outline:2px solid var(--gold); }
+  .scene { border-radius:16px; overflow:auto; max-height:72vh; touch-action:pan-x pan-y; border:2px solid #433c78; background:#000; }
+  svg { display:block; width:100%; height:auto; user-select:none; -webkit-user-select:none; }
+  svg text { font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .ring { fill:none; stroke-width:3; }
+  .tools { display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  .over { position:fixed; inset:0; background:rgba(10,8,25,.82); display:flex; align-items:center; justify-content:center; padding:20px; z-index:5; }
+  .over[hidden] { display:none; }
+  .box { background:var(--card); border-radius:20px; padding:22px; width:100%; max-width:380px; text-align:center; }
+  .box h2 { margin:0 0 6px; font-size:26px; }
+  .stars { font-size:38px; letter-spacing:6px; margin:6px 0; }
+  .help { color:var(--mute); font-size:13px; margin-top:14px; }
+  .stat { color:var(--mute); font-size:14px; margin:4px 0 14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../spiele/">← Spiele</a>
+
+  <section id="start">
+    <h1>🔍 Wimmelbild</h1>
+    <p class="lede">Finde die versteckten Dinge im Gewimmel, bevor die Zeit abläuft. Sechs Welten, immer neue Bilder, jedes Level etwas schwerer.</p>
+    <div class="themes" id="themes"></div>
+    <div class="stat" id="stat"></div>
+    <div class="row seg" id="modeSeg">
+      <button data-m="emoji" class="on">Mit Bildern</button>
+      <button data-m="name">Nur Namen (schwer)</button>
+    </div>
+    <div class="row"><button class="primary big" id="bPlay">Spielen</button></div>
+    <div class="row"><button id="bHow">Wie geht das?</button><button id="bReset">Neu beginnen</button></div>
+    <p class="help" id="how" hidden>Oben steht, was du suchst. Tippe das Ding im Bild an. Ein Fehlgriff kostet 4 Sekunden und 25 Punkte. Der Tipp zeigt ein gesuchtes Ding mit einem Kreis, kostet 30 Punkte, und du hast drei pro Level. Mit 🔍 vergrößerst du das Bild und wischst mit dem Finger darin. Für ein Level gibt es bis zu drei Sterne, je mehr Zeit übrig bleibt.</p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="bar">
+      <span class="pill" id="lvl">Level 1</span>
+      <span class="pill" id="time">⏱ 0:00</span>
+      <span class="pill" id="score">0 Punkte</span>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="scene" id="scene"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="tools">
+      <button id="bHint">💡 Tipp (3)</button>
+      <button id="bZoom">🔍 Zoom</button>
+      <button id="bPause">⏸ Pause</button>
+      <button id="bMenu">☰ Menü</button>
+    </div>
+  </section>
+
+  <p class="help">Dein Fortschritt wird auf diesem Gerät gespeichert. Version 1</p>
+</div>
+
+<div class="over" id="over" hidden><div class="box" id="box"></div></div>
+
+<script>
+/*ENGINE*/
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "wimmelbild-v1";
+  var save = { best: 1, stars: {}, high: {}, mode: "emoji" };
+  try { var s0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+
+  var level = 1, scene, found, misses, hints, hintsLeft, timeLeft, total, running = false, paused = false, last = 0, zoom = false, nonce = 0, timer = null;
+
+  function mk(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function fmt(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
+  function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+
+  // ----- Startbildschirm -----
+  function showStart() {
+    stop();
+    $("over").hidden = true; $("game").hidden = true; $("start").hidden = false;
+    var th = $("themes"); th.innerHTML = "";
+    THEMES.forEach(function (t) { var d = document.createElement("div"); d.innerHTML = "<b>" + t.icon + "</b>" + t.name; th.appendChild(d); });
+    var done = Object.keys(save.stars).length, st = 0;
+    for (var k in save.stars) st += save.stars[k];
+    $("stat").textContent = done ? done + " Level geschafft · " + st + " ⭐ · weiter bei Level " + save.best : "Noch kein Level gespielt.";
+    $("bPlay").textContent = done ? "Weiter mit Level " + save.best : "Spielen";
+    Array.prototype.forEach.call($("modeSeg").children, function (b) { b.classList.toggle("on", b.getAttribute("data-m") === save.mode); });
+  }
+
+  // ----- Spiel -----
+  function startLevel(lv, fresh) {
+    level = Math.max(1, lv); if (fresh) nonce++; else nonce = 0;
+    scene = makeScene(level, nonce);
+    found = new Set(); misses = 0; hints = 0; hintsLeft = scene.info.hints;
+    total = timeLeft = scene.info.time;
+    zoom = false; paused = false; running = true;
+    $("start").hidden = true; $("game").hidden = false; $("over").hidden = true;
+    draw(); renderList(); stats(); $("scene").scrollTo(0, 0);
+    $("bPause").textContent = "⏸ Pause";
+    last = performance.now();
+    clearInterval(timer); timer = setInterval(tick, 200);
+  }
+  function stop() { running = false; clearInterval(timer); }
+
+  function tick() {
+    var now = performance.now(), dt = (now - last) / 1000; last = now;
+    if (!running || paused || document.hidden) return;
+    timeLeft -= Math.min(dt, 1);
+    if (timeLeft <= 0) { timeLeft = 0; stats(); lose(); return; }
+    stats();
+  }
+
+  function score() { return scoreFor({ found: found.size, timeLeft: timeLeft, misses: misses, hints: hints }); }
+  function stats() {
+    $("lvl").textContent = "Level " + level + " · " + scene.theme.icon;
+    var t = $("time"); t.textContent = "⏱ " + fmt(timeLeft); t.className = "pill" + (timeLeft < 15 ? " low" : "");
+    $("score").textContent = found.size + "/" + scene.targets.length + " · " + (found.size * 100 - misses * 25 - hints * 30) + " P.";
+    $("bHint").textContent = "💡 Tipp (" + hintsLeft + ")"; $("bHint").disabled = hintsLeft <= 0 || !running;
+  }
+
+  function renderList() {
+    var l = $("list"); l.innerHTML = "";
+    scene.targets.forEach(function (t, i) {
+      var c = document.createElement("span");
+      c.className = "chip" + (found.has(i) ? " done" : ""); c.id = "chip" + i;
+      c.textContent = save.mode === "emoji" ? t.e + " " + t.n : t.n;
+      l.appendChild(c);
+    });
+  }
+
+  function draw() {
+    var svg = $("svg"); svg.innerHTML = "";
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var th = scene.theme;
+    var defs = mk("defs", {}), g = mk("linearGradient", { id: "bg", x1: 0, y1: 0, x2: 0, y2: 1 });
+    g.appendChild(mk("stop", { offset: "0", "stop-color": th.bg[0] })); g.appendChild(mk("stop", { offset: "1", "stop-color": th.bg[1] }));
+    defs.appendChild(g); svg.appendChild(defs);
+    svg.appendChild(mk("rect", { width: W, height: H, fill: "url(#bg)" }));
+    svg.appendChild(mk("rect", { y: H - 70, width: W, height: 70, fill: th.floor, opacity: ".55" }));
+    function item(o, extra) {
+      var t = mk("text", { x: o.x.toFixed(1), y: o.y.toFixed(1), "font-size": o.size, transform: "rotate(" + o.rot + " " + o.x.toFixed(1) + " " + o.y.toFixed(1) + ")" });
+      t.textContent = o.e; if (extra) t.setAttribute("opacity", extra); svg.appendChild(t); return t;
+    }
+    scene.clutter.filter(function (c) { return !c.front; }).forEach(function (c) { item(c); });
+    scene.targets.forEach(function (t, i) { var e = item(t); e.setAttribute("id", "t" + i); });
+    scene.clutter.filter(function (c) { return c.front; }).forEach(function (c) { item(c); });
+    svg.appendChild(mk("g", { id: "fx" }));
+  }
+
+  function ring(x, y, r, color, ms) {
+    var c = mk("circle", { cx: x, cy: y, r: r, class: "ring", stroke: color });
+    $("fx").appendChild(c);
+    if (ms) setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, ms);
+    return c;
+  }
+  function cross(x, y) {
+    var g = mk("g", {}); g.appendChild(mk("path", { d: "M" + (x - 9) + " " + (y - 9) + "l18 18M" + (x + 9) + " " + (y - 9) + "l-18 18", stroke: "#ff5c6c", "stroke-width": 4, "stroke-linecap": "round" }));
+    $("fx").appendChild(g); setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 500);
+  }
+
+  $("svg").addEventListener("click", function (ev) {
+    if (!running || paused) return;
+    var r = $("svg").getBoundingClientRect();
+    var x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
+    var i = hit(scene, found, x, y);
+    if (i >= 0) {
+      found.add(i); buzz(15);
+      var t = scene.targets[i];
+      ring(t.x, t.y, t.size * 0.8, "#4fd1a5");
+      $("t" + i).setAttribute("opacity", ".55");
+      $("chip" + i).classList.add("done"); $("chip" + i).classList.remove("glow");
+      stats();
+      if (found.size === scene.targets.length) win();
+    } else {
+      misses++; timeLeft = Math.max(1, timeLeft - PENALTY_SECONDS); buzz(40);
+      cross(x, y); stats();
+    }
+  });
+
+  $("bHint").addEventListener("click", function () {
+    if (!running || paused || hintsLeft <= 0) return;
+    var i = hintIndex(scene, found); if (i < 0) return;
+    hintsLeft--; hints++;
+    var t = scene.targets[i];
+    var c = ring(t.x, t.y, 40, "#ffd166");
+    c.animate([{ r: 60, opacity: 1 }, { r: 26, opacity: 1 }], { duration: 700, iterations: 3 });
+    setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2200);
+    $("chip" + i).classList.add("glow"); setTimeout(function () { var e = $("chip" + i); if (e) e.classList.remove("glow"); }, 2200);
+    // Bei starkem Zoom den Kreis in Sicht rollen.
+    if (zoom) { var sc = $("scene"), f = sc.scrollWidth / W; sc.scrollTo(t.x * f - sc.clientWidth / 2, t.y * f - sc.clientHeight / 2); }
+    stats();
+  });
+
+  $("bZoom").addEventListener("click", function () {
+    zoom = !zoom; $("svg").style.width = zoom ? "200%" : "100%";
+    $("bZoom").textContent = zoom ? "🔍 Verkleinern" : "🔍 Zoom";
+  });
+  $("bPause").addEventListener("click", function () {
+    if (!running) return;
+    paused = !paused; last = performance.now();
+    $("bPause").textContent = paused ? "▶ Weiter" : "⏸ Pause";
+    $("svg").style.visibility = paused ? "hidden" : "visible";
+  });
+  $("bMenu").addEventListener("click", showStart);
+
+  // ----- Ende -----
+  function win() {
+    running = false; clearInterval(timer);
+    var sc = score(), st = starsFor(timeLeft, total, misses);
+    var rec = !save.high[level] || sc > save.high[level];
+    if (!save.stars[level] || st > save.stars[level]) save.stars[level] = st;
+    if (rec) save.high[level] = sc;
+    if (level >= save.best) save.best = level + 1;
+    persist();
+    var b = $("box");
+    b.innerHTML = "<h2>🎉 Geschafft!</h2><div class='stars'>" + "⭐".repeat(st) + "☆".repeat(3 - st) + "</div>" +
+      "<div><b>" + sc + " Punkte</b>" + (rec ? " · Bestwert!" : "") + "</div>" +
+      "<div class='stat'>" + fmt(timeLeft) + " übrig · " + misses + " Fehlgriffe · " + hints + " Tipps</div>";
+    var n = document.createElement("button"); n.className = "primary big"; n.textContent = "Weiter zu Level " + (level + 1);
+    n.onclick = function () { startLevel(level + 1); };
+    var a = document.createElement("button"); a.className = "big"; a.style.marginTop = "8px"; a.textContent = "Level noch mal (neues Bild)";
+    a.onclick = function () { startLevel(level, true); };
+    var m = document.createElement("button"); m.className = "big"; m.style.marginTop = "8px"; m.textContent = "Menü"; m.onclick = showStart;
+    b.appendChild(n); b.appendChild(a); b.appendChild(m);
+    $("over").hidden = false;
+  }
+  function lose() {
+    running = false; clearInterval(timer);
+    var b = $("box");
+    b.innerHTML = "<h2>⏰ Zeit ist um</h2><div class='stat'>" + found.size + " von " + scene.targets.length + " gefunden</div>";
+    var n = document.createElement("button"); n.className = "primary big"; n.textContent = "Nochmal versuchen";
+    n.onclick = function () { startLevel(level, true); };
+    var m = document.createElement("button"); m.className = "big"; m.style.marginTop = "8px"; m.textContent = "Menü"; m.onclick = showStart;
+    b.appendChild(n); b.appendChild(m);
+    $("over").hidden = false;
+  }
+
+  // ----- Start -----
+  $("bPlay").addEventListener("click", function () { startLevel(save.best); });
+  $("bHow").addEventListener("click", function () { $("how").hidden = !$("how").hidden; });
+  $("bReset").addEventListener("click", function () {
+    if (!window.confirm("Fortschritt dieses Geräts löschen?")) return;
+    save.best = 1; save.stars = {}; save.high = {}; persist(); showStart();
+  });
+  $("modeSeg").addEventListener("click", function (e) {
+    var m = e.target.getAttribute && e.target.getAttribute("data-m"); if (!m) return;
+    save.mode = m; persist(); showStart();
+  });
+  var hl = parseInt((location.hash || "").slice(1), 10);
+  if (hl > 0) startLevel(hl); else showStart();
+})();
+</script>
+</body>
+</html>
