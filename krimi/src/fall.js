@@ -1,3 +1,5 @@
+import { FALL2 } from "./fall2.js";
+
 // Fall 1. Alle Namen, Firmen und Texte sind frei erfunden.
 // Dokumenttypen (kind): amt (Behördenschreiben), zeitung, chat, beleg, bank, brief, foto (SVG).
 // lock: { solved: n } = frei, sobald n Fragen gelöst sind; { code, prompt } = Code-Eingabe.
@@ -160,4 +162,4 @@ export const CASES = [{
     { phase: 2, q: "Warum musste Heinrich Thalmann sterben? (in eigenen Worten, Stichworte genügen)", accept: ["unterschl|veruntreu|betrug|betrueg|pruefung|buecher|aufgedeckt|aufflieg|380|geld"], near: [["erb|eifersucht|rache|hass", "Dafür gibt es keinen Beleg. Schau in den Brief aus dem Tresor und in den Prüfvermerk."]], ok: "Richtig. Der Fall ist gelöst.", wrong: "Lies den Brief aus dem Tresor und den Prüfvermerk." }
   ],
   epilog: "Voss gesteht am nächsten Morgen. Über zehn Jahre hatte er Geld auf das Konto der Scheinfirma „Nordlicht Beratung“ geleitet, die seiner Frau Ingrid gehörte: Kreuzfahrten, ein neues Auto, Schulden. Als Heinrich Thalmann am 20. Dezember hinter die Zahlungen kam und ihm bis nach der Feier Zeit gab, rechnete Voss aus, dass die Prüfung der Investorin im Januar ihn überführen würde. Er erkundigte sich bei Frau Ahlers nach den Teezeiten, sagte seinen Zahnarzttermin selbst nicht ab, war aber um 16:12 Uhr im Parkhaus, ging um 16:41 Uhr mit seiner Karte ins Kontor, löste die Tabletten seiner Frau in der frisch gebrühten Kanne auf und war um 16:55 Uhr wieder draußen. Der leere Tablettenstreifen landete im Papierkorb. Jonas, der um 21:44 Uhr seinen Vater halb bewusstlos fand und aus Angst schwieg, wird nicht angeklagt. Die Karte, das Parkhaus und eine Nachricht an die Sekretärin haben Voss verraten."
-}];
+}, FALL2];

@@ -135,7 +135,7 @@
     <p class="help" style="margin-top:0">Dein Notizblock. Er wird auf diesem Gerät gespeichert.</p>
     <textarea id="notes" placeholder="Wer war wann wo? Was passt nicht zusammen?"></textarea>
   </section>
-  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 4</p>
+  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 5</p>
 </div>
 <script>
 /*ENGINE*/
@@ -143,7 +143,23 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var KEY = "krimi-v2";
-  var C = CASES[0];
+  // Welcher Fall? Der Link (#fall=2) hat Vorrang, sonst der zuletzt gewählte.
+  var fallIdx = (function () {
+    var m = /fall=(\d+)/.exec(location.hash || ""), i = m ? parseInt(m[1], 10) - 1 : parseInt(localStorage.getItem("krimi-fall") || "0", 10);
+    if (!(i >= 0 && i < CASES.length)) i = 0;
+    try { localStorage.setItem("krimi-fall", String(i)); } catch (e) {}
+    return i;
+  })();
+  var C = CASES[fallIdx];
+  function fallHash(room) { return "#fall=" + (fallIdx + 1) + (room ? "&raum=" + room : ""); }
+  function waehleFall(i) {
+    if (i === fallIdx) { setTab("doks"); return; }
+    try { localStorage.setItem("krimi-fall", String(i)); localStorage.removeItem("krimi-room"); } catch (e) {}
+    location.hash = "fall=" + (i + 1); location.reload();
+  }
+  function standVon(c) {
+    try { var x = JSON.parse(localStorage.getItem(KEY + "-" + c.id) || "null"); return x || null; } catch (e) { return null; }
+  }
   function fresh(notes) { var f = emptyShared(); f.notes = notes || ""; f.doc = C.docs[0].id; f.confirm = ""; f.seen = {}; return f; }
   // Team-Raum: Code steht im Link (#raum=ABCDE) oder wurde zuletzt gemerkt. Ohne Raum spielst du allein.
   var me = (function () {
@@ -228,7 +244,7 @@
     });
     return d;
   }
-  function betrete(code) { try { localStorage.setItem("krimi-room", code); } catch (e) {} location.hash = "raum=" + code; location.reload(); }
+  function betrete(code) { try { localStorage.setItem("krimi-room", code); } catch (e) {} location.hash = fallHash(code).slice(1); location.reload(); }
   function connectTeam() {
     var cfg = window.SR_CONFIG || {};
     if (!me.room || !cfg.supabaseUrl || !window.supabase) return;
@@ -256,7 +272,7 @@
   function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   var tab = "akte", fb = null, notice = "", codeMsg = "";
   var draft = "";
-  $("sub").textContent = "Fall 1 · " + C.title + " · " + C.sub;
+  $("sub").textContent = "Fall " + (fallIdx + 1) + " · " + C.title + " · " + C.sub;
   function state() { return { qi: save.qi, codes: save.codes }; }
   function unlockedDocs() { return C.docs.filter(function (d) { return isUnlocked(d, state()); }); }
 
@@ -270,6 +286,18 @@
 
   function renderAkte() {
     var a = $("akte"); a.innerHTML = "";
+    if (CASES.length > 1) {
+      var fk = el("div", "card"); fk.appendChild(el("b", "", "📁 Fälle"));
+      CASES.forEach(function (c2, i) {
+        var st = standVon(c2), gel = st ? Math.min(st.qi || 0, c2.questions.length) : 0;
+        var b2 = el("button", "full" + (i === fallIdx ? " primary" : ""),
+          "Fall " + (i + 1) + ": " + c2.title + (i === fallIdx ? " (offen)" : gel >= c2.questions.length ? " ✅ gelöst" : gel ? " · " + gel + "/" + c2.questions.length : ""));
+        b2.onclick = function () { waehleFall(i); };
+        fk.appendChild(b2);
+      });
+      fk.appendChild(el("p", "who", "Jeder Fall hat seinen eigenen Stand. Fall 2 ist deutlich schwerer als Fall 1."));
+      a.appendChild(fk);
+    }
     var c = el("div", "card"); c.appendChild(el("p", "", C.intro)); a.appendChild(c);
     var ph = phaseOf(C, Math.min(save.qi, C.questions.length - 1));
     var p = el("div", "card");
@@ -287,7 +315,7 @@
       tm.appendChild(el("p", "who", names.length ? "Gerade da: " + names.join(", ") : "Verbinde …"));
       var sh = el("button", "full", "🔗 Einladungslink teilen");
       sh.onclick = function () {
-        var url = location.origin + location.pathname + "#raum=" + me.room;
+        var url = location.origin + location.pathname + fallHash(me.room);
         if (navigator.share) navigator.share({ title: "Krimi: " + C.title, text: "Ermittle mit mir, Raum " + me.room, url: url }).catch(function () {});
         else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "✅ Link kopiert"; });
         else window.prompt("Link zum Teilen:", url);
@@ -463,7 +491,10 @@
     var u = el("p", "", hintCount(save.hints) + " Hinweise genutzt, " + wrongs() + " falsche Antworten, Zeit " + fmtTime(save.fin != null ? save.fin : 0) + "."); u.style.textAlign = "center"; u.style.color = "var(--mute)"; r.appendChild(u);
     a.appendChild(r);
     var b = el("button", "full", "Fall von vorn spielen"); b.onclick = function () { save = fresh(save.notes); fb = null; notice = ""; persist(); setTab("akte"); }; a.appendChild(b);
-    a.appendChild(el("p", "help", "Weitere Fälle folgen."));
+    if (fallIdx + 1 < CASES.length) {
+      var nx = el("button", "primary full", "➡️ Weiter zu Fall " + (fallIdx + 2) + ": " + CASES[fallIdx + 1].title);
+      nx.onclick = function () { waehleFall(fallIdx + 1); }; a.appendChild(nx);
+    } else a.appendChild(el("p", "help", "Weitere Fälle folgen."));
   }
 
   function render() {
@@ -473,7 +504,10 @@
   $("notes").addEventListener("input", function () { save.notes = $("notes").value; persist(); });
   render(); updateBar(); connectTeam(); loadLeute();
   // Einladung oder Link auf derselben Seite geöffnet: in den anderen Raum wechseln.
-  window.addEventListener("hashchange", function () { var h = /raum=([A-Za-z0-9]+)/.exec(location.hash || ""); if (h && normRoom(h[1]) !== me.room) location.reload(); });
+  window.addEventListener("hashchange", function () {
+    var m = /fall=(\d+)/.exec(location.hash || ""); if (m && parseInt(m[1], 10) - 1 !== fallIdx) { location.reload(); return; }
+    var h = /raum=([A-Za-z0-9]+)/.exec(location.hash || ""); if (h && normRoom(h[1]) !== me.room) location.reload();
+  });
   // Hat jemand zugesagt oder kam eine Einladung? Beim Zurückkehren nachsehen.
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Leute.user) loadLeute(); });
   var hh = location.hash.slice(1); if (["doks", "fragen", "notiz"].indexOf(hh) >= 0) setTab(hh);
