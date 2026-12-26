@@ -35,7 +35,7 @@
   .chip { background:var(--card); border-radius:10px; padding:4px 9px; font-size:14px; }
   .chip.done { opacity:.4; text-decoration:line-through; }
   .chip.glow { outline:2px solid var(--gold); }
-  .scene { border-radius:16px; overflow:auto; height:68vh; touch-action:pan-x pan-y; border:2px solid #433c78; background:#000; }
+  .scene { border-radius:16px; overflow:auto; height:68vh; touch-action:pan-x pan-y; overscroll-behavior:contain; border:2px solid #433c78; background:#000; }
   svg { display:block; width:100%; height:auto; user-select:none; -webkit-user-select:none; }
   svg text { font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .ring { fill:none; stroke-width:3; }
@@ -65,7 +65,7 @@
     </div>
     <div class="row"><button class="primary big" id="bPlay">Spielen</button></div>
     <div class="row"><button id="bHow">Wie geht das?</button><button id="bReset">Neu beginnen</button></div>
-    <p class="help" id="how" hidden>Oben steht, was du suchst. Die Welt ist doppelt so groß wie dein Bildschirm: Wische herum. Alle Dinge sind grau und winzig, erst beim Finden bekommen sie Farbe. Manche stecken unter Bäumen, Kisten oder Steinen: Antippen deckt auf, nochmal Antippen deckt wieder zu (nicht jedes Versteck ist belegt). Ein Fehlgriff kostet 6 Sekunden und 25 Punkte. Der Tipp zeigt ein gesuchtes Ding mit einem Kreis, kostet 30 Punkte, und du hast nur wenige pro Level. Mit 🗺️ siehst du die ganze Welt auf einmal. Für ein Level gibt es bis zu drei Sterne, je mehr Zeit übrig bleibt.</p>
+    <p class="help" id="how" hidden>Oben steht, was du suchst. Die Welt ist doppelt so groß wie dein Bildschirm: Wische herum. Alle Dinge sind grau und winzig, erst beim Finden bekommen sie Farbe. Manche stecken unter Bäumen, Kisten oder Steinen: Antippen deckt auf, nochmal Antippen deckt wieder zu (nicht jedes Versteck ist belegt). Ein Fehlgriff kostet 6 Sekunden und 25 Punkte. Der Tipp zeigt ein gesuchtes Ding mit einem Kreis, kostet 30 Punkte, und du hast nur wenige pro Level. Mit zwei Fingern zoomst du, mit 🗺️ siehst du die ganze Welt auf einmal. Für ein Level gibt es bis zu drei Sterne, je mehr Zeit übrig bleibt.</p>
   </section>
 
   <section id="game" hidden>
@@ -84,7 +84,7 @@
     </div>
   </section>
 
-  <p class="help">Dein Fortschritt wird auf diesem Gerät gespeichert. Version 2</p>
+  <p class="help">Dein Fortschritt wird auf diesem Gerät gespeichert. Version 3</p>
 </div>
 
 <div class="over" id="over" hidden><div class="box" id="box"></div></div>
@@ -125,7 +125,7 @@
     scene = makeScene(level, nonce);
     found = new Set(); open = new Set(); misses = 0; hints = 0; hintsLeft = scene.info.hints;
     total = timeLeft = scene.info.time;
-    zoom = true; paused = false; running = true; $("svg").style.width = "200%"; $("bZoom").textContent = "🗺️ Übersicht";
+    zoom = true; zoomPct = 200; paused = false; running = true; $("svg").style.width = "200%"; $("bZoom").textContent = "🗺️ Übersicht";
     $("start").hidden = true; $("game").hidden = false; $("over").hidden = true;
     draw(); renderList(); stats(); $("scene").scrollTo(0, 0);
     $("bPause").textContent = "⏸ Pause";
@@ -246,9 +246,39 @@
   });
 
   $("bZoom").addEventListener("click", function () {
-    zoom = !zoom; $("svg").style.width = zoom ? "200%" : "100%";
-    $("bZoom").textContent = zoom ? "🗺️ Übersicht" : "🔍 Nah ran";
+    var sc = $("scene");
+    setZoom(zoomPct > 150 ? 100 : 200, sc.clientWidth / 2, sc.clientHeight / 2);
   });
+
+  // Zoomen mit zwei Fingern (und Strg + Mausrad): Breite des Bildes in Prozent der Anzeige, der Punkt zwischen den Fingern bleibt stehen.
+  var zoomPct = 200;
+  function setZoom(pct, cx, cy) {
+    pct = Math.max(100, Math.min(500, pct));
+    var sc = $("scene"), svg = $("svg"), old = svg.getBoundingClientRect();
+    var fx = (sc.scrollLeft + cx) / old.width, fy = (sc.scrollTop + cy) / old.height;
+    zoomPct = pct; zoom = pct > 150;
+    svg.style.width = pct + "%";
+    var nw = svg.getBoundingClientRect();
+    sc.scrollLeft = fx * nw.width - cx; sc.scrollTop = fy * nw.height - cy;
+    $("bZoom").textContent = pct > 150 ? "🗺️ Übersicht" : "🔍 Nah ran";
+  }
+  (function () {
+    var sc = $("scene"), d0 = 0, p0 = 100;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    sc.addEventListener("touchstart", function (e) { if (e.touches.length === 2) { d0 = dist(e.touches); p0 = zoomPct; } }, { passive: true });
+    sc.addEventListener("touchmove", function (e) {
+      if (e.touches.length !== 2 || !d0) return;
+      e.preventDefault();
+      var rc = sc.getBoundingClientRect(), t = e.touches;
+      setZoom(p0 * dist(t) / d0, (t[0].clientX + t[1].clientX) / 2 - rc.left, (t[0].clientY + t[1].clientY) / 2 - rc.top);
+    }, { passive: false });
+    sc.addEventListener("touchend", function (e) { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+    sc.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault(); var rc = sc.getBoundingClientRect();
+      setZoom(zoomPct * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - rc.left, e.clientY - rc.top);
+    }, { passive: false });
+  })();
   $("bPause").addEventListener("click", function () {
     if (!running) return;
     paused = !paused; last = performance.now();
