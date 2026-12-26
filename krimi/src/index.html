@@ -8,37 +8,102 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root { color-scheme: dark; --bg:#14161f; --card:#232738; --ink:#f1efe8; --mute:#a3a7bd; --gold:#e8c46a; --ok:#4fd1a5; --bad:#ff6b7a; --paper:#efe6cf; }
+  :root { color-scheme: dark; --bg:#14161f; --card:#232738; --ink:#f1efe8; --mute:#a3a7bd; --gold:#e8c46a; --ok:#4fd1a5; --bad:#ff6b7a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
-  .wrap { max-width:600px; margin:0 auto; padding:12px 12px calc(30px + env(safe-area-inset-bottom)); }
+  .wrap { max-width:620px; margin:0 auto; padding:12px 12px calc(30px + env(safe-area-inset-bottom)); }
   .back { color:var(--mute); text-decoration:none; font-size:14px; }
-  h1 { margin:6px 0 0; font-size:28px; letter-spacing:.5px; }
+  h1 { margin:6px 0 0; font-size:28px; }
   .sub { color:var(--gold); margin:0 0 10px; font-size:14px; }
   button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #3a4060; border-radius:12px; padding:10px 13px; cursor:pointer; text-align:left; }
   button:active { transform:scale(.98); }
+  button:disabled { opacity:.5; }
   button.primary { background:var(--gold); color:#2a2110; border-color:var(--gold); font-weight:700; text-align:center; }
   button.full { width:100%; margin-top:8px; }
+  input[type=text], input[type=tel], textarea { width:100%; background:#1b1e2c; color:var(--ink); border:1px solid #3a4060; border-radius:12px; padding:12px; font:inherit; }
+  textarea { min-height:240px; }
   .tabs { display:flex; gap:6px; margin:10px 0; }
   .tabs button { flex:1; text-align:center; padding:9px 4px; font-size:14px; }
   .tabs button.on { background:#38406a; border-color:var(--gold); }
   .card { background:var(--card); border-radius:14px; padding:14px; margin:8px 0; }
-  .paper { background:var(--paper); color:#2a2418; border-radius:6px; padding:14px; font:15px/1.5 Georgia,"Times New Roman",serif; white-space:pre-wrap; box-shadow:0 3px 12px #0008; }
+  .card p { margin:0 0 .6em; white-space:pre-wrap; }
   .docs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0; }
-  .docs button { text-align:center; }
+  .docs button { text-align:center; position:relative; font-size:14px; padding:10px 6px; }
   .docs button.on { border-color:var(--gold); background:#38406a; }
+  .docs button.locked { opacity:.6; border-style:dashed; }
+  .docs button .new { position:absolute; top:-6px; right:-4px; background:var(--bad); color:#fff; border-radius:8px; font-size:10px; padding:1px 6px; font-weight:700; }
   .hint { border-left:3px solid var(--gold); padding:6px 10px; margin:8px 0; background:#1b1e2c; border-radius:0 8px 8px 0; font-size:15px; }
   .hint b { color:var(--gold); display:block; font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
   .hint.final { border-color:var(--bad); } .hint.final b { color:var(--bad); }
-  .opt { display:block; width:100%; margin:8px 0; }
   .fb { padding:10px 12px; border-radius:10px; margin:8px 0; }
   .fb.ok { background:#12392f; border:1px solid var(--ok); } .fb.no { background:#3b1d24; border:1px solid var(--bad); }
-  .pill { display:inline-block; background:var(--card); border-radius:999px; padding:4px 11px; font-size:13px; color:var(--mute); margin-right:6px; }
-  ol { padding-left:20px; margin:6px 0; }
-  textarea { width:100%; min-height:240px; background:var(--card); color:var(--ink); border:1px solid #3a4060; border-radius:12px; padding:12px; font:inherit; }
-  .stars { font-size:34px; letter-spacing:5px; text-align:center; }
+  .pill { display:inline-block; background:#1b1e2c; border-radius:999px; padding:4px 11px; font-size:13px; color:var(--mute); margin:0 6px 4px 0; }
   .help { color:var(--mute); font-size:13px; margin-top:16px; }
+  .stars { font-size:34px; letter-spacing:5px; text-align:center; }
+  .done { font-size:14px; color:var(--mute); border-top:1px solid #333a58; padding:6px 0; }
+  .done b { color:var(--ink); }
   [hidden] { display:none !important; }
+
+  /* ---------- Papiere ---------- */
+  .sheet { color:#1c1c1c; border-radius:3px; box-shadow:0 3px 14px #000a; margin:8px 0; overflow:hidden; }
+  /* Behörde */
+  .amt { background:#fdfdfb; padding:16px 16px 22px; font:14px/1.5 "Times New Roman",Times,serif; position:relative; }
+  .amt .kopf { display:flex; justify-content:space-between; gap:10px; border-bottom:3px double #1b2a52; padding-bottom:8px; }
+  .amt .org { font:700 15px Arial,Helvetica,sans-serif; color:#1b2a52; letter-spacing:.3px; }
+  .amt .orgsub { font:11px Arial,Helvetica,sans-serif; color:#555; }
+  .amt .wappen { width:34px; height:34px; border:2px solid #1b2a52; border-radius:50% 50% 8px 8px; color:#1b2a52; font:700 13px Arial; display:flex; align-items:center; justify-content:center; flex:none; }
+  .amt .meta { font:11px Arial,Helvetica,sans-serif; color:#333; margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+  .amt h3 { font:700 14px Arial,Helvetica,sans-serif; text-transform:uppercase; letter-spacing:.5px; margin:10px 0 8px; }
+  .amt table { width:100%; border-collapse:collapse; font:12px Arial,Helvetica,sans-serif; margin:6px 0 10px; }
+  .amt td, .amt th { border:1px solid #999; padding:4px 6px; text-align:left; vertical-align:top; }
+  .amt th { background:#e9ecf2; } .amt td.k { background:#f1f1ee; width:32%; font-weight:700; }
+  .amt .txt { white-space:pre-wrap; }
+  .amt .sign { margin-top:18px; font:italic 13px "Snell Roundhand","Segoe Script",cursive; border-top:1px solid #777; width:55%; padding-top:3px; }
+  .amt .stamp { position:absolute; right:14px; bottom:46px; transform:rotate(-12deg); border:3px solid #b3202a; color:#b3202a; font:700 15px Arial,sans-serif; letter-spacing:2px; padding:3px 10px; border-radius:6px; opacity:.72; }
+  /* Zeitung */
+  .zeitung { background:#e8e0cb; padding:12px 14px 16px; font-family:Georgia,"Times New Roman",serif; color:#1d1a14; background-image:linear-gradient(#0000000a,#0000 40%,#0000000a); }
+  .zeitung .mast { text-align:center; font:700 28px/1.1 "Old English Text MT","UnifrakturCook","Times New Roman",serif; letter-spacing:.5px; border-bottom:3px double #222; padding-bottom:4px; }
+  .zeitung .dl { display:flex; justify-content:space-between; border-bottom:1px solid #222; font:11px Arial,sans-serif; padding:3px 0; text-transform:uppercase; letter-spacing:.4px; }
+  .zeitung h3 { font:900 27px/1.1 Georgia,serif; margin:10px 0 4px; }
+  .zeitung .un { font:italic 15px/1.3 Georgia,serif; margin:0 0 6px; }
+  .zeitung .by { font:11px Arial,sans-serif; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .zeitung .cols { column-count:2; column-gap:14px; column-rule:1px solid #8a8269; font-size:13.5px; line-height:1.38; text-align:justify; hyphens:auto; -webkit-hyphens:auto; }
+  .zeitung .cols p { margin:0 0 .6em; }
+  .zeitung .cols p:first-child::first-letter { font:900 34px/0.8 Georgia,serif; float:left; padding:3px 4px 0 0; }
+  .zeitung .kasten { border:2px solid #222; padding:6px 8px; margin-top:10px; font:12.5px/1.35 Arial,sans-serif; background:#d9d0b8; }
+  /* Chat */
+  .chat { background:#e5ddd5; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; color:#111; }
+  .chat .bar { background:#075e54; color:#fff; padding:8px 12px; display:flex; align-items:center; gap:10px; }
+  .chat .av { width:36px; height:36px; border-radius:50%; background:#b2c5bf; color:#075e54; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .chat .bar b { display:block; font-size:15px; } .chat .bar small { opacity:.8; font-size:11px; }
+  .chat .body { padding:10px 10px 14px; display:flex; flex-direction:column; gap:4px; background-image:radial-gradient(#00000010 1px,#0000 1.3px); background-size:14px 14px; }
+  .chat .day { align-self:center; background:#d9eaf3; color:#445; font-size:11px; padding:3px 10px; border-radius:8px; margin:4px 0 6px; box-shadow:0 1px 1px #0002; }
+  .chat .m { max-width:82%; padding:6px 8px 4px; border-radius:9px; font-size:14.5px; line-height:1.35; box-shadow:0 1px 1px #0003; position:relative; white-space:pre-wrap; }
+  .chat .m.in { align-self:flex-start; background:#fff; border-top-left-radius:2px; }
+  .chat .m.out { align-self:flex-end; background:#dcf8c6; border-top-right-radius:2px; }
+  .chat .m i { display:block; text-align:right; font-style:normal; font-size:10.5px; color:#667; margin-top:1px; }
+  .chat .m.out i::after { content:" ✓✓"; color:#34b7f1; }
+  .chat.sms .bar { background:#f2f2f7; color:#111; } .chat.sms .av { background:#c7c7cc; color:#fff; } .chat.sms .body { background:#fff; background-image:none; }
+  .chat.sms .m.in { background:#e9e9eb; border-radius:16px; } .chat.sms .m i::after { content:""; }
+  /* Beleg */
+  .beleg { background:#fffef9; max-width:330px; margin:8px auto; padding:16px 14px 22px; font:13px/1.55 "Courier New",Courier,monospace; color:#222; white-space:pre; position:relative; box-shadow:0 3px 12px #000a; }
+  .beleg::after { content:""; position:absolute; left:0; right:0; bottom:-6px; height:7px; background:linear-gradient(135deg,#fffef9 50%,#0000 50%) 0 0/10px 7px, linear-gradient(225deg,#fffef9 50%,#0000 50%) 0 0/10px 7px; }
+  .beleg .c { text-align:center; font-weight:700; } .beleg .tiny { font-size:7.5px; color:#555; }
+  .notiz { color:var(--mute); font-size:12px; text-align:center; margin:4px 0 8px; }
+  /* Bank */
+  .bank { background:#fff; padding:14px; font:12.5px/1.45 Arial,Helvetica,sans-serif; color:#111; }
+  .bank .bk { font:900 20px Arial; color:#0b5ea8; letter-spacing:.5px; border-bottom:3px solid #0b5ea8; padding-bottom:4px; margin-bottom:8px; }
+  .bank table { width:100%; border-collapse:collapse; margin-top:8px; } .bank td, .bank th { border-bottom:1px solid #ddd; padding:5px 3px; text-align:left; vertical-align:top; font-size:12px; } .bank th { background:#eef4fa; } .bank td.r { text-align:right; white-space:nowrap; }
+  .bank .tiny { font-size:7.5px; color:#777; margin-top:8px; }
+  /* Brief */
+  .brief { background:#f8f1da; padding:20px 18px 24px; font:19px/1.6 "Bradley Hand","Segoe Script","Snell Roundhand","Comic Sans MS",cursive; color:#1c2a52; white-space:pre-wrap; background-image:repeating-linear-gradient(#0000 0 29px,#8aa0c455 29px 30px); }
+  .brief .ort { text-align:right; font-size:15px; margin-bottom:6px; } .brief .ps { margin-top:10px; font-size:14px; }
+  /* Foto */
+  .foto { background:#f5f3ee; padding:10px 10px 12px; }
+  .foto .sc { overflow:auto; max-height:70vh; background:#000; border:1px solid #bbb; }
+  .foto svg { display:block; width:100%; height:auto; }
+  .foto .cap { color:#333; font:12px Arial,sans-serif; margin-top:6px; }
+  .foto button { margin-top:6px; color:#223; background:#fff; border-color:#bbb; }
 </style>
 </head>
 <body>
@@ -52,7 +117,6 @@
     <button data-t="fragen">❓ Fragen</button>
     <button data-t="notiz">📝 Notizen</button>
   </div>
-
   <section id="akte"></section>
   <section id="doks" hidden></section>
   <section id="fragen" hidden></section>
@@ -60,22 +124,24 @@
     <p class="help" style="margin-top:0">Dein Notizblock. Er wird auf diesem Gerät gespeichert.</p>
     <textarea id="notes" placeholder="Wer war wann wo? Was passt nicht zusammen?"></textarea>
   </section>
-
-  <p class="help">Spielen heißt: Unterlagen lesen, Zusammenhänge finden, Fragen beantworten. Hinweise gibt es in drei Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 1</p>
+  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 2</p>
 </div>
 <script>
 /*ENGINE*/
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = "krimi-v1";
+  var KEY = "krimi-v2";
   var C = CASES[0];
-  var save = { hints: {}, qi: 0, wrongs: 0, notes: "", doc: C.docs[0].id, confirm: "" };
+  function fresh(notes) { return { hints: {}, qi: 0, wrongs: 0, notes: notes || "", doc: C.docs[0].id, confirm: "", codes: {}, answers: [], seen: {} }; }
+  var save = fresh();
   try { var s0 = JSON.parse(localStorage.getItem(KEY + "-" + C.id) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
   function persist() { try { localStorage.setItem(KEY + "-" + C.id, JSON.stringify(save)); } catch (e) {} }
   function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
-  var tab = "akte", fbText = null, fbOk = false, picked = -1;
+  var tab = "akte", fb = null, notice = "", codeMsg = "";
   $("sub").textContent = "Fall 1 · " + C.title + " · " + C.sub;
+  function state() { return { qi: save.qi, codes: save.codes }; }
+  function unlockedDocs() { return C.docs.filter(function (d) { return isUnlocked(d, state()); }); }
 
   function setTab(t) {
     tab = t;
@@ -88,81 +154,166 @@
   function renderAkte() {
     var a = $("akte"); a.innerHTML = "";
     var c = el("div", "card"); c.appendChild(el("p", "", C.intro)); a.appendChild(c);
-    var t = el("div", "card"); t.appendChild(el("b", "", "Deine Aufgaben"));
-    var ol = el("ol"); C.tasks.forEach(function (x, i) { ol.appendChild(el("li", "", x + (i < save.qi ? " ✅" : ""))); }); t.appendChild(ol); a.appendChild(t);
-    var p = el("div", "card"); p.appendChild(el("span", "pill", save.qi + "/" + C.questions.length + " gelöst"));
-    p.appendChild(el("span", "pill", hintCount(save.hints) + " Hinweise genutzt")); a.appendChild(p);
+    var ph = phaseOf(C, Math.min(save.qi, C.questions.length - 1));
+    var p = el("div", "card");
+    p.appendChild(el("span", "pill", "Phase " + (ph + 1) + ": " + C.phases[ph].name));
+    p.appendChild(el("span", "pill", Math.min(save.qi, C.questions.length) + "/" + C.questions.length + " Fragen gelöst"));
+    p.appendChild(el("span", "pill", unlockedDocs().length + "/" + C.docs.length + " Unterlagen offen"));
+    p.appendChild(el("span", "pill", hintCount(save.hints) + " Hinweise genutzt"));
+    a.appendChild(p);
     var b = el("button", "primary full", save.qi === 0 && !hintCount(save.hints) ? "Ermittlung beginnen" : "Weiter ermitteln");
     b.onclick = function () { setTab("doks"); }; a.appendChild(b);
     var r = el("button", "full", "Fall von vorn beginnen");
-    r.onclick = function () { if (!window.confirm("Fortschritt und Notizen dieses Falls löschen?")) return; save = { hints: {}, qi: 0, wrongs: 0, notes: "", doc: C.docs[0].id, confirm: "" }; $("notes").value = ""; fbText = null; persist(); render(); };
+    r.onclick = function () { if (!window.confirm("Fortschritt und Notizen dieses Falls löschen?")) return; save = fresh(); $("notes").value = ""; fb = null; notice = ""; persist(); render(); };
     a.appendChild(r);
   }
+
+  // ----- Darstellung der Dokumente -----
+  function amt(d) {
+    var s = el("div", "sheet amt");
+    var k = el("div", "kopf"), l = el("div"); l.appendChild(el("div", "org", d.org)); l.appendChild(el("div", "orgsub", d.sub));
+    k.appendChild(l); k.appendChild(el("div", "wappen", d.org.charAt(0))); s.appendChild(k);
+    var m = el("div", "meta"); m.appendChild(el("span", "", "Az.: " + d.az)); m.appendChild(el("span", "", d.date)); s.appendChild(m);
+    s.appendChild(el("h3", "", d.form));
+    if (d.fields) { var t = el("table"); d.fields.forEach(function (f) { var r = el("tr"); r.appendChild(el("td", "k", f[0])); r.appendChild(el("td", "", f[1])); t.appendChild(r); }); s.appendChild(t); }
+    if (d.table) { var t2 = el("table"); d.table.forEach(function (row, i) { var r = el("tr"); row.forEach(function (c) { r.appendChild(el(i ? "td" : "th", "", c)); }); t2.appendChild(r); }); s.appendChild(t2); }
+    s.appendChild(el("div", "txt", d.text || ""));
+    s.appendChild(el("div", "sign", d.sign || ""));
+    if (d.stamp) s.appendChild(el("div", "stamp", d.stamp));
+    return s;
+  }
+  function zeitung(d) {
+    var s = el("div", "sheet zeitung");
+    s.appendChild(el("div", "mast", d.mast));
+    var dl = el("div", "dl"); dl.appendChild(el("span", "", d.date)); s.appendChild(dl);
+    s.appendChild(el("h3", "", d.head)); s.appendChild(el("p", "un", d.sub)); s.appendChild(el("div", "by", d.by));
+    var cols = el("div", "cols"); d.cols.split("\n\n").forEach(function (p) { cols.appendChild(el("p", "", p)); }); s.appendChild(cols);
+    if (d.kasten) s.appendChild(el("div", "kasten", d.kasten));
+    return s;
+  }
+  function chat(d) {
+    var c = d.chat, s = el("div", "sheet chat" + (c.mode === "sms" ? " sms" : ""));
+    var bar = el("div", "bar"); bar.appendChild(el("div", "av", c.title.charAt(0)));
+    var w = el("div"); w.appendChild(el("b", "", c.title)); w.appendChild(el("small", "", c.sub)); bar.appendChild(w); s.appendChild(bar);
+    var body = el("div", "body"); body.appendChild(el("div", "day", c.day));
+    c.msgs.forEach(function (m) { var b = el("div", "m " + (m.in ? "in" : "out"), m.text); b.appendChild(el("i", "", m.time)); body.appendChild(b); });
+    s.appendChild(body); return s;
+  }
+  function beleg(d) {
+    var wrap = el("div"); var s = el("div", "beleg");
+    d.lines.forEach(function (l) { s.appendChild(el("div", l[0], l[1] || " ")); }); wrap.appendChild(s);
+    if (d.note) wrap.appendChild(el("div", "notiz", d.note)); return wrap;
+  }
+  function bank(d) {
+    var s = el("div", "sheet bank"); s.appendChild(el("div", "bk", d.bank)); s.appendChild(el("b", "", d.titel));
+    s.appendChild(el("div", "", "IBAN " + d.iban)); s.appendChild(el("div", "", "Kontoinhaber: " + d.holder));
+    var t = el("table"), h = el("tr"); ["Datum", "Auftraggeber / Empfänger", "Verwendungszweck", "Betrag EUR"].forEach(function (x) { h.appendChild(el("th", "", x)); }); t.appendChild(h);
+    d.rows.forEach(function (row) { var r = el("tr"); row.forEach(function (x, i) { r.appendChild(el("td", i === 3 ? "r" : "", x)); }); t.appendChild(r); });
+    s.appendChild(t); s.appendChild(el("div", "tiny", d.holderTiny)); return s;
+  }
+  function brief(d) {
+    var b = d.brief, s = el("div", "sheet brief");
+    s.appendChild(el("div", "ort", b.ort)); s.appendChild(el("div", "", b.an)); s.appendChild(el("div", "", "\n" + b.text)); s.appendChild(el("div", "", "\n" + b.gruss)); s.appendChild(el("div", "ps", "P.S. " + b.ps)); return s;
+  }
+  function foto(d) {
+    var s = el("div", "sheet foto"), sc = el("div", "sc"); sc.innerHTML = d.svg;
+    var big = false, svg = sc.firstChild;
+    var b = el("button", "", "🔍 Lupe");
+    b.onclick = function () { big = !big; svg.style.width = big ? "260%" : "100%"; b.textContent = big ? "🔍 Verkleinern" : "🔍 Lupe"; };
+    s.appendChild(sc); s.appendChild(b); s.appendChild(el("div", "cap", d.caption)); return s;
+  }
+  var KINDS = { amt: amt, zeitung: zeitung, chat: chat, beleg: beleg, bank: bank, brief: brief, foto: foto };
 
   function renderDoks() {
     var a = $("doks"); a.innerHTML = "";
     var g = el("div", "docs");
     C.docs.forEach(function (d) {
-      var b = el("button", save.doc === d.id ? "on" : "", d.icon + " " + d.title);
-      b.onclick = function () { save.doc = d.id; save.confirm = ""; persist(); renderDoks(); };
+      var open = isUnlocked(d, state());
+      var b = el("button", (save.doc === d.id ? "on " : "") + (open ? "" : "locked"), (open ? d.icon : "🔒") + " " + d.title);
+      if (open && !save.seen[d.id] && d.lock) b.appendChild(el("span", "new", "NEU"));
+      b.onclick = function () { save.doc = d.id; save.confirm = ""; codeMsg = ""; if (open) save.seen[d.id] = true; persist(); renderDoks(); var v = $("view"); if (v) v.scrollIntoView(); };
       g.appendChild(b);
     });
     a.appendChild(g);
     var d = C.docs.filter(function (x) { return x.id === save.doc; })[0] || C.docs[0];
-    a.appendChild(el("div", "paper", d.body));
-    var lvl = save.hints[d.id] || 0;
-    for (var i = 0; i < lvl; i++) {
-      var h = el("div", "hint" + (i === 2 ? " final" : "")); h.appendChild(el("b", "", HINT_NAMES[i])); h.appendChild(document.createTextNode(d.hints[i])); a.appendChild(h);
+    if (!isUnlocked(d, state())) {
+      var l = el("div", "card");
+      l.appendChild(el("b", "", "🔒 " + d.title));
+      if (d.lock.code) {
+        l.appendChild(el("p", "", d.lock.prompt + " Den Code musst du in den Unterlagen finden."));
+        var inp = el("input"); inp.type = "tel"; inp.setAttribute("inputmode", "numeric"); inp.maxLength = 8; inp.placeholder = "Code"; inp.autocomplete = "off"; l.appendChild(inp);
+        var go = el("button", "primary full", "Öffnen");
+        var submit = function () {
+          if (checkCode(d, inp.value)) { save.codes[d.id] = true; save.seen[d.id] = false; codeMsg = ""; persist(); renderDoks(); }
+          else { codeMsg = "Falscher Code."; renderDoks(); }
+        };
+        go.onclick = submit; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+        l.appendChild(go);
+        if (codeMsg) l.appendChild(el("div", "fb no", codeMsg));
+      } else {
+        l.appendChild(el("p", "", "Diese Unterlage ist noch nicht freigegeben. Sie wird frei, wenn du bei den Fragen weiterkommst."));
+      }
+      a.appendChild(l);
+      var pl = el("p", "help", "Hinweise gibt es erst, wenn die Unterlage offen ist."); a.appendChild(pl);
+      return;
     }
-    if (lvl < 3) {
-      var need = lvl === 2, armed = save.confirm === d.id;
-      var b = el("button", "full", need && armed ? "⚠️ Wirklich? Der finale Hinweis verrät fast alles. Nochmal tippen." : "💡 " + HINT_NAMES[lvl] + (need ? " (Spoiler)" : ""));
-      b.onclick = function () {
-        if (need && !armed) { save.confirm = d.id; renderDoks(); return; }
+    var view = el("div"); view.id = "view"; view.appendChild(KINDS[d.kind](d)); a.appendChild(view);
+    var lvl = save.hints[d.id] || 0, n = d.hints.length;
+    for (var i = 0; i < lvl; i++) {
+      var h = el("div", "hint" + (i === n - 1 ? " final" : "")); h.appendChild(el("b", "", hintName(n, i))); h.appendChild(document.createTextNode(d.hints[i])); a.appendChild(h);
+    }
+    if (lvl < n) {
+      var last = lvl === n - 1, armed = save.confirm === d.id;
+      var hb = el("button", "full", last && armed ? "⚠️ Wirklich? Der finale Hinweis verrät fast alles. Nochmal tippen." : "💡 " + hintName(n, lvl) + (last ? " (Spoiler)" : ""));
+      hb.onclick = function () {
+        if (last && !armed) { save.confirm = d.id; renderDoks(); return; }
         save.hints[d.id] = lvl + 1; save.confirm = ""; persist(); renderDoks();
       };
-      a.appendChild(b);
+      a.appendChild(hb);
     }
   }
 
   function renderFragen() {
     var a = $("fragen"); a.innerHTML = "";
+    if (notice) { a.appendChild(el("div", "fb ok", notice)); }
     if (save.qi >= C.questions.length) { renderEnde(a); return; }
-    var q = C.questions[save.qi];
+    var q = C.questions[save.qi], ph = phaseOf(C, save.qi);
     var card = el("div", "card");
+    card.appendChild(el("span", "pill", "Phase " + (ph + 1) + ": " + C.phases[ph].name));
     card.appendChild(el("span", "pill", "Frage " + (save.qi + 1) + "/" + C.questions.length));
-    card.appendChild(el("p", "", q.q)); card.firstChild.nextSibling.style.fontWeight = "700";
+    var qt = el("p", "", q.q); qt.style.fontWeight = "700"; qt.style.marginTop = "6px"; card.appendChild(qt);
+    var inp = el("input"); inp.type = "text"; inp.placeholder = "Deine Antwort"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "sentences"); card.appendChild(inp);
+    var go = el("button", "primary full", "Antworten"); card.appendChild(go);
     a.appendChild(card);
-    q.opts.forEach(function (o, i) {
-      var b = el("button", "opt", o); b.disabled = fbOk;
-      b.onclick = function () {
-        var r = checkAnswer(C, save.qi, i);
-        fbOk = r.ok; fbText = r.text; picked = i;
-        if (!r.ok) save.wrongs++;
-        persist(); renderFragen();
-      };
-      a.appendChild(b);
-    });
-    if (fbText) {
-      a.appendChild(el("div", "fb " + (fbOk ? "ok" : "no"), (fbOk ? "✅ " : "❌ ") + fbText));
-      if (fbOk) {
-        var n = el("button", "primary full", save.qi + 1 >= C.questions.length ? "Fall abschließen" : "Nächste Frage");
-        n.onclick = function () { save.qi++; fbText = null; fbOk = false; persist(); renderFragen(); window.scrollTo(0, 0); };
-        a.appendChild(n);
-      }
+    var box = el("div"); a.appendChild(box);
+    if (fb) box.appendChild(el("div", "fb no", "❌ " + fb));
+    var submit = function () {
+      var r = checkAnswer(C, save.qi, inp.value);
+      if (!r.ok) { if (inp.value.trim()) { save.wrongs++; persist(); } fb = r.text; renderFragen(); return; }
+      save.answers.push(inp.value.trim());
+      var before = save.qi; save.qi++; fb = null;
+      var fresh2 = C.docs.filter(function (d) { return d.lock && d.lock.solved === save.qi; });
+      notice = "✅ " + r.text + (fresh2.length ? " 📂 Neu freigegeben: " + fresh2.map(function (d) { return d.title; }).join(", ") + "." : "");
+      if (phaseOf(C, Math.min(save.qi, C.questions.length - 1)) !== phaseOf(C, before)) notice += " Neue Phase: " + C.phases[phaseOf(C, save.qi)].name + ".";
+      persist(); renderFragen(); window.scrollTo(0, 0);
+    };
+    go.onclick = submit; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+    if (save.qi > 0) {
+      var h = el("p", "help", "Bisher gelöst:"); a.appendChild(h);
+      for (var i = 0; i < save.qi; i++) { var d = el("div", "done"); d.appendChild(document.createTextNode(C.questions[i].q + " ")); d.appendChild(el("b", "", "→ " + (save.answers[i] || ""))); a.appendChild(d); }
     }
-    var l = el("button", "full", "🔎 Zurück zu den Unterlagen"); l.onclick = function () { setTab("doks"); }; a.appendChild(l);
+    if (notice) notice = "";
   }
 
   function renderEnde(a) {
-    var s = stars(save.hints, save.wrongs);
+    var s = stars(C, save.hints, save.wrongs);
     var c = el("div", "card"); c.appendChild(el("h2", "", "🎉 Fall gelöst!")); c.appendChild(el("p", "", C.epilog)); a.appendChild(c);
     var r = el("div", "card"); r.appendChild(el("div", "stars", "⭐".repeat(s) + "☆".repeat(3 - s)));
     var t = el("p", "", rank(s)); t.style.textAlign = "center"; t.style.fontWeight = "700"; r.appendChild(t);
     var u = el("p", "", hintCount(save.hints) + " Hinweise genutzt, " + save.wrongs + " falsche Antworten."); u.style.textAlign = "center"; u.style.color = "var(--mute)"; r.appendChild(u);
     a.appendChild(r);
-    var b = el("button", "full", "Fall von vorn spielen"); b.onclick = function () { save = { hints: {}, qi: 0, wrongs: 0, notes: save.notes, doc: C.docs[0].id, confirm: "" }; fbText = null; fbOk = false; persist(); setTab("akte"); }; a.appendChild(b);
-    var m = el("p", "help", "Weitere Fälle folgen."); a.appendChild(m);
+    var b = el("button", "full", "Fall von vorn spielen"); b.onclick = function () { save = fresh(save.notes); fb = null; notice = ""; persist(); setTab("akte"); }; a.appendChild(b);
+    a.appendChild(el("p", "help", "Weitere Fälle folgen."));
   }
 
   function render() {
@@ -171,6 +322,7 @@
   $("notes").value = save.notes || "";
   $("notes").addEventListener("input", function () { save.notes = $("notes").value; persist(); });
   render();
+  var hh = location.hash.slice(1); if (["doks", "fragen", "notiz"].indexOf(hh) >= 0) setTab(hh);
 })();
 </script>
 </body>
