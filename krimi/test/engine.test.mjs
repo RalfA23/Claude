@@ -3,11 +3,18 @@ import assert from "node:assert/strict";
 import { CASES } from "../src/fall.js";
 import { checkAnswer, checkCode, isUnlocked, phaseOf, norm, hintCount, finalCount, stars, rank } from "../src/engine.js";
 
-const C = CASES[0];
+const C = CASES[0], C2 = CASES[1];
 
-test("Fall ist in sich stimmig", () => {
-  assert.ok(C.docs.length >= 18 && C.questions.length >= 11);
+test("Jeder Fall ist in sich stimmig", () => {
+  assert.ok(CASES.length >= 2);
+  assert.equal(new Set(CASES.map(c => c.id)).size, CASES.length);
+  for (const c of CASES) pruefeFall(c);
+});
+
+function pruefeFall(C) {
+  assert.ok(C.docs.length >= 18 && C.questions.length >= 11, C.id);
   assert.equal(new Set(C.docs.map(d => d.id)).size, C.docs.length);
+  assert.ok(C.intro && C.epilog && C.title && C.sub);
   const kinds = new Set(["amt", "zeitung", "chat", "beleg", "bank", "brief", "foto"]);
   for (const d of C.docs) {
     assert.ok(kinds.has(d.kind), d.id);
@@ -19,7 +26,14 @@ test("Fall ist in sich stimmig", () => {
   for (const q of C.questions) { assert.ok(q.accept.length && q.ok && q.wrong); for (const p of q.accept) new RegExp(p); for (const [p] of q.near || []) new RegExp(p); }
   for (let i = 0; i < C.phases.length; i++) assert.ok(C.phases[i].from < C.questions.length);
   assert.ok(C.docs.filter(d => !d.lock).length >= 5);
-});
+  // Jede Frage muss mit mindestens einer Unterlage beantwortbar sein, die zu ihrer Zeit offen ist.
+  for (let i = 0; i < C.questions.length; i++) {
+    const offen = C.docs.filter(d => isUnlocked(d, { qi: i, codes: {} }));
+    assert.ok(offen.length >= 5, C.id + " Frage " + (i + 1));
+  }
+  // Codes sind vierstellig und tauchen nicht im Titel oder in der Frage auf.
+  for (const d of C.docs) if (d.lock && d.lock.code) for (const q of C.questions) assert.ok(!q.q.includes(d.lock.code), d.id);
+}
 
 test("Antworten: richtig, fast richtig, falsch", () => {
   const cases = [
@@ -44,10 +58,13 @@ test("Antworten: richtig, fast richtig, falsch", () => {
   assert.equal(norm("Grün-Straße!"), "gruen-strasse");
 });
 
+const TABU = { "bitterer-tee": ["digitoxin", "thermoskanne", "nordlicht", "ingrid", "gift", "tee", "kanne", "vergift", "tablette"] };
 test("Lösung der Fragen steckt nie im Fragetext", () => {
-  for (const q of C.questions) {
-    const t = norm(q.q);
-    for (const w of ["digitoxin", "thermoskanne", "nordlicht", "ingrid", "gift", "tee", "kanne", "vergift", "tablette"]) assert.ok(!t.includes(w), q.q);
+  for (const c of CASES) {
+    const tabu = c.tabu || TABU[c.id];
+    assert.ok(tabu && tabu.length, c.id);
+    for (const q of c.questions) { const t = norm(q.q); for (const w of tabu) assert.ok(!t.includes(w), c.id + ": " + q.q); }
+    for (const d of c.docs) for (const w of tabu) assert.ok(!norm(d.title).includes(w), c.id + ": " + d.title);
   }
 });
 
@@ -107,6 +124,33 @@ test("Raumcode, Uhrzeit", () => {
   assert.equal(fmtTime(0), "0:00"); assert.equal(fmtTime(65000), "1:05"); assert.equal(fmtTime(3725000), "1:02:05");
 });
 
-test("Titel der Unterlagen verraten keine Lösung", () => {
-  for (const d of C.docs) for (const w of ["digitoxin", "nordlicht", "ingrid", "gift", "kanne"]) assert.ok(!norm(d.title).includes(w), d.title);
+test("Fall 2: Antworten, Sperren und Codes", () => {
+  const faelle = [
+    [0, ["18", "18:00", "ab 18 Uhr"], ["20", "21:30", "16"]],
+    [1, ["kein Wasser in der Lunge", "Diatomeen fehlen", "sie hat nicht mehr geatmet", "Kieselalgen"], ["zu kalt", "Schlag auf den Kopf", "der Mantel"]],
+    [2, ["Totenflecke", "die Leichenflecke", "Livores"], ["Leichenstarre", "die Fasern"]],
+    [3, ["Sie wurde transportiert", "jemand hat sie gebracht", "im Auto bewegt"], ["Sie ist gestürzt", "sie ist ertrunken"]],
+    [4, ["Ahrens", "die Karte von Pia Ahrens", "Nr. 17"], ["Kersten", "Dallmann", "Reuter"]],
+    [5, ["Sie war in Lüneburg", "Kartenzahlung im Kino", "die Karte war verschwunden"], ["Sie hat ein Alibi", "weiß nicht"]],
+    [6, ["Lindner", "Marek Lindner"], ["Kersten", "Reuter", "Ahrens"]],
+    [7, ["Kersten", "Tobias Kersten"], ["Lindner", "Reuter", "Ahrens"]],
+    [8, ["27", "27 km", "27 Kilometer"], ["84112", "96", "1704"]],
+    [9, ["Bürgschaft", "die Buergschaftsurkunde", "eine Sicherheit für ein Darlehen"], ["Kontoauszug", "ein Testament"]],
+    [10, ["Pauspapier", "er hat sie durchgepaust", "mit einer Vorlage nachgezogen"], ["ein Stempel", "mit dem Drucker"]],
+    [11, ["Kersten", "Tobias Kersten"], ["Lindner", "Reuter", "Sonja"]],
+    [12, ["Die gefälschte Unterschrift wäre aufgeflogen", "wegen der Bürgschaft über 1,2 Millionen", "sie wollte zur Anwältin"], ["Erbschaft", "wegen des Baustopps", "Eifersucht"]]
+  ];
+  for (const [i, gut, schlecht] of faelle) {
+    for (const g of gut) assert.equal(checkAnswer(C2, i, g).ok, true, i + " " + g);
+    for (const b of schlecht) { const r = checkAnswer(C2, i, b); assert.equal(r.ok, false, i + " " + b); assert.ok(r.text.length > 8); }
+  }
+  const byId = Object.fromEntries(C2.docs.map(d => [d.id, d]));
+  assert.equal(isUnlocked(byId.f2_zutritt, { qi: 3 }), false);
+  assert.equal(isUnlocked(byId.f2_zutritt, { qi: 4 }), true);
+  assert.equal(isUnlocked(byId.f2_schranke, { qi: 7 }), false);
+  assert.equal(isUnlocked(byId.f2_schranke, { qi: 8 }), true);
+  assert.equal(checkCode(byId.f2_container, "2409"), true);
+  assert.equal(checkCode(byId.f2_container, "2904"), false);
+  assert.equal(checkCode(byId.f2_schublade, "1704"), true);
+  assert.equal(phaseOf(C2, 0), 0); assert.equal(phaseOf(C2, 4), 1); assert.equal(phaseOf(C2, 8), 2);
 });
