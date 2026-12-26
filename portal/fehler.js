@@ -18,7 +18,7 @@
     ["spiele", "Spiele"],
     ["flipper", "Flipper"],
     ["pfeile", "Pfeile"],
-    ["wimmelbild", "Wimmelbild"],
+    ["wimmelbild", "Finde es"],
     ["krimi", "Krimi"],
     ["poker", "Poker"],
     ["vestaboard", "Vestaboard"],
