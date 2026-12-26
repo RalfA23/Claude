@@ -70,7 +70,7 @@ jobs:
       - name: Pfeile testen und bauen
         working-directory: pfeile
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
-      - name: Wimmelbild testen und bauen
+      - name: Finde es testen und bauen
         working-directory: wimmelbild
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Krimi testen und bauen

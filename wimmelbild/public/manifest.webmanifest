@@ -1,7 +1,7 @@
 {
-  "name": "Wimmelbild",
-  "short_name": "Wimmelbild",
-  "description": "Suchspiel: Finde die versteckten Dinge im Wimmelbild, gegen die Uhr.",
+  "name": "Finde es",
+  "short_name": "Finde es",
+  "description": "Suchspiel: Finde winzige Dinge in großen Wimmelwelten.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

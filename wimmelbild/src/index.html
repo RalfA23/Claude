@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wimmelbild</title>
+<title>Finde es</title>
 <meta name="theme-color" content="#1d1a2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -35,7 +35,7 @@
   .chip { background:var(--card); border-radius:10px; padding:4px 9px; font-size:14px; }
   .chip.done { opacity:.4; text-decoration:line-through; }
   .chip.glow { outline:2px solid var(--gold); }
-  .scene { border-radius:16px; overflow:auto; max-height:72vh; touch-action:pan-x pan-y; border:2px solid #433c78; background:#000; }
+  .scene { border-radius:16px; overflow:auto; height:68vh; touch-action:pan-x pan-y; border:2px solid #433c78; background:#000; }
   svg { display:block; width:100%; height:auto; user-select:none; -webkit-user-select:none; }
   svg text { font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   .ring { fill:none; stroke-width:3; }
@@ -55,8 +55,8 @@
   <a class="back" href="../spiele/">← Spiele</a>
 
   <section id="start">
-    <h1>🔍 Wimmelbild</h1>
-    <p class="lede">Finde die versteckten Dinge im Gewimmel, bevor die Zeit abläuft. Sechs Welten, immer neue Bilder, jedes Level etwas schwerer.</p>
+    <h1>🔍 Finde es</h1>
+    <p class="lede">Finde die winzigen Dinge in einer großen, schwarz-weißen Wimmelwelt, bevor die Zeit abläuft. Tippe auf Bäume, Kisten und Steine: Darunter kann etwas stecken. Sechs Welten, jedes Level schwerer.</p>
     <div class="themes" id="themes"></div>
     <div class="stat" id="stat"></div>
     <div class="row seg" id="modeSeg">
@@ -65,7 +65,7 @@
     </div>
     <div class="row"><button class="primary big" id="bPlay">Spielen</button></div>
     <div class="row"><button id="bHow">Wie geht das?</button><button id="bReset">Neu beginnen</button></div>
-    <p class="help" id="how" hidden>Oben steht, was du suchst. Tippe das Ding im Bild an. Ein Fehlgriff kostet 4 Sekunden und 25 Punkte. Der Tipp zeigt ein gesuchtes Ding mit einem Kreis, kostet 30 Punkte, und du hast drei pro Level. Mit 🔍 vergrößerst du das Bild und wischst mit dem Finger darin. Für ein Level gibt es bis zu drei Sterne, je mehr Zeit übrig bleibt.</p>
+    <p class="help" id="how" hidden>Oben steht, was du suchst. Die Welt ist doppelt so groß wie dein Bildschirm: Wische herum. Alle Dinge sind grau und winzig, erst beim Finden bekommen sie Farbe. Manche stecken unter Bäumen, Kisten oder Steinen: Antippen deckt auf, nochmal Antippen deckt wieder zu (nicht jedes Versteck ist belegt). Ein Fehlgriff kostet 6 Sekunden und 25 Punkte. Der Tipp zeigt ein gesuchtes Ding mit einem Kreis, kostet 30 Punkte, und du hast nur wenige pro Level. Mit 🗺️ siehst du die ganze Welt auf einmal. Für ein Level gibt es bis zu drei Sterne, je mehr Zeit übrig bleibt.</p>
   </section>
 
   <section id="game" hidden>
@@ -78,13 +78,13 @@
     <div class="scene" id="scene"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="tools">
       <button id="bHint">💡 Tipp (3)</button>
-      <button id="bZoom">🔍 Zoom</button>
+      <button id="bZoom">🗺️ Übersicht</button>
       <button id="bPause">⏸ Pause</button>
       <button id="bMenu">☰ Menü</button>
     </div>
   </section>
 
-  <p class="help">Dein Fortschritt wird auf diesem Gerät gespeichert. Version 1</p>
+  <p class="help">Dein Fortschritt wird auf diesem Gerät gespeichert. Version 2</p>
 </div>
 
 <div class="over" id="over" hidden><div class="box" id="box"></div></div>
@@ -100,7 +100,7 @@
   try { var s0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 
-  var level = 1, scene, found, misses, hints, hintsLeft, timeLeft, total, running = false, paused = false, last = 0, zoom = false, nonce = 0, timer = null;
+  var level = 1, scene, found, open, misses, hints, hintsLeft, timeLeft, total, running = false, paused = false, last = 0, zoom = false, nonce = 0, timer = null;
 
   function mk(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   function fmt(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
@@ -123,9 +123,9 @@
   function startLevel(lv, fresh) {
     level = Math.max(1, lv); if (fresh) nonce++; else nonce = 0;
     scene = makeScene(level, nonce);
-    found = new Set(); misses = 0; hints = 0; hintsLeft = scene.info.hints;
+    found = new Set(); open = new Set(); misses = 0; hints = 0; hintsLeft = scene.info.hints;
     total = timeLeft = scene.info.time;
-    zoom = false; paused = false; running = true;
+    zoom = true; paused = false; running = true; $("svg").style.width = "200%"; $("bZoom").textContent = "🗺️ Übersicht";
     $("start").hidden = true; $("game").hidden = false; $("over").hidden = true;
     draw(); renderList(); stats(); $("scene").scrollTo(0, 0);
     $("bPause").textContent = "⏸ Pause";
@@ -166,16 +166,31 @@
     var th = scene.theme;
     var defs = mk("defs", {}), g = mk("linearGradient", { id: "bg", x1: 0, y1: 0, x2: 0, y2: 1 });
     g.appendChild(mk("stop", { offset: "0", "stop-color": th.bg[0] })); g.appendChild(mk("stop", { offset: "1", "stop-color": th.bg[1] }));
-    defs.appendChild(g); svg.appendChild(defs);
+    defs.appendChild(g);
+    // Grau und kontrastarm: Dinge und Füllmaterial sehen aus wie Tuschezeichnungen, erst Gefundenes bekommt Farbe.
+    var f = mk("filter", { id: "gs", "color-interpolation-filters": "sRGB" });
+    f.appendChild(mk("feColorMatrix", { type: "saturate", values: "0" }));
+    f.appendChild(mk("feComponentTransfer", {}));
+    ["feFuncR", "feFuncG", "feFuncB"].forEach(function (n) { f.lastChild.appendChild(mk(n, { type: "linear", slope: ".85", intercept: ".06" })); });
+    defs.appendChild(f); svg.appendChild(defs);
     svg.appendChild(mk("rect", { width: W, height: H, fill: "url(#bg)" }));
-    svg.appendChild(mk("rect", { y: H - 70, width: W, height: 70, fill: th.floor, opacity: ".55" }));
-    function item(o, extra) {
-      var t = mk("text", { x: o.x.toFixed(1), y: o.y.toFixed(1), "font-size": o.size, transform: "rotate(" + o.rot + " " + o.x.toFixed(1) + " " + o.y.toFixed(1) + ")" });
-      t.textContent = o.e; if (extra) t.setAttribute("opacity", extra); svg.appendChild(t); return t;
+    scene.back.forEach(function (s) {
+      var e;
+      if (s.k === "rect") e = mk("rect", { x: s.x, y: s.y, width: s.w, height: s.h, rx: s.rx, fill: s.fill });
+      else if (s.k === "circle") e = mk("circle", { cx: s.x.toFixed(1), cy: s.y.toFixed(1), r: s.r.toFixed(1), fill: s.fill, stroke: s.stroke || "none", "stroke-width": s.sw || 0 });
+      else e = mk("path", { d: s.d, fill: s.fill, stroke: s.stroke, "stroke-width": s.sw, "stroke-linecap": "round", "stroke-linejoin": "round" });
+      if (s.op !== 1) e.setAttribute("opacity", s.op);
+      svg.appendChild(e);
+    });
+    var art = mk("g", { filter: "url(#gs)" }); svg.appendChild(art);
+    function item(o, parent) {
+      var t = mk("text", { x: o.x.toFixed(1), y: o.y.toFixed(1), "font-size": o.size, transform: "rotate(" + (o.rot || 0) + " " + o.x.toFixed(1) + " " + o.y.toFixed(1) + ")" });
+      t.textContent = o.e; parent.appendChild(t); return t;
     }
-    scene.clutter.filter(function (c) { return !c.front; }).forEach(function (c) { item(c); });
-    scene.targets.forEach(function (t, i) { var e = item(t); e.setAttribute("id", "t" + i); });
-    scene.clutter.filter(function (c) { return c.front; }).forEach(function (c) { item(c); });
+    scene.clutter.filter(function (c) { return !c.front; }).forEach(function (c) { item(c, art); });
+    scene.targets.forEach(function (t, i) { item(t, art).setAttribute("id", "t" + i); });
+    scene.clutter.filter(function (c) { return c.front; }).forEach(function (c) { item(c, art); });
+    scene.covers.forEach(function (c, k) { var e = item(c, art); e.setAttribute("id", "c" + k); });
     svg.appendChild(mk("g", { id: "fx" }));
   }
 
@@ -194,17 +209,24 @@
     if (!running || paused) return;
     var r = $("svg").getBoundingClientRect();
     var x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H;
-    var i = hit(scene, found, x, y);
-    if (i >= 0) {
+    var h = hit(scene, { found: found, open: open }, x, y);
+    if (h && h.type === "target") {
+      var i = h.i, t = scene.targets[i];
       found.add(i); buzz(15);
-      var t = scene.targets[i];
-      ring(t.x, t.y, t.size * 0.8, "#4fd1a5");
-      $("t" + i).setAttribute("opacity", ".55");
+      // Gefundenes wird farbig über das Bild gelegt.
+      var tx = mk("text", { x: t.x.toFixed(1), y: t.y.toFixed(1), "font-size": Math.round(t.size * 1.5), transform: "rotate(" + t.rot + " " + t.x.toFixed(1) + " " + t.y.toFixed(1) + ")" });
+      tx.textContent = t.e; $("fx").appendChild(tx);
+      ring(t.x, t.y, t.size, "#4fd1a5");
+      $("t" + i).setAttribute("opacity", "0");
       $("chip" + i).classList.add("done"); $("chip" + i).classList.remove("glow");
       stats();
       if (found.size === scene.targets.length) win();
+    } else if (h) {
+      var c = $("c" + h.c);
+      if (open.has(h.c)) { open.delete(h.c); c.setAttribute("opacity", "1"); } else { open.add(h.c); c.setAttribute("opacity", "0.1"); }
+      buzz(8);
     } else {
-      misses++; timeLeft = Math.max(1, timeLeft - PENALTY_SECONDS); buzz(40);
+      misses++; timeLeft = Math.max(1, timeLeft - scene.info.penalty); buzz(40);
       cross(x, y); stats();
     }
   });
@@ -214,18 +236,18 @@
     var i = hintIndex(scene, found); if (i < 0) return;
     hintsLeft--; hints++;
     var t = scene.targets[i];
-    var c = ring(t.x, t.y, 40, "#ffd166");
-    c.animate([{ r: 60, opacity: 1 }, { r: 26, opacity: 1 }], { duration: 700, iterations: 3 });
+    var c = ring(t.x, t.y, 50, "#ffd166");
+    c.animate([{ r: 80, opacity: 1 }, { r: 34, opacity: 1 }], { duration: 700, iterations: 3 });
     setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2200);
     $("chip" + i).classList.add("glow"); setTimeout(function () { var e = $("chip" + i); if (e) e.classList.remove("glow"); }, 2200);
     // Bei starkem Zoom den Kreis in Sicht rollen.
-    if (zoom) { var sc = $("scene"), f = sc.scrollWidth / W; sc.scrollTo(t.x * f - sc.clientWidth / 2, t.y * f - sc.clientHeight / 2); }
+    if (zoom) { var sc = $("scene"), f = $("svg").getBoundingClientRect().width / W; sc.scrollTo(t.x * f - sc.clientWidth / 2, t.y * f - sc.clientHeight / 2); }
     stats();
   });
 
   $("bZoom").addEventListener("click", function () {
     zoom = !zoom; $("svg").style.width = zoom ? "200%" : "100%";
-    $("bZoom").textContent = zoom ? "🔍 Verkleinern" : "🔍 Zoom";
+    $("bZoom").textContent = zoom ? "🗺️ Übersicht" : "🔍 Nah ran";
   });
   $("bPause").addEventListener("click", function () {
     if (!running) return;
