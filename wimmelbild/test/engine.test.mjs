@@ -52,3 +52,59 @@ test("Punkte und Sterne", () => {
   assert.equal(scoreFor({ found: 0, timeLeft: 0, misses: 9, hints: 3 }), 0);
   assert.equal(starsFor(90, 200, 0), 3); assert.equal(starsFor(40, 200, 0), 2); assert.equal(starsFor(10, 200, 0), 1); assert.equal(starsFor(90, 200, 6), 2);
 });
+
+import { STORY, notizen, passt } from "../src/story.js";
+import { stufeAufgabe, szeneVon } from "../src/engine.js";
+
+test("Geschichte: fünf Kapitel, jedes mit Szene, drei Fundstücken und einer Frage", () => {
+  assert.equal(STORY.kapitel.length, 5);
+  assert.ok(STORY.intro.length > 60 && STORY.epilog.length > 120);
+  const ids = new Set();
+  for (const k of STORY.kapitel) {
+    assert.ok(!ids.has(k.id), k.id); ids.add(k.id);
+    const s = SZENEN.find(x => x.id === k.szene);
+    assert.ok(s, "Szene fehlt: " + k.szene);
+    assert.equal(k.funde.length, 3);
+    for (const f of k.funde) {
+      assert.ok(s.dinge.some(d => d.n === f.ding), k.id + ": " + f.ding + " steckt nicht in " + k.szene);
+      assert.ok(f.text.length > 60, f.ding);
+    }
+    assert.ok(k.frage.q.length > 10 && k.frage.accept.length && k.frage.tipp && k.frage.ok);
+    // Die Frage darf die Lösung nicht selbst nennen.
+    for (const a of k.frage.accept) assert.ok(!k.frage.q.toLowerCase().includes(a.toLowerCase()), k.id);
+  }
+});
+
+test("Jede Stufe sucht ihr Fundstück mit", () => {
+  for (const k of STORY.kapitel) {
+    const s = szeneVon(SZENEN, k.szene);
+    k.funde.forEach((f, i) => {
+      for (const n of [0, 1, 2]) {
+        const a = stufeAufgabe(s, i + 1, f.ding, n);
+        assert.equal(a.ziele.length, JE_LEVEL);
+        assert.equal(new Set(a.ziele).size, JE_LEVEL);
+        assert.ok(a.fund >= 0 && s.dinge[a.ziele[a.fund]].n === f.ding, k.id + " " + f.ding);
+      }
+    });
+  }
+});
+
+test("Antworten: Groß- und Kleinschreibung und Beiwerk egal, Falsches bleibt falsch", () => {
+  assert.ok(passt("Adelheid", ["adelheid"]));
+  assert.ok(passt("  die ADELHEID ", ["adelheid"]));
+  assert.ok(passt("Jacob Pohl", ["pohl"]));
+  assert.ok(passt("vierzehn", ["14", "vierzehn"]));
+  assert.ok(!passt("Helgoland", ["adelheid"]));
+  assert.ok(!passt("", ["adelheid"]));
+  for (const k of STORY.kapitel) assert.ok(passt(k.frage.accept[0], k.frage.accept));
+});
+
+test("Notizbuch zeigt nur Gefundenes, in der Reihenfolge der Geschichte", () => {
+  assert.equal(notizen(STORY, {}).length, 0);
+  const stand = {}; STORY.kapitel.forEach(k => k.funde.forEach((_, i) => { stand[k.id + ":" + i] = true; }));
+  const alle = notizen(STORY, stand);
+  assert.equal(alle.length, 15);
+  assert.equal(alle[0].kapitel, STORY.kapitel[0].titel);
+  assert.deepEqual(alle.map(n => n.ki), alle.map(n => n.ki).slice().sort((a, b) => a - b));
+  assert.equal(notizen(STORY, { "dach:1": true }).length, 1);
+});

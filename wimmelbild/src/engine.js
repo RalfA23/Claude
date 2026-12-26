@@ -71,3 +71,15 @@ export function starsFor(timeLeft, total, misses) {
   if (misses >= 6) s = Math.max(1, s - 1);
   return s;
 }
+
+// Eine Stufe der Geschichte: wie ein Level, aber das Fundstück ist immer dabei.
+export function stufeAufgabe(szene, stufe, fundstueck, nonce = 0) {
+  const a = aufgabe(szene, Math.max(1, stufe), nonce);
+  const f = szene.dinge.findIndex(d => d.n === fundstueck);
+  if (f >= 0 && !a.ziele.includes(f)) a.ziele[a.ziele.length - 1] = f;
+  a.fund = a.ziele.indexOf(f);
+  return a;
+}
+
+// Die Szene eines Kapitels, über ihre Kennung gesucht.
+export function szeneVon(szenen, id) { return szenen.find(s => s.id === id) || szenen[0]; }

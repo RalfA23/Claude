@@ -20,9 +20,9 @@
   button.gold { background:var(--gold); color:#2a1a08; border-color:var(--gold); font-weight:700; }
   a.back { color:var(--mute); text-decoration:none; font-size:14px; }
 
-  #start { max-width:820px; margin:0 auto; padding:14px 16px calc(28px + env(safe-area-inset-bottom)); }
-  #start h1 { font:700 40px/1.1 var(--serif); margin:10px 0 4px; }
-  #start p { color:var(--mute); max-width:60ch; margin:6px 0 14px; }
+  #start, #kapitel { max-width:820px; margin:0 auto; padding:14px 16px calc(28px + env(safe-area-inset-bottom)); }
+  #start h1, #kapitel h1 { font:700 40px/1.1 var(--serif); margin:10px 0 4px; }
+  #start p, #kapitel p { color:var(--mute); max-width:60ch; margin:6px 0 14px; }
   .titelbild { display:block; width:100%; aspect-ratio:4/3; max-height:52dvh; object-fit:cover; border:6px solid var(--holz); outline:1px solid var(--rand); border-radius:4px; background:var(--holz); }
   .reihe { display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
   .reihe .gold { flex:1 1 220px; font-size:19px; }
@@ -74,21 +74,42 @@
   .karte .sterne { font-size:36px; letter-spacing:6px; color:var(--gold); }
   .karte p { color:var(--mute); margin:6px 0 14px; }
   .karte button { display:block; width:100%; margin-top:8px; }
+  .karte.breit { max-width:460px; text-align:left; }
+  .karte.breit h2 { font-size:24px; }
+  .karte.breit p { color:var(--ink); }
+  .karte input { width:100%; font:18px var(--serif); color:var(--ink); background:#1d130c; border:1px solid var(--rand); border-radius:10px; padding:11px 12px; min-height:46px; }
+  .karte .hinweis { color:var(--gold); min-height:1.3em; font-size:15px; }
+  .kap { display:flex; align-items:center; gap:12px; width:100%; text-align:left; margin:8px 0; padding:12px 14px; }
+  .kap b { font:700 18px/1.2 var(--serif); display:block; }
+  .kap span { color:var(--mute); font-size:14px; }
+  .kap .zu { color:var(--mute); }
+  .notizen { max-height:70dvh; overflow:auto; }
+  .notizen h3 { font:700 17px var(--serif); margin:14px 0 2px; color:var(--gold); }
+  .notizen p { margin:4px 0 8px; font-size:15px; }
 </style>
 </head>
 <body>
 <section id="start">
-  <a class="back" href="../spiele/">← Spiele</a>
+  <a class="back" href="../spiele/">&#8592; Spiele</a>
   <h1>Finde es</h1>
-  <p>Ein vollgestopftes Hafenkontor um 1925. Irgendwo dazwischen steckt, was du suchst. Finde alles auf der Liste, bevor die Uhr abläuft.</p>
-  <img class="titelbild" src="bilder/kontor-klein.jpg" alt="Gemaltes Hafenkontor voller Antiquitäten">
-  <div class="reihe"><button class="gold" id="bLos">Spielen</button><button id="bNeu">Neu beginnen</button></div>
+  <p><b>Das Erbe des Kapitäns.</b> Hamburg, November 1925: Du erbst das Haus eines alten Kapitäns und räumst es aus. In fünf Räumen suchst du, was auf der Liste steht &#8212; und findest dabei Stück für Stück heraus, was 1899 vor Helgoland geschehen ist.</p>
+  <img class="titelbild" id="titelbild" src="bilder/kontor-klein.jpg" alt="Gemalter Raum voller Antiquitäten">
+  <div class="reihe"><button class="gold" id="bStory">Geschichte</button><button id="bFrei">Freies Spiel</button></div>
   <p id="bilanz"></p>
-  <p>Mit zwei Fingern oder dem Mausrad zoomst du, mit einem Finger oder der Maus schiebst du das Bild. Ein Fehlgriff kostet fünf Sekunden. Jedes dritte Level fragt mit Rätseln statt mit Wörtern. Version 4</p>
+  <p>Mit zwei Fingern oder dem Mausrad zoomst du, mit einem Finger oder der Maus schiebst du das Bild. Ein Fehlgriff kostet fünf Sekunden. Jedes dritte Level fragt mit Rätseln statt mit Wörtern. Version 5</p>
+  <div class="reihe"><button id="bNeu" hidden>Neu beginnen</button></div>
+</section>
+
+<section id="kapitel" hidden>
+  <a class="back" href="javascript:void(0)" id="bKzurueck">&#8592; Menü</a>
+  <h1 id="kTitel"></h1>
+  <p id="kIntro"></p>
+  <div id="kListe"></div>
+  <div class="reihe"><button id="bNotiz">Notizbuch</button></div>
 </section>
 
 <section id="spiel" hidden>
-  <div class="kopf"><button id="bMenu" aria-label="Zurück zum Menü">✕</button><span id="titel"></span><span class="uhr" id="uhr">0:00</span><button id="bPause">Pause</button></div>
+  <div class="kopf"><button id="bMenu" aria-label="Zurück">&#10005;</button><span id="titel"></span><span class="uhr" id="uhr">0:00</span><button id="bPause">Pause</button></div>
   <div class="szene" id="szene"><div class="blatt" id="blatt"><img id="bild" alt=""><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
   <div class="leiste">
     <ul class="liste" id="liste"></ul>
@@ -101,28 +122,73 @@
 /*ENGINE*/
 (function () {
   "use strict";
-  var $ = function (id) { return document.getElementById(id); }, NS = "http://www.w3.org/2000/svg", KEY = "finde-es-v4";
-  var save = { level: 1, sterne: {}, best: {} };
+  var $ = function (id) { return document.getElementById(id); }, NS = "http://www.w3.org/2000/svg", KEY = "finde-es-v5";
+  var save = { kap: 0, offen: 0, stufen: {}, funde: {}, geloest: {}, frei: {}, szene: SZENEN[0].id };
   try { var s0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
   function sichern() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
-  var S = SZENEN[0], level = 1, A, gefunden, daneben, tipps, tippsUebrig, zeit, laeuft = false, pause = false, zuletzt = 0, takt = null, nonce = 0, prozent = 100;
+  function freiStand(id) { if (!save.frei[id]) save.frei[id] = { level: 1, sterne: {}, best: {} }; return save.frei[id]; }
+
+  var modus = "story", K = null, S = SZENEN[0], level = 1, A, gefunden, daneben, tipps, tippsUebrig,
+      zeit, laeuft = false, pause = false, zuletzt = 0, takt = null, nonce = 0, prozent = 100;
 
   function zeitText(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
   function mk(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function kapitel(i) { return STORY.kapitel[Math.max(0, Math.min(STORY.kapitel.length - 1, i))]; }
+  function stufeVon(kp) { return Math.max(0, Math.min(kp.funde.length - 1, save.stufen[kp.id] || 0)); }
+  function angefangen() { return Object.keys(save.funde).length > 0; }
 
+  // ---------- Menü und Kapitelübersicht ----------
   function menue() {
-    laeuft = false; clearInterval(takt); $("spiel").hidden = true; $("decke").hidden = true; $("start").hidden = false;
-    var n = Object.keys(save.sterne).length, st = 0; for (var k in save.sterne) st += save.sterne[k];
-    $("bLos").textContent = n ? "Weiter mit Level " + save.level : "Spielen";
-    $("bilanz").textContent = n ? n + " Level geschafft, " + st + " Sterne." : ""; $("bilanz").hidden = !n; $("bNeu").hidden = !n;
+    laeuft = false; clearInterval(takt); $("spiel").hidden = true; $("decke").hidden = true; $("kapitel").hidden = true; $("start").hidden = false;
+    var kk = kapitel(save.kap), fertig = Object.keys(save.geloest).length;
+    $("titelbild").src = szeneVon(SZENEN, kk.szene).klein;
+    $("bStory").textContent = angefangen() ? "Weiter: " + kk.titel : "Geschichte";
+    $("bilanz").textContent = fertig ? fertig + " von " + STORY.kapitel.length + " Kapiteln gelöst, " + notizen(STORY, save.funde).length + " Fundstücke im Notizbuch." : "";
+    $("bilanz").hidden = !fertig; $("bNeu").hidden = !angefangen();
   }
 
-  function beginne(l, neu) {
-    level = Math.max(1, l); nonce = neu ? nonce + 1 : 0; A = aufgabe(S, level, nonce);
+  function uebersicht() {
+    $("start").hidden = true; $("spiel").hidden = true; $("decke").hidden = true; $("kapitel").hidden = false;
+    $("kTitel").textContent = STORY.titel; $("kIntro").textContent = STORY.ort + ". " + STORY.intro;
+    var w = $("kListe"); w.replaceChildren();
+    STORY.kapitel.forEach(function (kp, i) {
+      var offen = i <= Math.max(save.offen, save.kap), geloest = !!save.geloest[kp.id], gef = kp.funde.filter(function (_, si) { return save.funde[kp.id + ":" + si]; }).length;
+      var b = el("button", "kap"); var box = el("div");
+      box.appendChild(el("b", "", (i + 1) + ". " + (offen ? kp.titel : "Noch verschlossen")));
+      box.appendChild(el("span", "", geloest ? "Gelöst · " + gef + " von 3 Fundstücken" : offen ? "Stufe " + (stufeVon(kp) + 1) + " von 3" : "Löse erst das Kapitel davor"));
+      b.appendChild(box); b.disabled = !offen;
+      b.onclick = function () { save.kap = i; if (geloest) save.stufen[kp.id] = 0; sichern(); modus = "story"; starte(); };
+      w.appendChild(b);
+    });
+  }
+
+  function notizbuch() {
+    var k = $("karte"); k.className = "karte breit"; k.replaceChildren();
+    k.appendChild(el("h2", "", "Notizbuch"));
+    var box = el("div", "notizen"), liste = notizen(STORY, save.funde);
+    if (!liste.length) box.appendChild(el("p", "", "Noch nichts gefunden. Jedes Fundstück in der Geschichte schreibt hier eine Zeile hinein."));
+    var letzt = "";
+    liste.forEach(function (n) { if (n.kapitel !== letzt) { box.appendChild(el("h3", "", n.kapitel)); letzt = n.kapitel; } box.appendChild(el("p", "", n.text)); });
+    k.appendChild(box);
+    var b = el("button", "gold", "Zurück"); b.onclick = function () { $("decke").hidden = true; k.className = "karte"; }; k.appendChild(b);
+    $("decke").hidden = false;
+  }
+
+  // ---------- Eine Runde ----------
+  function starte() {
+    if (modus === "story") { K = kapitel(save.kap); S = szeneVon(SZENEN, K.szene); }
+    else { K = null; S = szeneVon(SZENEN, save.szene); level = freiStand(S.id).level; }
+    beginne(false);
+  }
+
+  function beginne(neu) {
+    nonce = neu ? nonce + 1 : 0;
+    if (modus === "story") { var st = stufeVon(K); A = stufeAufgabe(S, st + 1, K.funde[st].ding, nonce); $("titel").textContent = K.titel + " · " + (st + 1) + "/" + K.funde.length; }
+    else { A = aufgabe(S, level, nonce); $("titel").textContent = S.name + " · Level " + level; }
     gefunden = new Set(); daneben = 0; tipps = 0; tippsUebrig = A.info.tipps; zeit = A.info.zeit; pause = false; laeuft = false;
-    $("start").hidden = true; $("decke").hidden = true; $("spiel").hidden = false; $("spiel").classList.remove("pause");
-    $("titel").textContent = "Level " + level; $("bPause").textContent = "Pause";
+    $("start").hidden = true; $("kapitel").hidden = true; $("decke").hidden = true; $("spiel").hidden = false; $("spiel").classList.remove("pause");
+    $("bPause").textContent = "Pause";
     var svg = $("svg"); svg.replaceChildren(); svg.setAttribute("viewBox", "0 0 " + S.W + " " + S.H);
     var ul = $("liste"); ul.replaceChildren(); ul.className = "liste" + (A.info.art === "raetsel" ? " raetsel" : "");
     A.ziele.forEach(function (d, i) { var li = el("li", "", A.info.art === "raetsel" ? S.dinge[d].r : S.dinge[d].n); li.id = "z" + i; ul.appendChild(li); });
@@ -207,25 +273,117 @@
   $("bPause").onclick = function () { if (!laeuft) return; pause = !pause; zuletzt = performance.now(); $("spiel").classList.toggle("pause", pause); $("bPause").textContent = pause ? "Weiter" : "Pause"; anzeigen(); };
   $("bMenu").onclick = menue;
 
+  // ---------- Ende einer Runde ----------
+  function knopf(k, t, fn, gold) { var b = el("button", gold ? "gold" : "", t); b.onclick = fn; k.appendChild(b); return b; }
+
   function ende(gewonnen) {
     laeuft = false; clearInterval(takt); if ($("spiel").hidden) return;
-    var k = $("karte"); k.replaceChildren();
-    function knopf(t, fn, gold) { var b = el("button", gold ? "gold" : "", t); b.onclick = fn; k.appendChild(b); }
-    if (gewonnen) {
-      var p = scoreFor({ found: gefunden.size, timeLeft: zeit, misses: daneben, hints: tipps }), st = starsFor(zeit, A.info.zeit, daneben), rekord = !(save.best[level] >= p);
-      save.sterne[level] = Math.max(save.sterne[level] || 0, st); if (rekord) save.best[level] = p; save.level = Math.max(save.level, level + 1); sichern();
-      k.appendChild(el("h2", "", "Alles gefunden")); k.appendChild(el("div", "sterne", "★".repeat(st) + "☆".repeat(3 - st)));
-      k.appendChild(el("p", "", p + " Punkte" + (rekord ? ", dein Bestwert" : "") + ". Noch " + zeitText(zeit) + " auf der Uhr, " + daneben + (daneben === 1 ? " Fehlgriff" : " Fehlgriffe") + ", " + tipps + (tipps === 1 ? " Tipp." : " Tipps.")));
-      knopf("Weiter zu Level " + (level + 1), function () { beginne(level + 1); }, true); knopf("Mit anderer Liste wiederholen", function () { beginne(level, true); });
-    } else {
+    var k = $("karte"); k.className = "karte"; k.replaceChildren();
+    if (!gewonnen) {
       k.appendChild(el("h2", "", "Die Zeit ist um")); k.appendChild(el("p", "", gefunden.size + " von " + A.ziele.length + " gefunden."));
-      knopf("Nochmal versuchen", function () { beginne(level); }, true); knopf("Mit anderer Liste", function () { beginne(level, true); });
+      knopf(k, "Nochmal versuchen", function () { beginne(false); }, true); knopf(k, "Mit anderer Liste", function () { beginne(true); });
+      knopf(k, modus === "story" ? "Kapitel" : "Menü", modus === "story" ? uebersicht : menue);
+      $("decke").hidden = false; return;
     }
-    knopf("Menü", menue); $("decke").hidden = false;
+    if (modus === "story") return fundKarte(k);
+    var p = scoreFor({ found: gefunden.size, timeLeft: zeit, misses: daneben, hints: tipps }), st = starsFor(zeit, A.info.zeit, daneben);
+    var f = freiStand(S.id), rekord = !(f.best[level] >= p);
+    f.sterne[level] = Math.max(f.sterne[level] || 0, st); if (rekord) f.best[level] = p; f.level = Math.max(f.level, level + 1); sichern();
+    k.appendChild(el("h2", "", "Alles gefunden")); k.appendChild(el("div", "sterne", "★".repeat(st) + "☆".repeat(3 - st)));
+    k.appendChild(el("p", "", p + " Punkte" + (rekord ? ", dein Bestwert" : "") + ". Noch " + zeitText(zeit) + " auf der Uhr, " + daneben + (daneben === 1 ? " Fehlgriff" : " Fehlgriffe") + ", " + tipps + (tipps === 1 ? " Tipp." : " Tipps.")));
+    knopf(k, "Weiter zu Level " + (level + 1), function () { level = level + 1; beginne(false); }, true);
+    knopf(k, "Mit anderer Liste wiederholen", function () { beginne(true); });
+    knopf(k, "Menü", menue); $("decke").hidden = false;
   }
-  $("bLos").onclick = function () { beginne(save.level); };
-  $("bNeu").onclick = function () { if (!window.confirm("Fortschritt auf diesem Gerät löschen?")) return; save = { level: 1, sterne: {}, best: {} }; sichern(); menue(); };
-  var h = parseInt((location.hash || "").slice(1), 10); if (h > 0) beginne(h); else menue();
+
+  function fundKarte(k) {
+    var st = stufeVon(K), f = K.funde[st];
+    save.funde[K.id + ":" + st] = true; sichern();
+    k.className = "karte breit";
+    k.appendChild(el("h2", "", "Gefunden: " + f.ding));
+    k.appendChild(el("p", "", f.text));
+    k.appendChild(el("p", "", "Noch " + zeitText(zeit) + " auf der Uhr, " + daneben + (daneben === 1 ? " Fehlgriff." : " Fehlgriffe.")));
+    if (st < K.funde.length - 1) knopf(k, "Weiter suchen", function () { save.stufen[K.id] = st + 1; sichern(); k.className = "karte"; beginne(false); }, true);
+    else knopf(k, "Zur Frage des Kapitels", function () { frageKarte(); }, true);
+    knopf(k, "Notizbuch", notizbuch);
+    $("decke").hidden = false;
+  }
+
+  function frageKarte() {
+    var k = $("karte"); k.className = "karte breit"; k.replaceChildren();
+    k.appendChild(el("h2", "", K.titel));
+    k.appendChild(el("p", "", K.frage.q));
+    var inp = document.createElement("input"); inp.type = "text"; inp.autocapitalize = "off"; inp.setAttribute("aria-label", K.frage.q); k.appendChild(inp);
+    var hin = el("div", "hinweis", ""); k.appendChild(hin);
+    function pruefen() {
+      if (passt(inp.value, K.frage.accept)) {
+        var kp = K, idx = STORY.kapitel.indexOf(kp);
+        save.geloest[kp.id] = true; save.stufen[kp.id] = 0;
+        if (idx < STORY.kapitel.length - 1) { save.offen = Math.max(save.offen, idx + 1); save.kap = idx + 1; }
+        sichern(); loesungKarte(kp, idx);
+      }
+      else { hin.textContent = inp.value.trim() ? "Das passt noch nicht. Sieh im Notizbuch nach." : "Schreib deine Antwort hier hinein."; }
+    }
+    knopf(k, "Antworten", pruefen, true);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") pruefen(); });
+    knopf(k, "Notizbuch", notizbuch);
+    knopf(k, "Tipp", function () { hin.textContent = K.frage.tipp; });
+    knopf(k, "Später weiter", uebersicht);
+    $("decke").hidden = false; setTimeout(function () { inp.focus(); }, 60);
+  }
+
+  function loesungKarte(kp, idx) {
+    var k = $("karte"); k.className = "karte breit"; k.replaceChildren();
+    var letztes = idx >= STORY.kapitel.length - 1;
+    k.appendChild(el("h2", "", letztes ? "Aufgeklärt" : "Richtig"));
+    k.appendChild(el("p", "", kp.frage.ok));
+    if (letztes) {
+      k.appendChild(el("p", "", STORY.epilog));
+      knopf(k, "Freies Spiel", function () { modus = "frei"; freiMenue(); }, true);
+      knopf(k, "Notizbuch", notizbuch); knopf(k, "Menü", menue);
+    } else {
+      knopf(k, "Weiter: " + STORY.kapitel[idx + 1].titel, function () {
+        save.kap = idx + 1; sichern(); K = kapitel(save.kap);
+        var k2 = $("karte"); k2.className = "karte breit"; k2.replaceChildren();
+        k2.appendChild(el("h2", "", K.titel)); k2.appendChild(el("p", "", K.intro));
+        knopf(k2, "Losgehen", function () { starte(); }, true); knopf(k2, "Übersicht", uebersicht);
+      }, true);
+      knopf(k, "Notizbuch", notizbuch); knopf(k, "Übersicht", uebersicht);
+    }
+    $("decke").hidden = false;
+  }
+
+  // ---------- Freies Spiel ----------
+  function freiMenue() {
+    modus = "frei"; laeuft = false; clearInterval(takt);
+    $("start").hidden = true; $("spiel").hidden = true; $("kapitel").hidden = true;
+    var k = $("karte"); k.className = "karte breit"; k.replaceChildren();
+    k.appendChild(el("h2", "", "Freies Spiel"));
+    k.appendChild(el("p", "", "Such in jedem Raum weiter, so lange du magst. Jeder Raum zählt seine Level für sich."));
+    SZENEN.forEach(function (sz) {
+      var f = freiStand(sz.id), st = 0; for (var n in f.sterne) st += f.sterne[n];
+      knopf(k, sz.name + " · Level " + f.level + (st ? " · " + st + " Sterne" : ""), function () {
+        save.szene = sz.id; sichern(); S = sz; level = f.level; K = null; $("decke").hidden = true; beginne(false);
+      });
+    });
+    knopf(k, "Menü", menue);
+    $("decke").hidden = false;
+  }
+
+  // ---------- Knöpfe ----------
+  $("bMenu").onclick = function () { laeuft = false; clearInterval(takt); if (modus === "story") uebersicht(); else menue(); };
+  $("bStory").onclick = function () { modus = "story"; uebersicht(); };
+  $("bFrei").onclick = freiMenue;
+  $("bKzurueck").onclick = menue;
+  $("bNotiz").onclick = notizbuch;
+  $("bNeu").onclick = function () {
+    if (!window.confirm("Fortschritt auf diesem Gerät löschen?")) return;
+    save = { kap: 0, offen: 0, stufen: {}, funde: {}, geloest: {}, frei: {}, szene: SZENEN[0].id }; sichern(); menue();
+  };
+  var h = (location.hash || "").slice(1);
+  if (/^frei/.test(h)) freiMenue();
+  else if (/^[0-9]+$/.test(h)) { save.kap = Math.max(0, Math.min(STORY.kapitel.length - 1, parseInt(h, 10) - 1)); save.offen = Math.max(save.offen, save.kap); modus = "story"; starte(); }
+  else menue();
 })();
 </script>
 </body>
