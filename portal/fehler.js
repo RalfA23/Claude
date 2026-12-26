@@ -19,6 +19,7 @@
     ["flipper", "Flipper"],
     ["pfeile", "Pfeile"],
     ["wimmelbild", "Wimmelbild"],
+    ["krimi", "Krimi"],
     ["poker", "Poker"],
     ["vestaboard", "Vestaboard"],
     ["gesundheit", "Gesundheit"],

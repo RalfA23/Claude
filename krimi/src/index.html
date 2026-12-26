@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Krimi</title>
+<meta name="theme-color" content="#14161f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --bg:#14161f; --card:#232738; --ink:#f1efe8; --mute:#a3a7bd; --gold:#e8c46a; --ok:#4fd1a5; --bad:#ff6b7a; --paper:#efe6cf; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-height:100vh; }
+  .wrap { max-width:600px; margin:0 auto; padding:12px 12px calc(30px + env(safe-area-inset-bottom)); }
+  .back { color:var(--mute); text-decoration:none; font-size:14px; }
+  h1 { margin:6px 0 0; font-size:28px; letter-spacing:.5px; }
+  .sub { color:var(--gold); margin:0 0 10px; font-size:14px; }
+  button { font:inherit; background:var(--card); color:var(--ink); border:1px solid #3a4060; border-radius:12px; padding:10px 13px; cursor:pointer; text-align:left; }
+  button:active { transform:scale(.98); }
+  button.primary { background:var(--gold); color:#2a2110; border-color:var(--gold); font-weight:700; text-align:center; }
+  button.full { width:100%; margin-top:8px; }
+  .tabs { display:flex; gap:6px; margin:10px 0; }
+  .tabs button { flex:1; text-align:center; padding:9px 4px; font-size:14px; }
+  .tabs button.on { background:#38406a; border-color:var(--gold); }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin:8px 0; }
+  .paper { background:var(--paper); color:#2a2418; border-radius:6px; padding:14px; font:15px/1.5 Georgia,"Times New Roman",serif; white-space:pre-wrap; box-shadow:0 3px 12px #0008; }
+  .docs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0; }
+  .docs button { text-align:center; }
+  .docs button.on { border-color:var(--gold); background:#38406a; }
+  .hint { border-left:3px solid var(--gold); padding:6px 10px; margin:8px 0; background:#1b1e2c; border-radius:0 8px 8px 0; font-size:15px; }
+  .hint b { color:var(--gold); display:block; font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  .hint.final { border-color:var(--bad); } .hint.final b { color:var(--bad); }
+  .opt { display:block; width:100%; margin:8px 0; }
+  .fb { padding:10px 12px; border-radius:10px; margin:8px 0; }
+  .fb.ok { background:#12392f; border:1px solid var(--ok); } .fb.no { background:#3b1d24; border:1px solid var(--bad); }
+  .pill { display:inline-block; background:var(--card); border-radius:999px; padding:4px 11px; font-size:13px; color:var(--mute); margin-right:6px; }
+  ol { padding-left:20px; margin:6px 0; }
+  textarea { width:100%; min-height:240px; background:var(--card); color:var(--ink); border:1px solid #3a4060; border-radius:12px; padding:12px; font:inherit; }
+  .stars { font-size:34px; letter-spacing:5px; text-align:center; }
+  .help { color:var(--mute); font-size:13px; margin-top:16px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../spiele/">← Spiele</a>
+  <h1>🕵️ Krimi</h1>
+  <p class="sub" id="sub"></p>
+  <div class="tabs" id="tabs">
+    <button data-t="akte" class="on">📁 Akte</button>
+    <button data-t="doks">🔎 Unterlagen</button>
+    <button data-t="fragen">❓ Fragen</button>
+    <button data-t="notiz">📝 Notizen</button>
+  </div>
+
+  <section id="akte"></section>
+  <section id="doks" hidden></section>
+  <section id="fragen" hidden></section>
+  <section id="notiz" hidden>
+    <p class="help" style="margin-top:0">Dein Notizblock. Er wird auf diesem Gerät gespeichert.</p>
+    <textarea id="notes" placeholder="Wer war wann wo? Was passt nicht zusammen?"></textarea>
+  </section>
+
+  <p class="help">Spielen heißt: Unterlagen lesen, Zusammenhänge finden, Fragen beantworten. Hinweise gibt es in drei Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 1</p>
+</div>
+<script>
+/*ENGINE*/
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "krimi-v1";
+  var C = CASES[0];
+  var save = { hints: {}, qi: 0, wrongs: 0, notes: "", doc: C.docs[0].id, confirm: "" };
+  try { var s0 = JSON.parse(localStorage.getItem(KEY + "-" + C.id) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY + "-" + C.id, JSON.stringify(save)); } catch (e) {} }
+  function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  var tab = "akte", fbText = null, fbOk = false, picked = -1;
+  $("sub").textContent = "Fall 1 · " + C.title + " · " + C.sub;
+
+  function setTab(t) {
+    tab = t;
+    ["akte", "doks", "fragen", "notiz"].forEach(function (n) { $(n).hidden = n !== t; });
+    Array.prototype.forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); });
+    render(); window.scrollTo(0, 0);
+  }
+  $("tabs").addEventListener("click", function (e) { var t = e.target.getAttribute("data-t"); if (t) setTab(t); });
+
+  function renderAkte() {
+    var a = $("akte"); a.innerHTML = "";
+    var c = el("div", "card"); c.appendChild(el("p", "", C.intro)); a.appendChild(c);
+    var t = el("div", "card"); t.appendChild(el("b", "", "Deine Aufgaben"));
+    var ol = el("ol"); C.tasks.forEach(function (x, i) { ol.appendChild(el("li", "", x + (i < save.qi ? " ✅" : ""))); }); t.appendChild(ol); a.appendChild(t);
+    var p = el("div", "card"); p.appendChild(el("span", "pill", save.qi + "/" + C.questions.length + " gelöst"));
+    p.appendChild(el("span", "pill", hintCount(save.hints) + " Hinweise genutzt")); a.appendChild(p);
+    var b = el("button", "primary full", save.qi === 0 && !hintCount(save.hints) ? "Ermittlung beginnen" : "Weiter ermitteln");
+    b.onclick = function () { setTab("doks"); }; a.appendChild(b);
+    var r = el("button", "full", "Fall von vorn beginnen");
+    r.onclick = function () { if (!window.confirm("Fortschritt und Notizen dieses Falls löschen?")) return; save = { hints: {}, qi: 0, wrongs: 0, notes: "", doc: C.docs[0].id, confirm: "" }; $("notes").value = ""; fbText = null; persist(); render(); };
+    a.appendChild(r);
+  }
+
+  function renderDoks() {
+    var a = $("doks"); a.innerHTML = "";
+    var g = el("div", "docs");
+    C.docs.forEach(function (d) {
+      var b = el("button", save.doc === d.id ? "on" : "", d.icon + " " + d.title);
+      b.onclick = function () { save.doc = d.id; save.confirm = ""; persist(); renderDoks(); };
+      g.appendChild(b);
+    });
+    a.appendChild(g);
+    var d = C.docs.filter(function (x) { return x.id === save.doc; })[0] || C.docs[0];
+    a.appendChild(el("div", "paper", d.body));
+    var lvl = save.hints[d.id] || 0;
+    for (var i = 0; i < lvl; i++) {
+      var h = el("div", "hint" + (i === 2 ? " final" : "")); h.appendChild(el("b", "", HINT_NAMES[i])); h.appendChild(document.createTextNode(d.hints[i])); a.appendChild(h);
+    }
+    if (lvl < 3) {
+      var need = lvl === 2, armed = save.confirm === d.id;
+      var b = el("button", "full", need && armed ? "⚠️ Wirklich? Der finale Hinweis verrät fast alles. Nochmal tippen." : "💡 " + HINT_NAMES[lvl] + (need ? " (Spoiler)" : ""));
+      b.onclick = function () {
+        if (need && !armed) { save.confirm = d.id; renderDoks(); return; }
+        save.hints[d.id] = lvl + 1; save.confirm = ""; persist(); renderDoks();
+      };
+      a.appendChild(b);
+    }
+  }
+
+  function renderFragen() {
+    var a = $("fragen"); a.innerHTML = "";
+    if (save.qi >= C.questions.length) { renderEnde(a); return; }
+    var q = C.questions[save.qi];
+    var card = el("div", "card");
+    card.appendChild(el("span", "pill", "Frage " + (save.qi + 1) + "/" + C.questions.length));
+    card.appendChild(el("p", "", q.q)); card.firstChild.nextSibling.style.fontWeight = "700";
+    a.appendChild(card);
+    q.opts.forEach(function (o, i) {
+      var b = el("button", "opt", o); b.disabled = fbOk;
+      b.onclick = function () {
+        var r = checkAnswer(C, save.qi, i);
+        fbOk = r.ok; fbText = r.text; picked = i;
+        if (!r.ok) save.wrongs++;
+        persist(); renderFragen();
+      };
+      a.appendChild(b);
+    });
+    if (fbText) {
+      a.appendChild(el("div", "fb " + (fbOk ? "ok" : "no"), (fbOk ? "✅ " : "❌ ") + fbText));
+      if (fbOk) {
+        var n = el("button", "primary full", save.qi + 1 >= C.questions.length ? "Fall abschließen" : "Nächste Frage");
+        n.onclick = function () { save.qi++; fbText = null; fbOk = false; persist(); renderFragen(); window.scrollTo(0, 0); };
+        a.appendChild(n);
+      }
+    }
+    var l = el("button", "full", "🔎 Zurück zu den Unterlagen"); l.onclick = function () { setTab("doks"); }; a.appendChild(l);
+  }
+
+  function renderEnde(a) {
+    var s = stars(save.hints, save.wrongs);
+    var c = el("div", "card"); c.appendChild(el("h2", "", "🎉 Fall gelöst!")); c.appendChild(el("p", "", C.epilog)); a.appendChild(c);
+    var r = el("div", "card"); r.appendChild(el("div", "stars", "⭐".repeat(s) + "☆".repeat(3 - s)));
+    var t = el("p", "", rank(s)); t.style.textAlign = "center"; t.style.fontWeight = "700"; r.appendChild(t);
+    var u = el("p", "", hintCount(save.hints) + " Hinweise genutzt, " + save.wrongs + " falsche Antworten."); u.style.textAlign = "center"; u.style.color = "var(--mute)"; r.appendChild(u);
+    a.appendChild(r);
+    var b = el("button", "full", "Fall von vorn spielen"); b.onclick = function () { save = { hints: {}, qi: 0, wrongs: 0, notes: save.notes, doc: C.docs[0].id, confirm: "" }; fbText = null; fbOk = false; persist(); setTab("akte"); }; a.appendChild(b);
+    var m = el("p", "help", "Weitere Fälle folgen."); a.appendChild(m);
+  }
+
+  function render() {
+    if (tab === "akte") renderAkte(); else if (tab === "doks") renderDoks(); else if (tab === "fragen") renderFragen();
+  }
+  $("notes").value = save.notes || "";
+  $("notes").addEventListener("input", function () { save.notes = $("notes").value; persist(); });
+  render();
+})();
+</script>
+</body>
+</html>
