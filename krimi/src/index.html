@@ -105,8 +105,31 @@
   .foto .cap { color:#333; font:12px Arial,sans-serif; margin-top:6px; }
   .foto button { margin-top:6px; color:#223; background:#fff; border-color:#bbb; }
 </style>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  #gate { position:fixed; inset:0; z-index:1000; background:#14161f; color:#f1efe8; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  #gate a { color:#e8c46a; }
+</style>
 </head>
 <body>
+<div id="gate"><div><p id="gateMsg">Prüfe Freigabe …</p><p><a href="../spiele/">← Zurück zu den Spielen</a></p></div></div>
+<script>
+// Entwurf: nur für Admin-Konten (Tabelle app_admins). Ohne Anmeldung, ohne Verbindung oder ohne Admin-Recht bleibt die Seite gesperrt.
+(async function () {
+  var msg = document.getElementById("gateMsg");
+  try {
+    var cfg = window.SR_CONFIG || {};
+    if (!cfg.supabaseUrl || !window.supabase) throw new Error("offline");
+    var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    var s = await sb.auth.getSession(), user = s.data.session ? s.data.session.user : null;
+    if (!user) { msg.textContent = "Dieses Spiel ist noch ein Entwurf. Bitte im Portal anmelden."; return; }
+    var ad = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (ad.error || !ad.data) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
+    document.getElementById("gate").remove();
+  } catch (e) { msg.textContent = "Freigabe konnte nicht geprüft werden. Bitte später erneut öffnen."; }
+})();
+</script>
 <div class="wrap">
   <a class="back" href="../spiele/">← Spiele</a>
   <h1>🕵️ Krimi</h1>
