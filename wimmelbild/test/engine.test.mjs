@@ -1,76 +1,54 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { THEMES, W, H, levelInfo, makeScene, hit, hintIndex, scoreFor, starsFor, backdrop } from "../src/engine.js";
+import { existsSync } from "node:fs";
+import { SZENEN } from "../src/szenen.js";
+import { JE_LEVEL, runden, levelInfo, aufgabe, abstand, treffer, mitte, scoreFor, starsFor } from "../src/engine.js";
+const S = SZENEN[0];
 
-const st = () => ({ found: new Set(), open: new Set() });
-
-test("Gesuchtes und Füllmaterial überschneiden sich in keinem Thema", () => {
-  for (const t of THEMES) {
-    const fill = new Set(t.fill);
-    assert.ok(t.find.length >= 14, t.id);
-    for (const [e] of t.find) assert.ok(!fill.has(e), t.id + " " + e);
-    assert.equal(new Set(t.find.map(f => f[0])).size, t.find.length, t.id + " doppelt");
+test("Szene: Bilder da, Namen eindeutig, jedes Ding sichtbar und im Bild", () => {
+  for (const s of SZENEN) {
+    for (const b of [s.bild, s.klein]) assert.ok(existsSync(new URL("../public/" + b, import.meta.url)), b);
+    assert.equal(new Set(s.dinge.map(d => d.n)).size, s.dinge.length);
+    assert.equal(new Set(s.dinge.map(d => d.r)).size, s.dinge.length);
+    assert.ok(s.dinge.length >= 48);
+    for (const d of s.dinge) {
+      assert.ok(d.s.length && d.s.length % 3 === 0 && d.a >= 150, d.n);
+      assert.ok(d.x >= 0 && d.y >= 0 && d.x + d.w <= s.W && d.y + d.h <= s.H, d.n);
+    }
   }
 });
 
-test("Level werden schwerer, aber nie unfair", () => {
-  let prev = levelInfo(1);
-  for (let l = 2; l <= 60; l++) {
-    const i = levelInfo(l);
-    assert.ok(i.targets >= prev.targets && i.targets <= 14);
-    assert.ok(i.size >= 15 && i.clutter <= 440 && i.time > 0);
-    assert.ok(i.time / i.targets >= 8);
-    assert.ok(i.covered <= i.targets && i.hints >= 1);
-    assert.ok(i.size <= prev.size && i.covered >= prev.covered);
-    prev = i;
-  }
-  assert.ok(levelInfo(1).hints === 2 && levelInfo(10).hints === 1);
+test("Rätsel nennen das Ding nicht beim Namen", () => {
+  for (const d of S.dinge) assert.ok(!d.r.toLowerCase().includes(d.n.toLowerCase()), d.n);
 });
 
-test("Szene: alles im Bild, Abstand, Verstecke, gleiche Szene bei gleichem Level", () => {
-  for (let l = 1; l <= 40; l++) {
-    const s = makeScene(l), info = levelInfo(l);
-    assert.equal(s.targets.length, info.targets);
-    assert.equal(s.covers.length, info.covered + info.decoys);
-    for (const t of s.targets) assert.ok(t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= H);
-    for (let i = 0; i < s.targets.length; i++) for (let j = i + 1; j < s.targets.length; j++)
-      assert.ok(Math.hypot(s.targets[i].x - s.targets[j].x, s.targets[i].y - s.targets[j].y) >= 60);
-    s.targets.forEach((t, i) => { if (t.cover != null) { assert.equal(s.covers[t.cover].target, i); assert.equal(s.covers[t.cover].x, t.x); } });
-    assert.equal(s.targets.filter(t => t.cover != null).length, info.covered);
-    for (const c of s.clutter) assert.ok(!s.targets.some(t => t.e === c.e));
-    assert.deepEqual(makeScene(l).targets, s.targets);
-  }
-  assert.notDeepEqual(makeScene(3).targets, makeScene(3, 1).targets);
+test("Ein Durchgang bringt jedes Ding höchstens einmal, danach andere Mischungen", () => {
+  const n = runden(S), alle = [];
+  for (let l = 1; l <= n; l++) { const z = aufgabe(S, l).ziele; assert.equal(z.length, JE_LEVEL); alle.push(...z); }
+  assert.equal(new Set(alle).size, n * JE_LEVEL);
+  for (let l = 1; l <= 60; l++) { const z = aufgabe(S, l).ziele; assert.equal(new Set(z).size, JE_LEVEL); assert.deepEqual(z, aufgabe(S, l).ziele); }
+  assert.notDeepEqual(aufgabe(S, 2, 1).ziele, aufgabe(S, 2).ziele);
 });
 
-test("Hintergründe für jedes Thema", () => {
-  for (const t of THEMES) { const b = backdrop(t.id, 3); assert.ok(b.length >= 5, t.id); assert.deepEqual(b, backdrop(t.id, 3)); }
+test("Level werden knapper, aber nie unfair", () => {
+  for (let l = 1; l <= 60; l++) { const i = levelInfo(l); assert.ok(i.zeit >= 150 && i.zeit <= 390 && i.tipps >= 2); }
+  assert.ok(levelInfo(1).zeit > levelInfo(10).zeit);
+  assert.equal(levelInfo(3).art, "raetsel"); assert.equal(levelInfo(4).art, "wort");
 });
 
-test("Treffer, Verstecke, Fehlgriff, Tipp", () => {
-  const s = makeScene(1), state = st();
-  const open = s.targets.findIndex(t => t.cover == null), covered = s.targets.findIndex(t => t.cover != null);
-  assert.ok(open >= 0 && covered >= 0);
-  const t = s.targets[open];
-  assert.deepEqual(hit(s, state, t.x + 3, t.y - 3), { type: "target", i: open });
-  const c = s.targets[covered];
-  // Verdecktes Ding: erst das Versteck, nicht das Ding
-  assert.deepEqual(hit(s, state, c.x, c.y), { type: "cover", c: c.cover });
-  state.open.add(c.cover);
-  assert.deepEqual(hit(s, state, c.x, c.y), { type: "target", i: covered });
-  assert.equal(hit(s, state, -50, -50), null);
-  state.found.add(open);
-  assert.notEqual(hit(s, state, t.x, t.y)?.i, open);
-  assert.equal(hintIndex(s, state.found), 0 === open ? 1 : 0);
-  for (let i = 0; i < s.targets.length; i++) state.found.add(i);
-  assert.equal(hintIndex(s, state.found), -1);
+test("Treffer: jede sichtbare Fläche zählt, Gefundenes und Leeres nicht", () => {
+  S.dinge.forEach((d, i) => {
+    const x = (d.s[1] + .5) * S.raster, y = (d.s[0] + .5) * S.raster;
+    assert.equal(abstand(d, S.raster, x, y), 0);
+    assert.equal(treffer(S, [i], new Set(), x, y, 5), 0, d.n);
+    assert.equal(treffer(S, [i], new Set([0]), x, y, 5), -1);
+  });
+  assert.equal(treffer(S, [0], new Set(), -500, -500, 20), -1);
+  assert.equal(mitte(S.dinge[0]).length, 2);
 });
 
 test("Punkte und Sterne", () => {
-  assert.equal(scoreFor({ found: 5, timeLeft: 40, misses: 2, hints: 1 }), 500 + 200 - 50 - 30);
+  assert.equal(scoreFor({ found: 12, timeLeft: 100, misses: 2, hints: 1 }), 1200 + 500 - 50 - 30);
   assert.equal(scoreFor({ found: 0, timeLeft: 0, misses: 9, hints: 3 }), 0);
-  assert.equal(starsFor(50, 100, 0), 3);
-  assert.equal(starsFor(30, 100, 0), 2);
-  assert.equal(starsFor(5, 100, 0), 1);
-  assert.equal(starsFor(50, 100, 7), 2);
+  assert.equal(starsFor(90, 200, 0), 3); assert.equal(starsFor(40, 200, 0), 2); assert.equal(starsFor(10, 200, 0), 1); assert.equal(starsFor(90, 200, 6), 2);
 });

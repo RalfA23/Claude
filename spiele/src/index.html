@@ -84,8 +84,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       text: "Knobelspiel im Stil von Arrows: Tippe die Pfeile in der richtigen Reihenfolge an, damit alle das Feld verlassen. Unendlich viele Level, jedes lösbar, drei Herzen für Fehlgriffe.", href: "../pfeile/"},
     {id: "krimi", sec: "play", icon: "🕵️", title: "Krimi", isNew: true, g: "linear-gradient(135deg,#e8c46a,#232738 55%,#5b4fd6)",
       text: "Krimi-Rätsel wie bei Hidden Games, etwa eine Stunde Ermittlungsarbeit: Zeitung, Polizeiakten, Fotos mit versteckten Spuren, echte Chats, Belege, Codes. Antworten gibst du selbst ein, allein oder zusammen: andere Nutzer einladen, gleicher Stand und gemeinsame Uhr auf allen Geräten.", href: "../krimi/"},
-    {id: "wimmelbild", sec: "play", icon: "🔍", title: "Finde es (Entwurf)", isNew: true, draft: true, g: "linear-gradient(135deg,#ffd166,#5b4fd6 55%,#1b6fa8)",
-      text: "Wimmelspiel im Stil von Hidden Folks: winzige Dinge in großen grauen Welten finden, Verstecke aufdecken, mit zwei Fingern zoomen. Noch unfertig, nur für dich sichtbar.", href: "../wimmelbild/"},
+    {id: "wimmelbild", sec: "play", icon: "🔍", title: "Finde es", isNew: true, g: "linear-gradient(135deg,#ffd166,#5b4fd6 55%,#1b6fa8)",
+      text: "Suchspiel in einem vollgestopften Hafenkontor um 1925: Finde alles auf der Liste, bevor die Uhr abläuft. Mit Rätsel-Leveln, Tipps und Zoom.", href: "../wimmelbild/"},
     {id: "flipper", sec: "play", icon: "🕹️", title: "Flipper", g: "linear-gradient(135deg,#ff3df2,#7a5cff 50%,#21d4fd)",
       text: "Fünf Tische voller Action: Retro-Klassiker, Comic-Superhelden, ein Huberman-Tag, ein Weltraum-Tisch mit Schwerkraft und die Bibliothek mit deinen Büchern und den Klassikern der Weltliteratur. Wandernde Ziele, Hurry-up, Frenzy, Multiball.", href: "../flipper/",
       tables: [["🎰", "Goldene Ära", "klassik"], ["💥", "Kapow City", "comic"], ["🌅", "Protokoll", "huberman"], ["🪐", "Orbit 9", "weltraum"], ["📚", "Bibliothek", "buecher"]]},
@@ -107,16 +107,10 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return d;
   }
-  // Entwürfe (draft) sehen nur diese Konten, gleiche Liste wie in wimmelbild/.
-  var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
-  async function darfEntwurf(id) {
-    var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
-    return ENTWURF_KONTEN.indexOf(Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")) >= 0;
-  }
   var cards = {};
-  function render(mods, drafts) {
+  function render(mods) {
     $("play").replaceChildren(); $("calm").replaceChildren(); cards = {};
-    var shown = GAMES.filter(function (g) { if (g.draft) return !!drafts; return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
+    var shown = GAMES.filter(function (g) { return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
     shown.forEach(function (g) {
       var row = el("div", {class: "row"}, [el("a", {class: "btn primary", href: g.href, text: g.id === "flipper" ? "Flippern" : g.id === "hund" ? "Loslegen" : g.id === "iqtest" ? "Test starten" : "Spielen"})]);
       var body = el("div", {class: "body"}, [el("h3", {text: g.title}), el("p", {text: g.text})]);
@@ -155,7 +149,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       var ad = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
       var ma = await sb.from("module_access").select("modules").eq("user_id", user.id).maybeSingle();
       var mods = !ma.error && ma.data && Array.isArray(ma.data.modules) && !(ad.data && !ad.error) ? ma.data.modules : null;
-      render(mods, await darfEntwurf(user.id)); hundStat();
+      render(mods); hundStat();
       if (window.krimiEinladungen) krimiEinladungen(sb, user.id, $("einladungen"), "../krimi/").catch(function () {});
       var local = {}; try { local = JSON.parse(localStorage.getItem("flipper-scores") || "{}") || {}; } catch (e) {}
       flipperStat(local);

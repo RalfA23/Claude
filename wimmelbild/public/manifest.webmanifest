@@ -1,12 +1,12 @@
 {
   "name": "Finde es",
   "short_name": "Finde es",
-  "description": "Suchspiel: Finde winzige Dinge in großen Wimmelwelten.",
+  "description": "Suchspiel: Finde versteckte Dinge in einem vollgestopften Hafenkontor.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1d1a2e",
-  "theme_color": "#1d1a2e",
+  "background_color": "#17100b",
+  "theme_color": "#17100b",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
