@@ -42,6 +42,10 @@
   .stars { font-size:34px; letter-spacing:5px; text-align:center; }
   .done { font-size:14px; color:var(--mute); border-top:1px solid #333a58; padding:6px 0; }
   .done b { color:var(--ink); }
+  .statbar { position:sticky; top:0; z-index:5; background:#14161fee; backdrop-filter:blur(4px); padding:6px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:14px; }
+  .statbar .t { font:700 18px ui-monospace,Menlo,monospace; color:var(--gold); }
+  .team input { margin:6px 0; }
+  .team .who { color:var(--mute); font-size:14px; }
   [hidden] { display:none !important; }
 
   /* ---------- Papiere ---------- */
@@ -140,6 +144,7 @@
     <button data-t="fragen">❓ Fragen</button>
     <button data-t="notiz">📝 Notizen</button>
   </div>
+  <div class="statbar" id="statbar"></div>
   <section id="akte"></section>
   <section id="doks" hidden></section>
   <section id="fragen" hidden></section>
@@ -147,7 +152,7 @@
     <p class="help" style="margin-top:0">Dein Notizblock. Er wird auf diesem Gerät gespeichert.</p>
     <textarea id="notes" placeholder="Wer war wann wo? Was passt nicht zusammen?"></textarea>
   </section>
-  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 2</p>
+  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 3</p>
 </div>
 <script>
 /*ENGINE*/
@@ -156,18 +161,72 @@
   var $ = function (id) { return document.getElementById(id); };
   var KEY = "krimi-v2";
   var C = CASES[0];
-  function fresh(notes) { return { hints: {}, qi: 0, wrongs: 0, notes: notes || "", doc: C.docs[0].id, confirm: "", codes: {}, answers: [], seen: {} }; }
+  function fresh(notes) { var f = emptyShared(); f.notes = notes || ""; f.doc = C.docs[0].id; f.confirm = ""; f.seen = {}; return f; }
+  // Team-Raum: Code steht im Link (#raum=ABCDE) oder wurde zuletzt gemerkt. Ohne Raum spielst du allein.
+  var me = (function () {
+    var pid = localStorage.getItem("krimi-pid"); if (!pid) { pid = Math.random().toString(36).slice(2, 10); try { localStorage.setItem("krimi-pid", pid); } catch (e) {} }
+    var hm = /raum=([A-Za-z0-9]+)/.exec(location.hash || ""), room = normRoom(hm ? hm[1] : localStorage.getItem("krimi-room"));
+    if (hm && room) try { localStorage.setItem("krimi-room", room); } catch (e) {}
+    return { pid: pid, name: localStorage.getItem("krimi-name") || "", room: room || "" };
+  })();
+  var KEYS = KEY + "-" + C.id + (me.room ? "-r-" + me.room : "");
   var save = fresh();
-  try { var s0 = JSON.parse(localStorage.getItem(KEY + "-" + C.id) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
-  function persist() { try { localStorage.setItem(KEY + "-" + C.id, JSON.stringify(save)); } catch (e) {} }
+  try { var s0 = JSON.parse(localStorage.getItem(KEYS) || "null"); if (s0) for (var k in s0) save[k] = s0[k]; } catch (e) {}
+  if (!save.wrongsBy) save.wrongsBy = {};
+  function persist() { try { localStorage.setItem(KEYS, JSON.stringify(save)); } catch (e) {} }
+  function sharedOf(x) { return { qi: x.qi, answers: x.answers, wrongsBy: x.wrongsBy, hints: x.hints, codes: x.codes, t0: x.t0, fin: x.fin }; }
+  var Team = { send: null, players: {} };
+  function push() { if (Team.send) Team.send("state", sharedOf(save)); }
+  // Jede Änderung am gemeinsamen Stand läuft hier durch: Uhr starten, speichern, an die anderen senden.
+  function touch() { if (!save.t0) save.t0 = Date.now(); persist(); push(); updateBar(); }
+  function wrongs() { return wrongsTotal(save); }
+  function onRemote(payload) {
+    if (!payload || !Array.isArray(payload.answers)) return;
+    var mine = sharedOf(save), merged = mergeState(mine, payload);
+    if (!sameState(merged, payload)) push(); // ich habe mehr als der Absender: zurücksenden
+    if (sameState(merged, mine)) return;
+    var advanced = merged.qi > save.qi;
+    for (var k in merged) save[k] = merged[k];
+    persist();
+    if (advanced && save.qi <= C.questions.length) notice = "👥 Das Team hat eine Frage gelöst.";
+    if (tab === "doks" && document.activeElement && document.activeElement.tagName === "INPUT") { updateBar(); return; }
+    if (tab === "fragen") fb = null;
+    render(); updateBar();
+  }
+  function connectTeam() {
+    var cfg = window.SR_CONFIG || {};
+    if (!me.room || !cfg.supabaseUrl || !window.supabase) return;
+    var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    var ch = sb.channel("krimi-" + me.room, { config: { presence: { key: me.pid }, broadcast: { self: false } } }), ok = false, queue = [];
+    ch.on("broadcast", { event: "state" }, function (x) { onRemote(x.payload); });
+    ch.on("presence", { event: "sync" }, function () { var st = ch.presenceState(), m = {}; Object.keys(st).forEach(function (k) { m[k] = st[k][0]; }); Team.players = m; updateBar(); if (tab === "akte") renderAkte(); });
+    ch.subscribe(function (status) {
+      if (status !== "SUBSCRIBED") return;
+      ok = true; ch.track({ name: me.name || "Ermittler" });
+      queue.splice(0).forEach(function (m) { ch.send(m); });
+      push();
+    });
+    Team.send = function (ev, p) { var m = { type: "broadcast", event: ev, payload: p }; if (ok) ch.send(m); else queue.push({ type: "broadcast", event: ev, payload: p }); };
+  }
+  function ensureStart() { if (!save.t0) touch(); }
+  function updateBar() {
+    var b = $("statbar"); b.innerHTML = "";
+    var ms = save.t0 ? (save.fin != null ? save.fin : Date.now() - save.t0) : 0;
+    b.appendChild(el("span", "t", "⏱ " + fmtTime(ms)));
+    if (!save.t0) b.appendChild(el("span", "pill", "Uhr startet mit der Ermittlung"));
+    else if (save.fin != null) b.appendChild(el("span", "pill", "Fall gelöst"));
+    if (me.room) b.appendChild(el("span", "pill", "Raum " + me.room + " · 👥 " + Math.max(1, Object.keys(Team.players).length)));
+  }
+  setInterval(updateBar, 1000);
   function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   var tab = "akte", fb = null, notice = "", codeMsg = "";
+  var draft = "";
   $("sub").textContent = "Fall 1 · " + C.title + " · " + C.sub;
   function state() { return { qi: save.qi, codes: save.codes }; }
   function unlockedDocs() { return C.docs.filter(function (d) { return isUnlocked(d, state()); }); }
 
   function setTab(t) {
-    tab = t;
+    tab = t; if (t === "doks" || t === "fragen") ensureStart();
     ["akte", "doks", "fragen", "notiz"].forEach(function (n) { $(n).hidden = n !== t; });
     Array.prototype.forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); });
     render(); window.scrollTo(0, 0);
@@ -186,8 +245,36 @@
     a.appendChild(p);
     var b = el("button", "primary full", save.qi === 0 && !hintCount(save.hints) ? "Ermittlung beginnen" : "Weiter ermitteln");
     b.onclick = function () { setTab("doks"); }; a.appendChild(b);
+    var tm = el("div", "card team"); tm.appendChild(el("b", "", "👥 Zusammen ermitteln"));
+    if (me.room) {
+      tm.appendChild(el("p", "", "Du bist in Raum " + me.room + ". Alle Geräte im Raum sehen denselben Fortschritt, dieselben Hinweise und dieselbe Uhr."));
+      var names = Object.keys(Team.players).map(function (k) { return Team.players[k].name || "Ermittler"; });
+      tm.appendChild(el("p", "who", names.length ? "Gerade da: " + names.join(", ") : "Verbinde …"));
+      var sh = el("button", "full", "🔗 Einladungslink teilen");
+      sh.onclick = function () {
+        var url = location.origin + location.pathname + "#raum=" + me.room;
+        if (navigator.share) navigator.share({ title: "Krimi: " + C.title, text: "Ermittle mit mir, Raum " + me.room, url: url }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { sh.textContent = "✅ Link kopiert"; });
+        else window.prompt("Link zum Teilen:", url);
+      };
+      tm.appendChild(sh);
+      var lv = el("button", "full", "Raum verlassen und allein spielen");
+      lv.onclick = function () { try { localStorage.removeItem("krimi-room"); } catch (e) {} location.hash = ""; location.reload(); };
+      tm.appendChild(lv);
+    } else {
+      tm.appendChild(el("p", "", "Mehrere Spieler, mehrere Geräte, ein Fall: Eröffnet einen Raum oder tretet einem bei. Dann gelten Fragen, Hinweise, Codes und die Uhr für alle."));
+      var nm = el("input"); nm.type = "text"; nm.placeholder = "Dein Name"; nm.value = me.name; nm.maxLength = 20; tm.appendChild(nm);
+      var join = function (code) {
+        try { localStorage.setItem("krimi-name", nm.value.trim() || "Ermittler"); localStorage.setItem("krimi-room", code); } catch (e) {}
+        location.hash = "raum=" + code; location.reload();
+      };
+      var mk = el("button", "primary full", "Neuen Raum eröffnen"); mk.onclick = function () { join(roomCode(Math.random)); }; tm.appendChild(mk);
+      var cd = el("input"); cd.type = "text"; cd.placeholder = "Raumcode eingeben"; cd.maxLength = 8; cd.setAttribute("autocapitalize", "characters"); cd.style.marginTop = "10px"; tm.appendChild(cd);
+      var jb = el("button", "full", "Raum beitreten"); jb.onclick = function () { var c = normRoom(cd.value); if (c.length >= 4) join(c); else { cd.value = ""; cd.placeholder = "Mindestens 4 Zeichen"; } }; tm.appendChild(jb);
+    }
+    a.appendChild(tm);
     var r = el("button", "full", "Fall von vorn beginnen");
-    r.onclick = function () { if (!window.confirm("Fortschritt und Notizen dieses Falls löschen?")) return; save = fresh(); $("notes").value = ""; fb = null; notice = ""; persist(); render(); };
+    r.onclick = function () { if (!window.confirm(me.room ? "Den Fall für dich neu beginnen? Andere im Raum behalten ihren Stand und er kommt wieder zusammen. Besser: neuen Raum eröffnen." : "Fortschritt und Notizen dieses Falls löschen?")) return; save = fresh(); $("notes").value = ""; fb = null; notice = ""; persist(); render(); updateBar(); };
     a.appendChild(r);
   }
 
@@ -267,7 +354,7 @@
         var inp = el("input"); inp.type = "tel"; inp.setAttribute("inputmode", "numeric"); inp.maxLength = 8; inp.placeholder = "Code"; inp.autocomplete = "off"; l.appendChild(inp);
         var go = el("button", "primary full", "Öffnen");
         var submit = function () {
-          if (checkCode(d, inp.value)) { save.codes[d.id] = true; save.seen[d.id] = false; codeMsg = ""; persist(); renderDoks(); }
+          if (checkCode(d, inp.value)) { save.codes[d.id] = true; save.seen[d.id] = false; codeMsg = ""; touch(); renderDoks(); }
           else { codeMsg = "Falscher Code."; renderDoks(); }
         };
         go.onclick = submit; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
@@ -290,7 +377,7 @@
       var hb = el("button", "full", last && armed ? "⚠️ Wirklich? Der finale Hinweis verrät fast alles. Nochmal tippen." : "💡 " + hintName(n, lvl) + (last ? " (Spoiler)" : ""));
       hb.onclick = function () {
         if (last && !armed) { save.confirm = d.id; renderDoks(); return; }
-        save.hints[d.id] = lvl + 1; save.confirm = ""; persist(); renderDoks();
+        save.hints[d.id] = lvl + 1; save.confirm = ""; touch(); renderDoks();
       };
       a.appendChild(hb);
     }
@@ -305,20 +392,21 @@
     card.appendChild(el("span", "pill", "Phase " + (ph + 1) + ": " + C.phases[ph].name));
     card.appendChild(el("span", "pill", "Frage " + (save.qi + 1) + "/" + C.questions.length));
     var qt = el("p", "", q.q); qt.style.fontWeight = "700"; qt.style.marginTop = "6px"; card.appendChild(qt);
-    var inp = el("input"); inp.type = "text"; inp.placeholder = "Deine Antwort"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "sentences"); card.appendChild(inp);
+    var inp = el("input"); inp.type = "text"; inp.placeholder = "Deine Antwort"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "sentences"); inp.value = draft; inp.addEventListener("input", function () { draft = inp.value; }); card.appendChild(inp);
     var go = el("button", "primary full", "Antworten"); card.appendChild(go);
     a.appendChild(card);
     var box = el("div"); a.appendChild(box);
     if (fb) box.appendChild(el("div", "fb no", "❌ " + fb));
     var submit = function () {
       var r = checkAnswer(C, save.qi, inp.value);
-      if (!r.ok) { if (inp.value.trim()) { save.wrongs++; persist(); } fb = r.text; renderFragen(); return; }
-      save.answers.push(inp.value.trim());
+      if (!r.ok) { if (inp.value.trim()) { save.wrongsBy[me.pid] = (save.wrongsBy[me.pid] || 0) + 1; touch(); } fb = r.text; renderFragen(); return; }
+      save.answers[save.qi] = inp.value.trim(); draft = "";
       var before = save.qi; save.qi++; fb = null;
       var fresh2 = C.docs.filter(function (d) { return d.lock && d.lock.solved === save.qi; });
       notice = "✅ " + r.text + (fresh2.length ? " 📂 Neu freigegeben: " + fresh2.map(function (d) { return d.title; }).join(", ") + "." : "");
       if (phaseOf(C, Math.min(save.qi, C.questions.length - 1)) !== phaseOf(C, before)) notice += " Neue Phase: " + C.phases[phaseOf(C, save.qi)].name + ".";
-      persist(); renderFragen(); window.scrollTo(0, 0);
+      if (save.qi >= C.questions.length && save.fin == null) save.fin = Date.now() - (save.t0 || Date.now());
+      touch(); renderFragen(); window.scrollTo(0, 0);
     };
     go.onclick = submit; inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
     if (save.qi > 0) {
@@ -329,11 +417,11 @@
   }
 
   function renderEnde(a) {
-    var s = stars(C, save.hints, save.wrongs);
+    var s = stars(C, save.hints, wrongs());
     var c = el("div", "card"); c.appendChild(el("h2", "", "🎉 Fall gelöst!")); c.appendChild(el("p", "", C.epilog)); a.appendChild(c);
     var r = el("div", "card"); r.appendChild(el("div", "stars", "⭐".repeat(s) + "☆".repeat(3 - s)));
     var t = el("p", "", rank(s)); t.style.textAlign = "center"; t.style.fontWeight = "700"; r.appendChild(t);
-    var u = el("p", "", hintCount(save.hints) + " Hinweise genutzt, " + save.wrongs + " falsche Antworten."); u.style.textAlign = "center"; u.style.color = "var(--mute)"; r.appendChild(u);
+    var u = el("p", "", hintCount(save.hints) + " Hinweise genutzt, " + wrongs() + " falsche Antworten, Zeit " + fmtTime(save.fin != null ? save.fin : 0) + "."); u.style.textAlign = "center"; u.style.color = "var(--mute)"; r.appendChild(u);
     a.appendChild(r);
     var b = el("button", "full", "Fall von vorn spielen"); b.onclick = function () { save = fresh(save.notes); fb = null; notice = ""; persist(); setTab("akte"); }; a.appendChild(b);
     a.appendChild(el("p", "help", "Weitere Fälle folgen."));
@@ -344,7 +432,7 @@
   }
   $("notes").value = save.notes || "";
   $("notes").addEventListener("input", function () { save.notes = $("notes").value; persist(); });
-  render();
+  render(); updateBar(); connectTeam();
   var hh = location.hash.slice(1); if (["doks", "fragen", "notiz"].indexOf(hh) >= 0) setTab(hh);
 })();
 </script>
