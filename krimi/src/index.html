@@ -341,15 +341,17 @@ async function darfEntwurf(id) {
 
   function renderDoks() {
     var a = $("doks"); a.innerHTML = "";
-    var g = el("div", "docs");
+    var g = el("div", "docs"), later = 0;
     C.docs.forEach(function (d) {
       var open = isUnlocked(d, state());
+      if (!open && !d.lock.code) { later++; return; } // Titel gesperrter Unterlagen würden zu viel verraten
       var b = el("button", (save.doc === d.id ? "on " : "") + (open ? "" : "locked"), (open ? d.icon : "🔒") + " " + d.title);
       if (open && !save.seen[d.id] && d.lock) b.appendChild(el("span", "new", "NEU"));
       b.onclick = function () { save.doc = d.id; save.confirm = ""; codeMsg = ""; if (open) save.seen[d.id] = true; persist(); renderDoks(); var v = $("view"); if (v) v.scrollIntoView(); };
       g.appendChild(b);
     });
     a.appendChild(g);
+    if (later) a.appendChild(el("p", "help", "🔒 " + later + " weitere Unterlagen kommen dazu, wenn du bei den Fragen weiterkommst."));
     var d = C.docs.filter(function (x) { return x.id === save.doc; })[0] || C.docs[0];
     if (!isUnlocked(d, state())) {
       var l = el("div", "card");

@@ -135,7 +135,7 @@ export const CASES = [{
       text: "1. In der Stichprobe fielen regelmäßige Zahlungen an die „Nordlicht Beratung GmbH“ auf, monatlich 3.000 bis 4.200 Euro seit Mitte 2014, ohne Verträge, ohne Leistungsnachweise. Summe bisher rund 380.000 Euro.\n\n2. Alle Zahlungen wurden vom Prokuristen freigegeben (Einzelzeichnungsberechtigung).\n\n3. Der Empfänger konnte bisher nicht zugeordnet werden. Die Kontoverbindung wurde bei der Bank angefragt.\n\n4. Herr Thalmann rief am 22.12. um 17:40 Uhr an und bat, die Erkenntnisse vorerst nicht an Dritte weiterzugeben. Er wolle „selbst mit der betroffenen Person sprechen“.\n\nEmpfehlung: vollständige Prüfung ab Januar, Anzeige bei Bestätigung des Verdachts.",
       stamp: "VERTRAULICH", sign: "Dr. A. Wendt, WP",
       hints: ["Notiere dir den Namen der Firma und wer die Zahlungen freigab.", "Finaler Hinweis: Die Bank schickt die Kontoverbindung. Schau in den Kontoauszug, auf wen das Konto läuft."] },
-    { id: "bank", icon: "🏦", title: "Kontoauszug Nordlicht", kind: "bank", lock: { solved: 7 },
+    { id: "bank", icon: "🏦", title: "Kontoauszug", kind: "bank", lock: { solved: 7 },
       bank: "Hansebank", titel: "Kontoauszug (Auskunft an die Staatsanwaltschaft)", iban: "DE72 2005 0550 1234 8830 41",
       holder: "Nordlicht Beratung GmbH",
       holderTiny: "Geschäftsführerin und Kontoinhaberin: Ingrid Voss, Wohnort Hamburg-Wandsbek",
