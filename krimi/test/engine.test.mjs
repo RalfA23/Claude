@@ -47,7 +47,7 @@ test("Antworten: richtig, fast richtig, falsch", () => {
 test("Lösung der Fragen steckt nie im Fragetext", () => {
   for (const q of C.questions) {
     const t = norm(q.q);
-    for (const w of ["digitoxin", "thermoskanne", "nordlicht", "ingrid"]) assert.ok(!t.includes(w), q.q);
+    for (const w of ["digitoxin", "thermoskanne", "nordlicht", "ingrid", "gift", "tee", "kanne", "vergift", "tablette"]) assert.ok(!t.includes(w), q.q);
   }
 });
 

@@ -146,8 +146,8 @@ jobs:
           cp -r flipper/dist site/flipper
           cp -r hund/dist site/hund
           cp -r pfeile/dist site/pfeile
-          cp -r wimmelbild/dist site/wimmelbild
-          cp -r krimi/dist site/krimi
+          # Finde es (wimmelbild) und Krimi sind noch unfertig: nicht veröffentlichen, bis Ralf ein Go gibt.
+          # Zum Freigeben die beiden Zeilen wieder einfügen:  cp -r wimmelbild/dist site/wimmelbild  und  cp -r krimi/dist site/krimi
           cp -r spiele/dist site/spiele
           cp -r iqtest/dist site/iqtest
           cp -r lernen/dist site/lernen
