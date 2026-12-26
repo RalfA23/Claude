@@ -146,7 +146,7 @@ jobs:
           cp -r flipper/dist site/flipper
           cp -r hund/dist site/hund
           cp -r pfeile/dist site/pfeile
-          # Entwürfe: Finde es und Krimi sind nur für Admins sichtbar (Kachel und Seitensperre), bis Ralf ein Go gibt.
+          # Entwürfe: Finde es und Krimi sind nur für die Konten in ENTWURF_KONTEN sichtbar (Kachel und Seitensperre), bis Ralf ein Go gibt.
           cp -r wimmelbild/dist site/wimmelbild
           cp -r krimi/dist site/krimi
           cp -r spiele/dist site/spiele

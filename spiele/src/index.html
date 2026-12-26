@@ -105,10 +105,16 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return d;
   }
+  // Entwürfe (draft) sehen nur diese Konten, gleiche Liste wie in wimmelbild/ und krimi/.
+  var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
+  async function darfEntwurf(id) {
+    var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
+    return ENTWURF_KONTEN.indexOf(Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")) >= 0;
+  }
   var cards = {};
-  function render(mods, isAdmin) {
+  function render(mods, drafts) {
     $("play").replaceChildren(); $("calm").replaceChildren(); cards = {};
-    var shown = GAMES.filter(function (g) { if (g.draft) return !!isAdmin; return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
+    var shown = GAMES.filter(function (g) { if (g.draft) return !!drafts; return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
     shown.forEach(function (g) {
       var row = el("div", {class: "row"}, [el("a", {class: "btn primary", href: g.href, text: g.id === "flipper" ? "Flippern" : g.id === "hund" ? "Loslegen" : g.id === "iqtest" ? "Test starten" : "Spielen"})]);
       var body = el("div", {class: "body"}, [el("h3", {text: g.title}), el("p", {text: g.text})]);
@@ -147,8 +153,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       var ad = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
       var ma = await sb.from("module_access").select("modules").eq("user_id", user.id).maybeSingle();
       var mods = !ma.error && ma.data && Array.isArray(ma.data.modules) && !(ad.data && !ad.error) ? ma.data.modules : null;
-      var isAdm = !!(ad.data && !ad.error);
-      render(mods, isAdm); hundStat();
+      render(mods, await darfEntwurf(user.id)); hundStat();
       var local = {}; try { local = JSON.parse(localStorage.getItem("flipper-scores") || "{}") || {}; } catch (e) {}
       flipperStat(local);
       var r = await sb.from("schach_docs").select("path,data").eq("user_id", user.id).like("path", "flipper/score.%");
