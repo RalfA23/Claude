@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <script src="../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../krimi/einladung.js"></script>
 <style>
 /* Übersicht aller Spiele. Jede Karte führt zur bestehenden Adresse des Spiels, die Spiele selbst bleiben unverändert. */
 :root{
@@ -62,6 +63,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
   <h1>Spiele</h1>
   <p class="lede">Zum Spielen, Gegeneinander-Antreten und Abschalten. Alle Spiele an einer Stelle, deine Rekorde und Duelle bleiben, wo sie waren.</p>
 
+  <div id="einladungen"></div>
   <h2 id="hPlay">Spielen</h2>
   <div class="grid" id="play"></div>
   <h2 id="hCalm">Zum Abschalten</h2>
@@ -80,8 +82,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       text: "IQ-, EQ- und Intelligenz-Profil zum Anklicken: Matrizen, Zahlenreihen, Analogien, Schlussfolgern, emotionale, kulturelle, soziale, digitale, körperliche und kreative Intelligenz. Am Ende ein Ergebnis mit Profil, als Unterhaltungswert, nicht als Diagnose.", href: "../iqtest/"},
     {id: "pfeile", sec: "play", icon: "🏹", title: "Pfeile", isNew: true, g: "linear-gradient(135deg,#ff7a59,#a78bfa 55%,#4fd1c5)",
       text: "Knobelspiel im Stil von Arrows: Tippe die Pfeile in der richtigen Reihenfolge an, damit alle das Feld verlassen. Unendlich viele Level, jedes lösbar, drei Herzen für Fehlgriffe.", href: "../pfeile/"},
-    {id: "krimi", sec: "play", icon: "🕵️", title: "Krimi (Entwurf)", isNew: true, draft: true, g: "linear-gradient(135deg,#e8c46a,#232738 55%,#5b4fd6)",
-      text: "Krimi-Rätsel wie bei Hidden Games, etwa eine Stunde Ermittlungsarbeit: Zeitung, Polizeiakten, Fotos mit versteckten Spuren, echte Chats, Belege, Codes. Antworten gibst du selbst ein, auch zu mehreren Geräten mit gemeinsamer Uhr. Noch unfertig, nur für dich sichtbar.", href: "../krimi/"},
+    {id: "krimi", sec: "play", icon: "🕵️", title: "Krimi", isNew: true, g: "linear-gradient(135deg,#e8c46a,#232738 55%,#5b4fd6)",
+      text: "Krimi-Rätsel wie bei Hidden Games, etwa eine Stunde Ermittlungsarbeit: Zeitung, Polizeiakten, Fotos mit versteckten Spuren, echte Chats, Belege, Codes. Antworten gibst du selbst ein, allein oder zusammen: andere Nutzer einladen, gleicher Stand und gemeinsame Uhr auf allen Geräten.", href: "../krimi/"},
     {id: "wimmelbild", sec: "play", icon: "🔍", title: "Finde es (Entwurf)", isNew: true, draft: true, g: "linear-gradient(135deg,#ffd166,#5b4fd6 55%,#1b6fa8)",
       text: "Wimmelspiel im Stil von Hidden Folks: winzige Dinge in großen grauen Welten finden, Verstecke aufdecken, mit zwei Fingern zoomen. Noch unfertig, nur für dich sichtbar.", href: "../wimmelbild/"},
     {id: "flipper", sec: "play", icon: "🕹️", title: "Flipper", g: "linear-gradient(135deg,#ff3df2,#7a5cff 50%,#21d4fd)",
@@ -105,7 +107,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     (kids || []).forEach(function (c) { if (c != null) d.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return d;
   }
-  // Entwürfe (draft) sehen nur diese Konten, gleiche Liste wie in wimmelbild/ und krimi/.
+  // Entwürfe (draft) sehen nur diese Konten, gleiche Liste wie in wimmelbild/.
   var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
   async function darfEntwurf(id) {
     var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
@@ -154,6 +156,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
       var ma = await sb.from("module_access").select("modules").eq("user_id", user.id).maybeSingle();
       var mods = !ma.error && ma.data && Array.isArray(ma.data.modules) && !(ad.data && !ad.error) ? ma.data.modules : null;
       render(mods, await darfEntwurf(user.id)); hundStat();
+      if (window.krimiEinladungen) krimiEinladungen(sb, user.id, $("einladungen"), "../krimi/").catch(function () {});
       var local = {}; try { local = JSON.parse(localStorage.getItem("flipper-scores") || "{}") || {}; } catch (e) {}
       flipperStat(local);
       var r = await sb.from("schach_docs").select("path,data").eq("user_id", user.id).like("path", "flipper/score.%");

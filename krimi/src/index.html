@@ -45,6 +45,8 @@
   .statbar { position:sticky; top:0; z-index:5; background:#14161fee; backdrop-filter:blur(4px); padding:6px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:14px; }
   .statbar .t { font:700 18px ui-monospace,Menlo,monospace; color:var(--gold); }
   .team input { margin:6px 0; }
+  .team .leute { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .team .leute div { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#1b1e2c; border-radius:12px; padding:8px 8px 8px 12px; }
   .team .who { color:var(--mute); font-size:14px; }
   [hidden] { display:none !important; }
 
@@ -111,38 +113,14 @@
 </style>
 <script src="../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<style>
-  #gate { position:fixed; inset:0; z-index:1000; background:#14161f; color:#f1efe8; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-  #gate a { color:#e8c46a; }
-</style>
+<script src="einladung.js"></script>
 </head>
 <body>
-<div id="gate"><div><p id="gateMsg">Prüfe Freigabe …</p><p><a href="../spiele/">← Zurück zu den Spielen</a></p></div></div>
-<script>
-// Entwurf: nur für die Konten in ENTWURF_KONTEN (SHA-256 von "entwurf:<Konto-ID>", gleiche Liste in spiele/, wimmelbild/ und krimi/).
-// Ohne Anmeldung oder mit einem anderen Konto bleibt die Seite gesperrt.
-var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
-async function darfEntwurf(id) {
-  var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
-  return ENTWURF_KONTEN.indexOf(Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")) >= 0;
-}
-(async function () {
-  var msg = document.getElementById("gateMsg");
-  try {
-    var cfg = window.SR_CONFIG || {};
-    if (!cfg.supabaseUrl || !window.supabase) throw new Error("offline");
-    var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    var s = await sb.auth.getSession(), user = s.data.session ? s.data.session.user : null;
-    if (!user) { msg.textContent = "Dieses Spiel ist noch ein Entwurf. Bitte im Portal anmelden."; return; }
-    if (!(await darfEntwurf(user.id))) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
-    document.getElementById("gate").remove();
-  } catch (e) { msg.textContent = "Freigabe konnte nicht geprüft werden. Bitte später erneut öffnen."; }
-})();
-</script>
 <div class="wrap">
   <a class="back" href="../spiele/">← Spiele</a>
   <h1>🕵️ Krimi</h1>
   <p class="sub" id="sub"></p>
+  <div id="einladungen"></div>
   <div class="tabs" id="tabs">
     <button data-t="akte" class="on">📁 Akte</button>
     <button data-t="doks">🔎 Unterlagen</button>
@@ -157,7 +135,7 @@ async function darfEntwurf(id) {
     <p class="help" style="margin-top:0">Dein Notizblock. Er wird auf diesem Gerät gespeichert.</p>
     <textarea id="notes" placeholder="Wer war wann wo? Was passt nicht zusammen?"></textarea>
   </section>
-  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 3</p>
+  <p class="help">Hinweise gibt es pro Unterlage in Stufen, die letzte verrät fast alles. Je weniger du brauchst, desto besser dein Rang. Version 4</p>
 </div>
 <script>
 /*ENGINE*/
@@ -198,11 +176,63 @@ async function darfEntwurf(id) {
     if (tab === "fragen") fb = null;
     render(); updateBar();
   }
+  var _sb = null;
+  function client() { var cfg = window.SR_CONFIG || {}; if (!_sb && cfg.supabaseUrl && window.supabase) _sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); return _sb; }
+  // Andere Nutzer der Plattform einladen: nur angemeldet. Alleinspiel und Link gehen auch ohne Konto.
+  var Leute = { user: null, list: null, sent: {}, state: "lädt" };
+  async function loadLeute() {
+    var sb = client();
+    try {
+      if (!sb) throw new Error("offline");
+      var s = await sb.auth.getSession(); Leute.user = s.data.session ? s.data.session.user : null;
+      if (!Leute.user) { Leute.state = "abgemeldet"; return; }
+      var md = Leute.user.user_metadata || {};
+      if (!me.name) { me.name = String(md.krimi_name || md.gq_name || md.ww_name || md.poker_name || "").slice(0, 20); if (me.name) try { localStorage.setItem("krimi-name", me.name); } catch (e) {} }
+      if (me.room) await sb.rpc("krimi_antwort", { raum_code: me.room, ja: true });
+      krimiEinladungen(sb, Leute.user.id, $("einladungen"), location.pathname, me.room).catch(function () {});
+      var r = await sb.rpc("krimi_spieler"); if (r.error) throw r.error;
+      Leute.list = r.data || [];
+      if (me.room) { var e = await sb.from("krimi_einladungen").select("an,status").eq("von", Leute.user.id).eq("raum", me.room); (e.data || []).forEach(function (x) { Leute.sent[x.an] = x.status; }); }
+      Leute.state = "da";
+    } catch (e) { Leute.state = "fehler"; }
+    finally { if (tab === "akte" && !(document.activeElement && document.activeElement.tagName === "INPUT")) renderAkte(); }
+  }
+  // Der Name gehört zum Konto, damit andere einen beim Einladen erkennen.
+  async function merkeName(name) {
+    me.name = name; try { localStorage.setItem("krimi-name", name); } catch (e) {}
+    if (Leute.user && (Leute.user.user_metadata || {}).krimi_name !== name) try { await client().auth.updateUser({ data: { krimi_name: name } }); } catch (e) {}
+  }
+  function leuteBox(getName, raumFuer) {
+    var d = el("div", "leute");
+    if (Leute.state === "abgemeldet") { d.appendChild(el("p", "who", "Zum direkten Einladen anderer Nutzer bitte erst im Portal anmelden.")); return d; }
+    if (Leute.state === "fehler") { d.appendChild(el("p", "who", "Die Nutzerliste ist gerade nicht erreichbar. Der Link geht trotzdem.")); return d; }
+    if (!Leute.list) { d.appendChild(el("p", "who", "Lade Mitspieler …")); return d; }
+    if (!Leute.list.length) { d.appendChild(el("p", "who", "Noch keine anderen Nutzer auf der Plattform.")); return d; }
+    Leute.list.forEach(function (p) {
+      var row = el("div"), st = Leute.sent[p.id];
+      row.appendChild(el("span", "", p.name || "Ohne Spielername, dabei seit " + String(p.seit).split("-").reverse().join(".")));
+      var b = el("button", "", st === "angenommen" ? "✅ Dabei" : st === "abgelehnt" ? "Abgelehnt, erneut?" : st ? "✉️ Eingeladen" : "Einladen");
+      b.disabled = st === "offen" || st === "angenommen";
+      b.onclick = async function () {
+        b.disabled = true; b.textContent = "Sende …";
+        var name = getName(), code = me.room || raumFuer();
+        try {
+          await merkeName(name);
+          var r = await client().rpc("krimi_einladen", { ziel: p.id, raum_code: code, name: name });
+          if (r.error || !r.data) throw new Error("nicht gesendet");
+          Leute.sent[p.id] = "offen"; b.textContent = "✉️ Eingeladen";
+          if (!me.room) betrete(code);
+        } catch (e) { b.disabled = false; b.textContent = "Fehler, nochmal"; }
+      };
+      row.appendChild(b); d.appendChild(row);
+    });
+    return d;
+  }
+  function betrete(code) { try { localStorage.setItem("krimi-room", code); } catch (e) {} location.hash = "raum=" + code; location.reload(); }
   function connectTeam() {
     var cfg = window.SR_CONFIG || {};
     if (!me.room || !cfg.supabaseUrl || !window.supabase) return;
-    var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    var ch = sb.channel("krimi-" + me.room, { config: { presence: { key: me.pid }, broadcast: { self: false } } }), ok = false, queue = [];
+    var ch = client().channel("krimi-" + me.room, { config: { presence: { key: me.pid }, broadcast: { self: false } } }), ok = false, queue = [];
     ch.on("broadcast", { event: "state" }, function (x) { onRemote(x.payload); });
     ch.on("presence", { event: "sync" }, function () { var st = ch.presenceState(), m = {}; Object.keys(st).forEach(function (k) { m[k] = st[k][0]; }); Team.players = m; updateBar(); if (tab === "akte") renderAkte(); });
     ch.subscribe(function (status) {
@@ -263,6 +293,8 @@ async function darfEntwurf(id) {
         else window.prompt("Link zum Teilen:", url);
       };
       tm.appendChild(sh);
+      tm.appendChild(el("p", "who", "Oder direkt einladen, die Einladung erscheint dann im Portal:"));
+      tm.appendChild(leuteBox(function () { return me.name || "Ermittler"; }));
       var lv = el("button", "full", "Raum verlassen und allein spielen");
       lv.onclick = function () { try { localStorage.removeItem("krimi-room"); } catch (e) {} location.hash = ""; location.reload(); };
       tm.appendChild(lv);
@@ -270,9 +302,9 @@ async function darfEntwurf(id) {
       tm.appendChild(el("p", "", "Mehrere Spieler, mehrere Geräte, ein Fall: Eröffnet einen Raum oder tretet einem bei. Dann gelten Fragen, Hinweise, Codes und die Uhr für alle."));
       var nm = el("input"); nm.type = "text"; nm.placeholder = "Dein Name"; nm.value = me.name; nm.maxLength = 20; tm.appendChild(nm);
       var join = function (code) {
-        try { localStorage.setItem("krimi-name", nm.value.trim() || "Ermittler"); localStorage.setItem("krimi-room", code); } catch (e) {}
-        location.hash = "raum=" + code; location.reload();
+        merkeName(nm.value.trim() || "Ermittler").then(function () { betrete(code); });
       };
+      tm.appendChild(leuteBox(function () { return nm.value.trim() || "Ermittler"; }, function () { return roomCode(Math.random); }));
       var mk = el("button", "primary full", "Neuen Raum eröffnen"); mk.onclick = function () { join(roomCode(Math.random)); }; tm.appendChild(mk);
       var cd = el("input"); cd.type = "text"; cd.placeholder = "Raumcode eingeben"; cd.maxLength = 8; cd.setAttribute("autocapitalize", "characters"); cd.style.marginTop = "10px"; tm.appendChild(cd);
       var jb = el("button", "full", "Raum beitreten"); jb.onclick = function () { var c = normRoom(cd.value); if (c.length >= 4) join(c); else { cd.value = ""; cd.placeholder = "Mindestens 4 Zeichen"; } }; tm.appendChild(jb);
@@ -439,7 +471,11 @@ async function darfEntwurf(id) {
   }
   $("notes").value = save.notes || "";
   $("notes").addEventListener("input", function () { save.notes = $("notes").value; persist(); });
-  render(); updateBar(); connectTeam();
+  render(); updateBar(); connectTeam(); loadLeute();
+  // Einladung oder Link auf derselben Seite geöffnet: in den anderen Raum wechseln.
+  window.addEventListener("hashchange", function () { var h = /raum=([A-Za-z0-9]+)/.exec(location.hash || ""); if (h && normRoom(h[1]) !== me.room) location.reload(); });
+  // Hat jemand zugesagt oder kam eine Einladung? Beim Zurückkehren nachsehen.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Leute.user) loadLeute(); });
   var hh = location.hash.slice(1); if (["doks", "fragen", "notiz"].indexOf(hh) >= 0) setTab(hh);
 })();
 </script>
