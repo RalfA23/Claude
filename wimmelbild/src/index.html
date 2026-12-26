@@ -59,7 +59,13 @@
 <body>
 <div id="gate"><div><p id="gateMsg">Prüfe Freigabe …</p><p><a href="../spiele/">← Zurück zu den Spielen</a></p></div></div>
 <script>
-// Entwurf: nur für Admin-Konten (Tabelle app_admins). Ohne Anmeldung, ohne Verbindung oder ohne Admin-Recht bleibt die Seite gesperrt.
+// Entwurf: nur für die Konten in ENTWURF_KONTEN (SHA-256 von "entwurf:<Konto-ID>", gleiche Liste in spiele/, wimmelbild/ und krimi/).
+// Ohne Anmeldung oder mit einem anderen Konto bleibt die Seite gesperrt.
+var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
+async function darfEntwurf(id) {
+  var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
+  return ENTWURF_KONTEN.indexOf(Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")) >= 0;
+}
 (async function () {
   var msg = document.getElementById("gateMsg");
   try {
@@ -68,8 +74,7 @@
     var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
     var s = await sb.auth.getSession(), user = s.data.session ? s.data.session.user : null;
     if (!user) { msg.textContent = "Dieses Spiel ist noch ein Entwurf. Bitte im Portal anmelden."; return; }
-    var ad = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-    if (ad.error || !ad.data) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
+    if (!(await darfEntwurf(user.id))) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
     document.getElementById("gate").remove();
   } catch (e) { msg.textContent = "Freigabe konnte nicht geprüft werden. Bitte später erneut öffnen."; }
 })();

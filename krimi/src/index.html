@@ -119,7 +119,13 @@
 <body>
 <div id="gate"><div><p id="gateMsg">Prüfe Freigabe …</p><p><a href="../spiele/">← Zurück zu den Spielen</a></p></div></div>
 <script>
-// Entwurf: nur für Admin-Konten (Tabelle app_admins). Ohne Anmeldung, ohne Verbindung oder ohne Admin-Recht bleibt die Seite gesperrt.
+// Entwurf: nur für die Konten in ENTWURF_KONTEN (SHA-256 von "entwurf:<Konto-ID>", gleiche Liste in spiele/, wimmelbild/ und krimi/).
+// Ohne Anmeldung oder mit einem anderen Konto bleibt die Seite gesperrt.
+var ENTWURF_KONTEN = ["9a3ae63c522583c318354cf3cab793e337709d7764dcbf50cba9f17973687b07"];
+async function darfEntwurf(id) {
+  var b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("entwurf:" + id));
+  return ENTWURF_KONTEN.indexOf(Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")) >= 0;
+}
 (async function () {
   var msg = document.getElementById("gateMsg");
   try {
@@ -128,8 +134,7 @@
     var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
     var s = await sb.auth.getSession(), user = s.data.session ? s.data.session.user : null;
     if (!user) { msg.textContent = "Dieses Spiel ist noch ein Entwurf. Bitte im Portal anmelden."; return; }
-    var ad = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-    if (ad.error || !ad.data) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
+    if (!(await darfEntwurf(user.id))) { msg.textContent = "Dieses Spiel ist noch ein Entwurf und nur für einzelne Konten freigeschaltet."; return; }
     document.getElementById("gate").remove();
   } catch (e) { msg.textContent = "Freigabe konnte nicht geprüft werden. Bitte später erneut öffnen."; }
 })();
@@ -336,15 +341,17 @@
 
   function renderDoks() {
     var a = $("doks"); a.innerHTML = "";
-    var g = el("div", "docs");
+    var g = el("div", "docs"), later = 0;
     C.docs.forEach(function (d) {
       var open = isUnlocked(d, state());
+      if (!open && !d.lock.code) { later++; return; } // Titel gesperrter Unterlagen würden zu viel verraten
       var b = el("button", (save.doc === d.id ? "on " : "") + (open ? "" : "locked"), (open ? d.icon : "🔒") + " " + d.title);
       if (open && !save.seen[d.id] && d.lock) b.appendChild(el("span", "new", "NEU"));
       b.onclick = function () { save.doc = d.id; save.confirm = ""; codeMsg = ""; if (open) save.seen[d.id] = true; persist(); renderDoks(); var v = $("view"); if (v) v.scrollIntoView(); };
       g.appendChild(b);
     });
     a.appendChild(g);
+    if (later) a.appendChild(el("p", "help", "🔒 " + later + " weitere Unterlagen kommen dazu, wenn du bei den Fragen weiterkommst."));
     var d = C.docs.filter(function (x) { return x.id === save.doc; })[0] || C.docs[0];
     if (!isUnlocked(d, state())) {
       var l = el("div", "card");

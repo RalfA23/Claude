@@ -106,3 +106,7 @@ test("Raumcode, Uhrzeit", () => {
   assert.equal(normRoom(" ab-c1 2 "), "ABC12");
   assert.equal(fmtTime(0), "0:00"); assert.equal(fmtTime(65000), "1:05"); assert.equal(fmtTime(3725000), "1:02:05");
 });
+
+test("Titel der Unterlagen verraten keine Lösung", () => {
+  for (const d of C.docs) for (const w of ["digitoxin", "nordlicht", "ingrid", "gift", "kanne"]) assert.ok(!norm(d.title).includes(w), d.title);
+});
