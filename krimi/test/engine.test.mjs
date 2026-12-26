@@ -79,3 +79,30 @@ test("Sterne und Rang", () => {
   assert.equal(finalCount(C, { kontor: 3, polizei: 2 }), 2);
   assert.equal(rank(3), "Meisterdetektiv");
 });
+
+import { emptyShared, mergeState, sameState, wrongsTotal, roomCode, normRoom, fmtTime } from "../src/engine.js";
+
+test("Team-Stand: Zusammenführen ist vertauschbar, wiederholbar und wächst nur", () => {
+  const a = { ...emptyShared(), qi: 3, answers: ["21:30", "Digitoxin", "Kanne"], wrongsBy: { p1: 2 }, hints: { kontor: 2, polizei: 1 }, codes: { chat: true }, t0: 1000 };
+  const b = { ...emptyShared(), qi: 2, answers: ["22 Uhr", "Digitoxin"], wrongsBy: { p1: 1, p2: 4 }, hints: { kontor: 1, zeitung: 3 }, codes: { tresor: true }, t0: 900 };
+  const ab = mergeState(a, b), ba = mergeState(b, a);
+  assert.equal(ab.qi, 3); assert.equal(ab.t0, 900); assert.equal(ab.fin, null);
+  assert.deepEqual(ab.hints, { kontor: 2, polizei: 1, zeitung: 3 });
+  assert.deepEqual(ab.wrongsBy, { p1: 2, p2: 4 });
+  assert.deepEqual(Object.keys(ab.codes).sort(), ["chat", "tresor"]);
+  assert.equal(ab.answers.length, 3);
+  assert.equal(wrongsTotal(ab), 6);
+  assert.equal(sameState(mergeState(ab, a), ab), true);
+  assert.equal(sameState(mergeState(ab, ab), ab), true);
+  assert.equal(mergeState(a, b).qi, mergeState(b, a).qi);
+  assert.deepEqual(ab.hints, ba.hints); assert.deepEqual(ab.wrongsBy, ba.wrongsBy);
+  assert.equal(sameState(mergeState(emptyShared(), a), a), true);
+  const done = mergeState(a, { ...b, fin: 5000 }); assert.equal(done.fin, 5000);
+});
+
+test("Raumcode, Uhrzeit", () => {
+  let x = 7; const rand = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+  const c = roomCode(rand); assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/);
+  assert.equal(normRoom(" ab-c1 2 "), "ABC12");
+  assert.equal(fmtTime(0), "0:00"); assert.equal(fmtTime(65000), "1:05"); assert.equal(fmtTime(3725000), "1:02:05");
+});
