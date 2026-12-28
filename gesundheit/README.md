@@ -1,6 +1,6 @@
 # Gesundheit
 
-Bereich der Lebensplattform unter `/gesundheit/`, Portal-Kachel „Gesundheit“ (Kennung `gesundheit`). Bündelt:
+Bereich der Lebensplattform unter `/gesundheit/`, Portal-Kachel „Gesundheit“ (Kennung `gesundheit`). Bündelt (Startseite = reine Kachelübersicht nach Themen: Trainieren, Gewohnheiten und Wissen, Messen und unterwegs). Unterseiten: `kraft/` (Krafttraining, Woche, Fortschritt, Training heute), `wissen/`, `betterme/`, `workouts/`, `starting-strength/`; Huberman, Bewegung und Schritte liegen im Portal daneben:
 
 - **Huberman-Checkliste**: heutiger Stand und die letzten 7 Tage, Sprung in `/huberman/` (Checkliste und `#jahr`). Die Huberman-Seite bleibt eigenständig, ihre Daten bleiben unter `huberman/tag.JJJJ-MM-TT` und `huberman/bericht.JJJJ-MM-TT`; diese Seite liest sie nur.
 - **Krafttraining**: Plan wählbar (2 oder 3 Tage, Ganzkörper oder Split, Studio mit Geräten oder Körpergewicht, Übungswechsel nach 6 oder 8 Wochen). Grundlage ist Ralfs 12-Wochen-Plan (Ganzkörper A+B+A, FitX, Woche 1 A-B-A, Woche 2 B-A-B). Woche 1–2 gleich, ab Woche 3 doppelte Progression, nach dem Wechsel eine leichte Lernwoche mit den neuen Übungen. Pro Übung Gewicht (oder Körpergewicht mit Zusatzgewicht) und Wiederholungen je Satz, mit Vorschlag fürs nächste Mal. Gespeichert unter `gesundheit/kraft.JJJJ-MM-TT`.

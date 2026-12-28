@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*,*::before,*::after{box-sizing:inherit}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Krafttraining und Woche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: oben der heutige Tag (Huberman-Stand und Training), darunter Reiter für Trainingswoche und Wissen. Farben wie die Huberman-Seite. */
+:root{
+  --bg:#f3f6f7; --surface:#ffffff; --fg:#14232b; --muted:#5a6b73; --line:#d6e0e3;
+  --dawn:#d9822b; --day:#2f7f8c; --dusk:#6b4fa0; --night:#24415c; --ok:#2e7d4f; --chip:#e6eef0;
+  --stress:#b8423f; --grow:#97466f; --warn-bg:#fff4e5; --warn-fg:#7a4a0c;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f171c; --surface:#16222a; --fg:#e4ecef; --muted:#97a9b1; --line:#2a3a43;
+  --dawn:#f0a259; --day:#5fb3bf; --dusk:#a68bd8; --night:#7ea6cc; --ok:#62c08a; --chip:#1f2f38;
+  --stress:#e57f7b; --grow:#d58ab0; --warn-bg:#2e2414; --warn-fg:#f2c98a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171c; --surface:#16222a; --fg:#e4ecef; --muted:#97a9b1; --line:#2a3a43;
+  --dawn:#f0a259; --day:#5fb3bf; --dusk:#a68bd8; --night:#7ea6cc; --ok:#62c08a; --chip:#1f2f38;
+  --stress:#e57f7b; --grow:#d58ab0; --warn-bg:#2e2414; --warn-fg:#f2c98a; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:700}
+h2{font-size:1.3rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+a{color:var(--day)}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;margin-bottom:14px}
+.back:hover{color:var(--fg)}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lede{color:var(--muted);max-width:62ch;margin-top:8px}
+.gate{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:18px}
+.gate a{font-weight:700}
+.store{font-size:.8rem;color:var(--muted);margin-top:10px}
+.store[data-state="error"]{color:var(--warn-fg)}
+
+.today{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .ic{font-size:1.6rem;line-height:1}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.big{font-family:var(--display);font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:.92rem}
+.btn{font:700 .92rem var(--body);padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--day);outline-offset:2px}
+.spark{display:flex;gap:4px;align-items:flex-end;height:34px}
+.spark span{flex:1;background:color-mix(in srgb,var(--ok) 60%,var(--surface));border-radius:3px 3px 0 0;min-height:3px}
+.spark span.t{background:var(--dawn)}
+.sparkd{display:flex;gap:4px;font-size:.65rem;color:var(--muted)}
+.sparkd span{flex:1;text-align:center}
+
+.tabs{display:flex;gap:6px;margin:30px 0 16px;flex-wrap:wrap}
+.tabs button{font:700 .95rem var(--body);padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+.weekhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.weekhead h2{flex:1;min-width:0}
+.nav{font:700 1.3rem var(--display);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;line-height:1}
+.days{display:flex;flex-direction:column}
+.dayrow{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.dayrow:last-child{border-bottom:1px solid var(--line)}
+.dayrow .wd{font-weight:700;font-variant-numeric:tabular-nums}
+.dayrow .wd span{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
+.dayrow.is-today .wd{color:var(--dawn)}
+.dayrow .what b{display:block}
+.dayrow .what .ds{color:var(--muted);font-size:.9rem}
+.kind{display:inline-block;font-size:.7rem;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px;color:var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent);vertical-align:1px}
+.k-kraft{--tc:var(--stress)}.k-ausdauer{--tc:var(--day)}.k-intervall{--tc:var(--dusk)}.k-ruhe{--tc:var(--muted)}
+@media (max-width:560px){.dayrow{grid-template-columns:1fr auto}.dayrow .what{grid-column:1/-1;grid-row:2}}
+.daily{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:16px}
+.daily ul{margin:6px 0 0;padding-left:18px}
+.plan{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.plan label{font-weight:700;display:flex;align-items:center;gap:8px}
+.plan input{font:1rem var(--body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+
+.know{display:flex;flex-direction:column}
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:13px 2px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary .no{font-size:1.2rem}
+summary .ti{font-weight:700}
+summary .ti span{display:block;font-weight:400;color:var(--muted);font-size:.9rem}
+details[open] summary .ti{color:var(--day)}
+.body{padding:0 2px 16px 46px;max-width:70ch}
+.body ul{margin:0;padding-left:18px}
+.body li{margin:3px 0}
+.care{background:var(--warn-bg);color:var(--warn-fg);border-radius:10px;padding:10px 14px;font-size:.92rem;margin-top:16px}
+footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
+/* Krafttraining: Planwahl, Einheit, Übungskarten mit Sätzen */
+.setup{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.setup > summary{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;grid-template-columns:none}
+.setup > summary b{font-weight:700}
+.setup > summary span{color:var(--muted);font-size:.9rem}
+.setup .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:0 14px 14px}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.92rem;min-width:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{font:700 .85rem var(--body);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.field input[type=date]{font:1rem var(--body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:.78rem;color:var(--muted)}
+.stat b{font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.phasetxt{margin:-4px 0 16px;color:var(--muted);font-size:.92rem}
+.sessbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.sessbar label{font-weight:700;display:flex;gap:8px;align-items:center}
+.sessbar input{font:1rem var(--body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.exlist{display:flex;flex-direction:column;gap:12px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ex header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ex header h3{min-width:0}
+.ex header span{color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
+.ex .hint{color:var(--muted);font-size:.9rem}
+.ex .last{font-size:.9rem}
+.ex .sugg{font-size:.9rem;font-weight:700;color:var(--ok)}
+.ex .inputs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.ex .inputs label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:700}
+.ex .inputs input{width:76px;font:1rem var(--body);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+.ex .inputs input.kg{width:92px}
+.ex .mode{display:flex;gap:4px}
+.ex .mode button{font:700 .78rem var(--body);padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer}
+.ex .mode button[aria-pressed="true"]{background:var(--chip);color:var(--fg);border-color:var(--muted)}
+.ex details{border:0}
+.ex details summary{display:inline;padding:0;font-size:.85rem;font-weight:700;color:var(--day)}
+.ex details p{font-size:.9rem;color:var(--muted);margin-top:4px}
+.savebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.saved{color:var(--ok);font-weight:700;font-size:.92rem}
+.prog{width:100%;border-collapse:collapse;font-size:.92rem}
+.prog th{text-align:left;color:var(--muted);font-weight:700;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);font-size:.8rem}
+.prog td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+.prog td.up{color:var(--ok);font-weight:700}
+.tablewrap{overflow-x:auto}
+.programme{margin-top:10px}
+.sect{margin:28px 0 0;font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.prog-link{text-decoration:none;color:inherit}
+.prog-link .btn{align-self:flex-start;margin-top:auto}
+.prog-link:hover{border-color:var(--day)}
+</style>
+<div class="wrap">
+  <a class="back" href="../">← Gesundheit</a>
+  <p class="eyebrow">Gesundheit</p>
+  <h1>Krafttraining und Woche</h1>
+  <p class="lede">Dein Krafttraining mit Gewichten und Wiederholungen, die Trainingswoche mit Ausdauertagen und dein Fortschritt pro Übung.</p>
+  <div class="gate" id="gate" hidden><p>Melde dich im <a href="../../">Portal</a> an, dann siehst du hier deinen Stand. Jedes Konto hat seine eigenen Daten.</p></div>
+
+  <div class="today" id="todayCards">
+    <section class="card" aria-labelledby="tTitle">
+      <div class="ic" aria-hidden="true">🏋️</div>
+      <h2 id="tTitle">Training heute</h2>
+      <p class="big" id="tWhat">–</p>
+      <p class="muted" id="tDesc"></p>
+      <p class="muted" id="tWeek"></p>
+      <div class="row"><button type="button" class="btn primary" id="tGo">Training eintragen</button><button type="button" class="btn" id="tDone" aria-pressed="false">Erledigt</button></div>
+    </section>
+  </div>
+  <p class="store" id="store"></p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-kraft" aria-selected="true" aria-controls="view-kraft">Krafttraining</button>
+    <button role="tab" id="tab-woche" aria-selected="false" aria-controls="view-woche">Woche</button>
+    <button role="tab" id="tab-fortschritt" aria-selected="false" aria-controls="view-fortschritt">Fortschritt</button>
+  </div>
+
+  <section id="view-kraft" role="tabpanel" aria-labelledby="tab-kraft">
+    <details class="setup" id="setup">
+      <summary><b>Dein Plan</b><span id="setupSum"></span></summary>
+      <div class="grid">
+        <div class="field">Start (erster Trainingstag)<input type="date" id="start"></div>
+        <div class="field">Krafttraining pro Woche<div class="seg" data-k="freq"><button type="button" data-v="2">2 Tage</button><button type="button" data-v="3">3 Tage</button></div></div>
+        <div class="field">Art<div class="seg" data-k="art"><button type="button" data-v="gk">Ganzkörper</button><button type="button" data-v="split">Split</button></div></div>
+        <div class="field">Wo<div class="seg" data-k="ort"><button type="button" data-v="studio">Studio mit Geräten</button><button type="button" data-v="kg">Körpergewicht</button></div></div>
+        <div class="field">Übungswechsel nach<div class="seg" data-k="wechsel"><button type="button" data-v="6">6 Wochen</button><button type="button" data-v="8">8 Wochen</button></div></div>
+      </div>
+    </details>
+    <div class="phase" id="phase"></div>
+    <p class="phasetxt" id="phasetxt"></p>
+    <div class="sessbar">
+      <div class="seg" id="sessPick" aria-label="Einheit"></div>
+      <label>Datum <input type="date" id="logDate"></label>
+    </div>
+    <div class="exlist" id="exlist"></div>
+    <div class="savebar"><button type="button" class="btn primary" id="saveLog">Training speichern</button><span class="saved" id="savedMsg" aria-live="polite"></span></div>
+  </section>
+
+  <section id="view-woche" role="tabpanel" aria-labelledby="tab-woche" hidden>
+    <div class="weekhead">
+      <button type="button" class="nav" id="prev" aria-label="Vorherige Woche">‹</button>
+      <h2 id="weekTitle"></h2>
+      <button type="button" class="nav" id="next" aria-label="Nächste Woche">›</button>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="daily">
+      <h3>Jeden Tag</h3>
+      <ul>
+        <li>Alltagsbewegung: 7.000 bis 8.000 Schritte, ab dem Übungswechsel 8.000 bis 10.000. Nach der größten Mahlzeit 10 bis 15 Minuten gehen.</li>
+        <li>2 bis 4 Mal pro Woche 10 Minuten Beweglichkeit, nicht vor dem Krafttraining.</li>
+        <li>Kälte nicht direkt nach dem Krafttraining.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="view-fortschritt" role="tabpanel" aria-labelledby="tab-fortschritt" hidden>
+    <p class="muted" style="margin-bottom:10px">Pro Übung: erstes und letztes eingetragenes Gewicht, bei Körpergewicht die besten Wiederholungen.</p>
+    <div class="tablewrap"><table class="prog"><thead><tr><th>Übung</th><th>Start</th><th>Zuletzt</th><th>Zuwachs</th><th>Einheiten</th></tr></thead><tbody id="progBody"></tbody></table></div>
+  </section>
+
+</div>
+<script>
+"use strict";
+// Übungen aus Ralfs Trainingsplan (Studio) und gelenkschonende Varianten mit Körpergewicht. r: Wiederholungsspanne, u: Zusatz zur Spanne, bw: Körpergewicht-Übung, up: so wird sie schwerer.
+const EX = {
+  beinpresse: {n: "Beinpresse", r: [10, 12], d: "Füße eher hoch und schulterbreit, Becken bleibt am Polster, Knie nicht tiefer als etwa 90° und nicht ganz durchdrücken. Ausatmen beim Drücken.", alt: "Glute Bridge am Boden oder kleinerer Radius"},
+  brustpresse: {n: "Brustpresse Maschine", r: [10, 12], d: "Rücken fest am Polster, Schulterblätter hinten unten.", alt: "Butterfly Maschine"},
+  brustschraeg: {n: "Brustpresse schräg Maschine", r: [10, 12], d: "Rücken fest am Polster.", alt: "Brustpresse Maschine"},
+  latzug: {n: "Latzug eng zur Brust", r: [10, 12], d: "Aufrecht sitzen, nicht nach hinten schwingen.", alt: "Latzug einarmig am Kabel"},
+  latzug1: {n: "Latzug einarmig am Kabel", r: [10, 12], u: "je Seite", d: "Aufrecht, Ellenbogen zur Hüfte.", alt: "Latzug eng zur Brust"},
+  beinbeuger: {n: "Beinbeuger sitzend", r: [12, 15], d: "Langsam ablassen (3 Sekunden).", alt: "Beinbeuger liegend, leichter"},
+  seitheben: {n: "Seitheben am Kabel", r: [12, 15], d: "Leichtes Gewicht, kein Schwung.", alt: "Seitheben sitzend mit Kurzhanteln"},
+  pallof: {n: "Pallof Press am Kabel", r: [10, 10], u: "je Seite", d: "Rumpf stabil, nichts dreht sich.", alt: "Pallof Press kniend"},
+  hipthrust: {n: "Hip Thrust Maschine / Glute Bridge", r: [10, 12], d: "Kraft aus dem Po, oben kein Hohlkreuz.", alt: "Glute Bridge am Boden"},
+  rudern: {n: "Rudern Maschine mit Brustauflage", r: [10, 12], d: "Brust bleibt am Polster, so ist der untere Rücken entlastet.", alt: "Rudern am Kabel sitzend, aufrecht"},
+  ruderkabel: {n: "Rudern am Kabel sitzend", r: [10, 12], d: "Aufrecht sitzen, Schulterblätter zusammen, nicht mit dem Oberkörper schwingen.", alt: "Rudern Maschine mit Brustauflage"},
+  abduktoren: {n: "Abduktoren Maschine", r: [15, 20], d: "Stärkt die Hüfte und entlastet die Knie.", alt: "Seitlich liegend Bein heben"},
+  facepulls: {n: "Facepulls am Kabel", r: [12, 15], d: "Seil zur Stirn, Ellenbogen hoch.", alt: "Reverse Butterfly Maschine"},
+  revfly: {n: "Reverse Butterfly Maschine", r: [12, 15], d: "Leicht, Schulterblätter zusammenführen.", alt: "Facepulls am Kabel"},
+  butterfly: {n: "Butterfly Maschine", r: [12, 15], d: "Tempo 4-1-4-1: 4 Sekunden hin, 1 halten, 4 zurück, 1 Pause.", alt: "Brustpresse Maschine, leicht"},
+  schulterpresse: {n: "Schulterpresse Maschine", r: [10, 12], d: "Rücken am Polster, kein Hohlkreuz, ausatmen beim Drücken.", alt: "Seitheben am Kabel"},
+  deadbug: {n: "Dead Bug / Bird Dog", r: [8, 8], u: "je Seite", bw: true, d: "Ohne Gewicht, langsam, der untere Rücken bleibt ruhig.", alt: "Nur Dead Bug, Beine angewinkelt", up: "Langsamer, 3 Sekunden halten"},
+  birddog: {n: "Bird Dog", r: [8, 10], u: "je Seite", bw: true, d: "Vierfüßlerstand, Arm und Gegenbein lang machen, Rücken bleibt gerade.", alt: "Nur Arm oder nur Bein", up: "3 Sekunden halten"},
+  seitstuetz: {n: "Seitstütz (Knie am Boden)", r: [20, 30], u: "Sek. je Seite", bw: true, d: "Rumpf gerade, ruhig atmen. Statt Wiederholungen die Sekunden eintragen.", alt: "Pallof Press am Kabel", up: "Mit gestreckten Beinen"},
+  glutebridge: {n: "Glute Bridge", r: [12, 15], bw: true, d: "Rückenlage, Füße nah am Po, Becken hoch, oben kurz halten. Kein Hohlkreuz.", alt: "Kleinerer Radius", up: "Einbeinig oder Gewicht auf das Becken"},
+  glutebridge1: {n: "Glute Bridge einbeinig", r: [8, 12], u: "je Seite", bw: true, d: "Ein Bein gestreckt, Becken bleibt gerade.", alt: "Glute Bridge beidbeinig", up: "Schultern erhöht (Sofa)"},
+  boxsquat: {n: "Kniebeuge auf Stuhl", r: [10, 15], bw: true, d: "Hinsetzen, bis der Po den Stuhl berührt, wieder aufstehen. Knie im schmerzfreien Bereich.", alt: "Höherer Sitz, kleinerer Radius", up: "4 Sekunden runter oder Rucksack mit Gewicht"},
+  ausfall: {n: "Ausfallschritt rückwärts mit Halt", r: [8, 10], u: "je Seite", bw: true, d: "Kleiner Schritt, an Wand oder Stuhl festhalten. Nur wenn das Knie schmerzfrei ist.", alt: "Kniebeuge auf Stuhl", up: "Ohne Halt"},
+  legcurl: {n: "Beinbeuger am Boden mit Handtuch", r: [8, 12], bw: true, d: "Rückenlage, Fersen auf Handtuch (glatter Boden), Becken hoch und Fersen heranziehen.", alt: "Glute Bridge", up: "Einbeinig"},
+  seitbein: {n: "Seitlich liegend Bein heben", r: [15, 20], u: "je Seite", bw: true, d: "Für Hüfte und Knie, Fußspitze leicht nach unten.", alt: "Kleinerer Radius", up: "Oben 2 Sekunden halten"},
+  liegeErh: {n: "Liegestütz erhöht", r: [8, 15], bw: true, d: "Hände auf Tisch oder Bank, Körper gerade wie ein Brett.", alt: "Liegestütz an der Wand", up: "Niedriger abstützen, bis zum Boden"},
+  liegeBoden: {n: "Liegestütz", r: [6, 12], bw: true, d: "Körper gerade, Ellenbogen etwa 45° zum Körper.", alt: "Liegestütz erhöht", up: "Langsamer runter (3 Sekunden)"},
+  pike: {n: "Pike-Liegestütz, Hände erhöht", r: [6, 10], bw: true, d: "Po hoch, Kopf Richtung Hände senken. Für die Schultern, kein Hohlkreuz.", alt: "Liegestütz erhöht", up: "Füße erhöht"},
+  tischrudern: {n: "Rudern unter dem Tisch", r: [8, 12], bw: true, d: "Unter einen stabilen Tisch legen, Tischkante greifen, Brust zur Kante ziehen, Körper gerade.", alt: "Knie angewinkelt", up: "Beine gestreckt, Füße weiter vorn"},
+  ytw: {n: "Y-T-W in Bauchlage", r: [8, 8], u: "je Buchstabe", bw: true, d: "Arme in Y-, T- und W-Form leicht anheben, Blick zum Boden.", alt: "Nur T", up: "Kleine Wasserflaschen in den Händen"},
+  plank: {n: "Unterarmstütz", r: [20, 40], u: "Sek.", bw: true, d: "Körper gerade, Po nicht zu hoch, ruhig atmen.", alt: "Auf den Knien", up: "Länger halten"}
+};
+// Einheiten je Plan. Index 0 = Phase 1, 1 = Phase 2 (nach dem Übungswechsel).
+const UNITS = {
+  studio: {
+    A: {n: "Ganzkörper A", e: [["beinpresse", "brustpresse", "latzug", "beinbeuger", "seitheben", "pallof"], ["beinpresse", "brustschraeg", "latzug", "beinbeuger", "schulterpresse", "seitstuetz"]]},
+    B: {n: "Ganzkörper B", e: [["hipthrust", "rudern", "brustschraeg", "abduktoren", "facepulls", "deadbug"], ["hipthrust", "rudern", "butterfly", "latzug1", "abduktoren", "facepulls"]]},
+    O: {n: "Oberkörper", e: [["brustpresse", "latzug", "rudern", "seitheben", "facepulls", "pallof"], ["brustschraeg", "latzug1", "ruderkabel", "schulterpresse", "butterfly", "revfly"]]},
+    U: {n: "Unterkörper und Rumpf", e: [["beinpresse", "hipthrust", "beinbeuger", "abduktoren", "deadbug"], ["beinpresse", "hipthrust", "beinbeuger", "abduktoren", "seitstuetz"]]},
+    D: {n: "Drücken", e: [["brustpresse", "brustschraeg", "seitheben", "pallof"], ["brustschraeg", "schulterpresse", "butterfly", "seitheben", "seitstuetz"]]},
+    Z: {n: "Ziehen", e: [["latzug", "rudern", "facepulls", "deadbug"], ["latzug1", "ruderkabel", "revfly", "facepulls", "birddog"]]},
+    L: {n: "Beine", e: [["beinpresse", "hipthrust", "beinbeuger", "abduktoren"], ["beinpresse", "hipthrust", "beinbeuger", "abduktoren", "glutebridge1"]]}
+  },
+  kg: {
+    A: {n: "Ganzkörper A", e: [["boxsquat", "liegeErh", "tischrudern", "seitbein", "deadbug"], ["boxsquat", "liegeBoden", "tischrudern", "legcurl", "pike", "seitstuetz"]]},
+    B: {n: "Ganzkörper B", e: [["glutebridge", "tischrudern", "liegeErh", "legcurl", "ytw", "birddog"], ["glutebridge1", "tischrudern", "liegeBoden", "ausfall", "ytw", "plank"]]},
+    O: {n: "Oberkörper", e: [["liegeErh", "tischrudern", "ytw", "plank"], ["liegeBoden", "tischrudern", "pike", "ytw", "seitstuetz"]]},
+    U: {n: "Unterkörper und Rumpf", e: [["boxsquat", "glutebridge", "legcurl", "seitbein", "deadbug"], ["boxsquat", "glutebridge1", "legcurl", "ausfall", "birddog"]]}
+  }
+};
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monday = d => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7));
+const wdIndex = d => (d.getDay() + 6) % 7;
+const fmtKg = x => String(Math.round(x * 100) / 100).replace(".", ",");
+const range = e => e.r[0] === e.r[1] ? String(e.r[0]) : e.r[0] + "–" + e.r[1];
+const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+let sb = null, user = null, offset = 0, unitPick = null;
+let train = {}, kraft = {}, settings = {};
+const TRAIN = "gesundheit/training.", KRAFT = "gesundheit/kraft.", SET = "gesundheit/einstellungen";
+const DEF = {freq: "3", art: "gk", ort: "studio", wechsel: "6"};
+const cfg = k => settings[k] || DEF[k];
+const lkey = k => "gesundheit-" + (user ? user.id : "anon") + "-" + k;
+function saveLocal() { try { localStorage.setItem(lkey("train"), JSON.stringify(train)); localStorage.setItem(lkey("kraft"), JSON.stringify(kraft)); localStorage.setItem(lkey("set"), JSON.stringify(settings)); } catch (e) {} }
+function loadLocal() {
+  const rd = k => { try { return JSON.parse(localStorage.getItem(lkey(k)) || "{}") || {}; } catch (e) { return {}; } };
+  train = rd("train"); kraft = rd("kraft"); settings = rd("set");
+}
+function setStore(s) {
+  const el = $("store"); el.dataset.state = s;
+  el.textContent = s === "db" ? "Im Konto gespeichert" : s === "error" ? "Gerade nur auf diesem Gerät gespeichert" : "";
+}
+async function put(path, data) {
+  saveLocal();
+  if (!sb || !user) return;
+  try { const r = await sb.from("schach_docs").upsert({user_id: user.id, path, data, updated_at: new Date().toISOString()}); if (r.error) throw r.error; setStore("db"); } catch (e) { setStore("error"); }
+}
+
+/* ---------- Plan: Woche, Phase, Einheiten ---------- */
+function planWeek(d) {
+  if (!settings.start || !/^\d{4}-\d\d-\d\d$/.test(settings.start)) return null;
+  return Math.floor((monday(d) - monday(parse(settings.start))) / (7 * 864e5)) + 1;
+}
+// Woche 1–2 gleich und leicht, ab Woche 3 steigern, nach 6 oder 8 Wochen Übungswechsel mit leichter Lernwoche.
+function weekParams(n) {
+  const S = +cfg("wechsel");
+  if (n === null || n < 1) return {n, ph: 0, sets: 2, rir: "4", txt: "Woche 1 und 2: Gewicht finden und gleich lassen, bewusst leicht.", steigern: false};
+  if (n <= 2) return {n, ph: 0, sets: 2, rir: n === 1 ? "4" : "3–4", txt: "Einstieg: Gewicht finden und in beiden Wochen gleich lassen. Technik vor Gewicht.", steigern: false};
+  if (n <= S) return {n, ph: 0, sets: 3, rir: n <= 4 ? "3" : "2–3", txt: "Aufbau: Schaffst du in allen Sätzen das obere Ende der Spanne, nimm beim nächsten Mal die nächste Stufe (meist +2,5 kg).", steigern: true};
+  if (n === S + 1) return {n, ph: 1, sets: 2, rir: "4", txt: "Übungswechsel: neue Übungen für andere Reize. Diese Woche leicht (etwa 70 %), Bewegung lernen und Gewicht finden.", steigern: false};
+  const k = n - S - 1;
+  return {n, ph: 1, sets: 3, rir: k === 1 ? "2–3" : k <= 3 ? "2" : "1–2", txt: n > 12 ? "Die 12 Wochen sind geschafft. Für einen neuen Block setz im Plan ein neues Startdatum." : "Steigern mit den neuen Übungen, doppelte Progression wie vorher.", steigern: true};
+}
+function strengthDays() { return cfg("freq") === "2" ? [0, 3] : [0, 2, 4]; }
+// Einheitenfolge der Woche n (A-B-A / B-A-B im Wechsel wie in deinem Plan)
+function unitsOfWeek(n) {
+  const odd = n === null || n < 1 || n % 2 === 1, f = cfg("freq"), art = cfg("art");
+  if (art === "gk") return f === "2" ? ["A", "B"] : odd ? ["A", "B", "A"] : ["B", "A", "B"];
+  if (f === "2") return ["O", "U"];
+  if (cfg("ort") === "studio") return ["D", "Z", "L"];
+  return odd ? ["O", "U", "O"] : ["U", "O", "U"];
+}
+function unitDef(key) { return UNITS[cfg("ort")][key]; }
+function unitChoices() { return cfg("art") === "gk" ? ["A", "B"] : cfg("freq") === "3" && cfg("ort") === "studio" ? ["D", "Z", "L"] : ["O", "U"]; }
+function cardioOf(i, n) {
+  const S = +cfg("wechsel"), f = cfg("freq");
+  const iv = n === null || n < 4 ? null : n <= S ? "Intervalle auf dem Rad: 10 Min locker, 6 × (1 Min zügig / 2 Min locker), 5 Min aus." : n === S + 1 ? null : "Intervalle auf dem Rad: 10 Min locker, 4 × (3 Min zügig / 3 Min locker), 5 Min aus.";
+  const z2 = {k: "ausdauer", t: "Zone 2", d: "30 bis 45 Min Rad oder Crosstrainer, Sprechen in ganzen Sätzen geht noch."};
+  const ivDay = {k: iv ? "intervall" : "ausdauer", t: iv ? "Intervalle" : "Zone 2", d: iv || z2.d};
+  const vt = z2;
+  const sa = {k: "ausdauer", t: "Lange lockere Einheit", d: "45 bis 60 Min zügig gehen oder Rad."};
+  const so = {k: "ruhe", t: "Ruhetag", d: "Spaziergang und 10 Min Beweglichkeit."};
+  if (f === "2") return [null, vt, ivDay, null, z2, sa, so][i];
+  return [null, vt, null, ivDay, null, sa, so][i];
+}
+function dayPlan(d) {
+  const n = planWeek(d), i = wdIndex(d), sd = strengthDays(), j = sd.indexOf(i);
+  if (j >= 0) { const key = unitsOfWeek(n)[j]; return {k: "kraft", unit: key, t: unitDef(key).n, d: cfg("ort") === "studio" ? "Krafttraining im Studio, etwa 60 Min mit Aufwärmen." : "Krafttraining mit Körpergewicht, etwa 40 Min mit Aufwärmen."}; }
+  return cardioOf(i, n);
+}
+
+/* ---------- Verlauf ---------- */
+function lastOf(id, before) {
+  const ds = Object.keys(kraft).filter(d => d < before && kraft[d] && kraft[d].ex && kraft[d].ex[id]).sort();
+  return ds.length ? Object.assign({date: ds[ds.length - 1]}, kraft[ds[ds.length - 1]].ex[id]) : null;
+}
+function descr(x, e) {
+  const reps = (x.reps || []).filter(r => r !== null && r !== "").join(" / ");
+  const w = x.m === "bw" ? "Körpergewicht" + (x.kg ? " + " + fmtKg(x.kg) + " kg" : "") : (x.kg !== null && x.kg !== undefined ? fmtKg(x.kg) + " kg" : "–");
+  return w + (reps ? " × " + reps + (e.u && e.u.indexOf("Sek") === 0 ? " Sek." : "") : "");
+}
+function suggest(e, last, wp) {
+  if (!last) return e.bw ? "Erstes Mal: Wiederholungen eintragen, Ziel " + range(e) + (e.u ? " " + e.u : "") + "." : "Erstes Mal: Gewicht so wählen, dass noch " + wp.rir + " saubere Wiederholungen übrig wären.";
+  const reps = (last.reps || []).map(Number).filter(x => x > 0), top = reps.length && reps.every(r => r >= e.r[1]);
+  const base = last.m === "bw" ? "Körpergewicht" + (last.kg ? " + " + fmtKg(last.kg) + " kg" : "") : fmtKg(+last.kg || 0) + " kg";
+  if (!wp.steigern) return wp.ph === 1 && wp.sets === 2 ? "Leichte Woche: etwa 70 % vom letzten Gewicht." : "Gleich lassen: " + base + ".";
+  if (!top) return "Gleiches Gewicht (" + base + "), mehr Wiederholungen bis " + e.r[1] + ".";
+  if (last.m === "bw") return "Steigern: " + (e.up || "schwerere Variante") + ".";
+  return "Steigern: " + fmtKg((+last.kg || 0) + 2.5) + " kg.";
+}
+
+/* ---------- Krafttraining ---------- */
+function curUnit() {
+  const d = parse($("logDate").value || iso(new Date())), p = dayPlan(d);
+  if (unitPick) return unitPick;
+  if (kraft[iso(d)] && unitChoices().includes(kraft[iso(d)].u)) return kraft[iso(d)].u;
+  if (p && p.k === "kraft") return p.unit;
+  // kein Krafttag: nächste Einheit dieser Woche
+  const n = planWeek(d), us = unitsOfWeek(n), sd = strengthDays(), i = wdIndex(d);
+  const j = sd.findIndex(x => x > i);
+  return us[j >= 0 ? j : 0];
+}
+function renderSetup() {
+  document.querySelectorAll(".seg[data-k]").forEach(s => s.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === cfg(s.dataset.k) ? "true" : "false")));
+  $("start").value = settings.start || "";
+  $("setupSum").textContent = cfg("freq") + " Tage · " + (cfg("art") === "gk" ? "Ganzkörper" : "Split") + " · " + (cfg("ort") === "studio" ? "Studio" : "Körpergewicht") + " · Wechsel nach " + cfg("wechsel") + " Wochen";
+  if (!settings.start) $("setup").open = true;
+}
+function renderPhase(d) {
+  const n = planWeek(d), wp = weekParams(n);
+  const st = (lbl, v) => { const s = document.createElement("div"); s.className = "stat"; s.innerHTML = "<span></span><b></b>"; s.firstChild.textContent = lbl; s.lastChild.textContent = v; return s; };
+  const box = $("phase"); box.textContent = "";
+  box.appendChild(st("Woche", n === null ? "–" : n < 1 ? "noch nicht" : n + (n <= 12 ? " von 12" : "")));
+  box.appendChild(st("Übungen", wp.ph ? "Nach dem Wechsel" : "Erster Block"));
+  box.appendChild(st("Sätze", String(wp.sets)));
+  box.appendChild(st("Ziel-RIR", wp.rir));
+  $("phasetxt").textContent = (n === null ? "Trag im Plan deinen ersten Trainingstag ein, dann zählt die Seite die Wochen. " : "") + wp.txt;
+}
+function renderKraft() {
+  const date = $("logDate").value || iso(new Date()), d = parse(date), wp = weekParams(planWeek(d)), key = curUnit();
+  renderSetup(); renderPhase(d);
+  const pick = $("sessPick"); pick.textContent = "";
+  unitChoices().forEach(k => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = unitDef(k).n; b.setAttribute("aria-pressed", k === key ? "true" : "false");
+    b.addEventListener("click", () => { unitPick = k; renderKraft(); }); pick.appendChild(b);
+  });
+  const saved = kraft[date] && kraft[date].u === key ? kraft[date].ex || {} : {};
+  const list = $("exlist"); list.textContent = "";
+  unitDef(key).e[wp.ph].forEach(id => {
+    const e = EX[id], last = lastOf(id, date), cur = saved[id];
+    let mode = cur ? cur.m : last ? last.m : e.bw ? "bw" : "kg";
+    const card = document.createElement("article"); card.className = "ex"; card.dataset.id = id;
+    card.innerHTML = '<header><h3></h3><span></span></header><p class="hint"></p><p class="last"></p><p class="sugg"></p><div class="mode"><button type="button" data-m="kg">Gewicht</button><button type="button" data-m="bw">Körpergewicht</button></div><div class="inputs"></div><details><summary>Alternative bei Schmerz über 3/10</summary><p></p></details>';
+    card.querySelector("h3").textContent = e.n;
+    card.querySelector("header span").textContent = wp.sets + " × " + range(e) + (e.u ? " " + e.u : "") + " · RIR " + wp.rir;
+    card.querySelector(".hint").textContent = e.d;
+    card.querySelector(".last").textContent = last ? "Letztes Mal (" + parse(last.date).getDate() + "." + (parse(last.date).getMonth() + 1) + "."  + "): " + descr(last, e) : "Noch kein Eintrag.";
+    card.querySelector(".sugg").textContent = suggest(e, last, wp);
+    card.querySelector("details p").textContent = e.alt;
+    const inp = card.querySelector(".inputs");
+    const drawInputs = () => {
+      card.querySelectorAll(".mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode ? "true" : "false"));
+      const keepKg = inp.querySelector("input.kg"), keepReps = [...inp.querySelectorAll("input.rep")].map(x => x.value);
+      inp.textContent = "";
+      const kl = document.createElement("label"); kl.textContent = mode === "bw" ? "Zusatz kg" : "Gewicht kg";
+      const ki = document.createElement("input"); ki.className = "kg"; ki.type = "number"; ki.inputMode = "decimal"; ki.step = "0.5"; ki.min = "0";
+      ki.value = keepKg ? keepKg.value : cur && cur.kg != null ? cur.kg : last && last.m === mode && last.kg != null && mode === "kg" ? (wp.steigern && (last.reps || []).map(Number).every(r => r >= e.r[1]) && (last.reps || []).length ? +last.kg + 2.5 : last.kg) : "";
+      ki.placeholder = mode === "bw" ? "0" : "kg"; kl.appendChild(ki); inp.appendChild(kl);
+      for (let s = 0; s < Math.max(wp.sets, cur && cur.reps ? cur.reps.length : 0); s++) {
+        const l = document.createElement("label"); l.textContent = "Satz " + (s + 1) + (e.u && e.u.indexOf("Sek") === 0 ? " (Sek.)" : "");
+        const r = document.createElement("input"); r.className = "rep"; r.type = "number"; r.inputMode = "numeric"; r.min = "0"; r.placeholder = String(e.r[1]);
+        r.value = keepReps[s] !== undefined ? keepReps[s] : cur && cur.reps && cur.reps[s] != null ? cur.reps[s] : "";
+        l.appendChild(r); inp.appendChild(l);
+      }
+    };
+    card.querySelectorAll(".mode button").forEach(b => b.addEventListener("click", () => { mode = b.dataset.m; card.dataset.mode = mode; drawInputs(); }));
+    card.dataset.mode = mode; drawInputs();
+    list.appendChild(card);
+  });
+  $("savedMsg").textContent = kraft[date] && kraft[date].u === key ? "Für diesen Tag gespeichert." : "";
+}
+async function saveKraft() {
+  const date = $("logDate").value || iso(new Date()), key = curUnit(), ex = {};
+  document.querySelectorAll("#exlist .ex").forEach(c => {
+    const kg = c.querySelector("input.kg").value, reps = [...c.querySelectorAll("input.rep")].map(x => x.value === "" ? null : +x.value);
+    if (kg === "" && reps.every(r => r === null)) return;
+    ex[c.dataset.id] = {m: c.dataset.mode, kg: kg === "" ? null : +String(kg).replace(",", "."), reps};
+  });
+  if (!Object.keys(ex).length) { $("savedMsg").textContent = "Trag zuerst Gewicht oder Wiederholungen ein."; return; }
+  kraft[date] = {u: key, w: planWeek(parse(date)), ort: cfg("ort"), ex};
+  train[date] = {done: true};
+  $("savedMsg").textContent = "Gespeichert.";
+  renderToday(); renderWeek(); renderProg();
+  await put(KRAFT + date, kraft[date]);
+  await put(TRAIN + date, train[date]);
+}
+
+/* ---------- Heute, Woche, Fortschritt ---------- */
+async function toggle(date) {
+  const on = !(train[date] && train[date].done);
+  train[date] = {done: on};
+  renderToday(); renderWeek();
+  await put(TRAIN + date, train[date]);
+}
+function weekLabel(n) { return n === null ? "" : n < 1 ? "Der Plan beginnt in " + (1 - n) + (1 - n === 1 ? " Woche." : " Wochen.") : n > 12 ? "Die 12 Wochen sind geschafft (Woche " + n + ")." : "Woche " + n + " von 12"; }
+function renderToday() {
+  const now = new Date(), p = dayPlan(now), key = iso(now), done = !!(train[key] && train[key].done);
+  $("tWhat").textContent = p.t;
+  $("tDesc").textContent = p.d;
+  $("tWeek").textContent = weekLabel(planWeek(now));
+  $("tGo").hidden = p.k !== "kraft";
+  const b = $("tDone");
+  b.hidden = p.k === "ruhe";
+  b.setAttribute("aria-pressed", done ? "true" : "false");
+  b.textContent = done ? "✓ Erledigt" : "Als erledigt markieren";
+}
+function renderWeek() {
+  const m = addDays(monday(new Date()), offset * 7), today = iso(new Date()), n = planWeek(m);
+  $("weekTitle").textContent = (offset === 0 ? "Diese Woche" : "Woche ab " + m.getDate() + "." + (m.getMonth() + 1) + ".") + (n !== null && n >= 1 && n <= 12 ? " · Woche " + n + " von 12" : "");
+  const box = $("days"); box.textContent = "";
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(m, i), key = iso(d), on = !!(train[key] && train[key].done), w = dayPlan(d);
+    const row = document.createElement("div");
+    row.className = "dayrow" + (key === today ? " is-today" : "");
+    row.innerHTML = '<div class="wd"></div><div class="what"><b></b><span class="ds"></span></div>';
+    row.querySelector(".wd").innerHTML = WD[i] + "<span>" + d.getDate() + "." + (d.getMonth() + 1) + ".</span>";
+    const tag = document.createElement("span"); tag.className = "kind k-" + w.k; tag.textContent = {kraft: "Kraft", ausdauer: "Ausdauer", intervall: "Intervalle", ruhe: "Ruhe"}[w.k];
+    const bt = row.querySelector(".what b"); bt.appendChild(tag); bt.appendChild(document.createTextNode(w.t));
+    row.querySelector(".ds").textContent = w.k === "kraft" ? unitDef(w.unit).e[weekParams(n).ph].map(id => EX[id].n).join(", ") : w.d;
+    if (w.k !== "ruhe") {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn"; btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "✓" : "Erledigt"; btn.setAttribute("aria-label", WD[i] + " " + w.t + (on ? " erledigt" : " als erledigt markieren"));
+      btn.addEventListener("click", () => toggle(key));
+      row.appendChild(btn);
+    } else row.appendChild(document.createElement("span"));
+    box.appendChild(row);
+  }
+}
+function renderProg() {
+  const by = {};
+  Object.keys(kraft).sort().forEach(d => Object.entries((kraft[d] && kraft[d].ex) || {}).forEach(([id, x]) => { (by[id] = by[id] || []).push(x); }));
+  const body = $("progBody"); body.textContent = "";
+  const ids = Object.keys(by).filter(id => EX[id]);
+  if (!ids.length) { const tr = document.createElement("tr"); tr.innerHTML = '<td colspan="5" class="muted">Noch keine Einträge. Trag dein erstes Training im Reiter Krafttraining ein.</td>'; body.appendChild(tr); return; }
+  ids.forEach(id => {
+    const xs = by[id], e = EX[id], f = xs[0], l = xs[xs.length - 1];
+    const val = x => x.m === "bw" ? Math.max(0, ...(x.reps || []).map(Number).filter(r => r > 0)) : +x.kg || 0;
+    const unit = x => x.m === "bw" ? (e.u && e.u.indexOf("Sek") === 0 ? " Sek." : " Wdh.") + (x.kg ? " +" + fmtKg(x.kg) + " kg" : "") : " kg";
+    const diff = val(l) - val(f), same = f.m === l.m;
+    const tr = document.createElement("tr");
+    [e.n, fmtKg(val(f)) + unit(f), fmtKg(val(l)) + unit(l), same ? (diff > 0 ? "+" : "") + fmtKg(diff) : "–", String(xs.length)].forEach((t, i) => { const td = document.createElement("td"); td.textContent = t; if (i === 3 && same && diff > 0) td.className = "up"; tr.appendChild(td); });
+    body.appendChild(tr);
+  });
+}
+function render() { renderToday(); renderWeek(); renderKraft(); renderProg(); }
+
+
+
+const VIEWS = ["kraft", "woche", "fortschritt"];
+function show(v) { for (const x of VIEWS) { $("tab-" + x).setAttribute("aria-selected", x === v ? "true" : "false"); $("view-" + x).hidden = x !== v; } }
+for (const v of VIEWS) $("tab-" + v).addEventListener("click", () => show(v));
+$("prev").addEventListener("click", () => { offset--; renderWeek(); });
+$("next").addEventListener("click", () => { offset++; renderWeek(); });
+$("tDone").addEventListener("click", () => toggle(iso(new Date())));
+$("tGo").addEventListener("click", () => { $("logDate").value = iso(new Date()); unitPick = null; renderKraft(); show("kraft"); $("view-kraft").scrollIntoView({behavior: "smooth"}); });
+$("start").addEventListener("change", e => { settings.start = e.target.value || ""; render(); put(SET, settings); });
+document.querySelectorAll(".seg[data-k]").forEach(s => s.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  settings[s.dataset.k] = b.dataset.v; unitPick = null; render(); put(SET, settings);
+}));
+$("logDate").addEventListener("change", () => { unitPick = null; renderKraft(); });
+$("saveLog").addEventListener("click", saveKraft);
+$("logDate").value = iso(new Date());
+if (location.hash === "#training") show("kraft");
+
+(async () => {
+  const c = window.SR_CONFIG || {};
+  try {
+    if (!c.supabaseUrl || !window.supabase) throw new Error("ohne Konfiguration");
+    sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey);
+    const s = await sb.auth.getSession();
+    user = s.data.session ? s.data.session.user : null;
+  } catch (e) { user = null; }
+  if (!user) { $("gate").hidden = false; $("todayCards").hidden = true; render(); return; }
+  loadLocal(); render();
+  try {
+    const r = await sb.from("schach_docs").select("path,data").eq("user_id", user.id).like("path", "gesundheit/%");
+    if (r.error) throw r.error;
+    for (const row of r.data || []) {
+      if (row.path === SET) { settings = Object.assign({}, row.data || {}); continue; }
+      if (row.path.startsWith(TRAIN)) train[row.path.slice(TRAIN.length)] = {done: !!(row.data && row.data.done)};
+      if (row.path.startsWith(KRAFT) && row.data) kraft[row.path.slice(KRAFT.length)] = row.data;
+    }
+    saveLocal(); render(); setStore("db");
+  } catch (e) { setStore("error"); }
+})();
+</script>
+</body>
+</html>
