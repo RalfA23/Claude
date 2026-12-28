@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0b0a">
+<title>Neustart · 66 Tage</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../konto.js"></script>
+<script src="../logik.js"></script>
+<script src="../held.js"></script>
+<script src="logik.js"></script>
+<style>
+:root{--bg:#0d0b0a;--card:#171311;--card2:#1f1a17;--line:#352c26;--fg:#f4ece0;--muted:#a3968a;--acc:#ff6a1a;--acc2:#ffb067;--ok:#3ec98d;--bad:#e05a4f;--ice:#6fc3ff;
+  --display:"Archivo Black","Arial Black",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#2a160b 0%,var(--bg) 60%) fixed,var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right,0px)) 110px max(14px,env(safe-area-inset-left,0px))}
+.back{color:var(--muted);text-decoration:none;font-size:.88rem}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);font:.95rem var(--display);cursor:pointer;text-decoration:none;color:var(--fg)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d05}
+.btn.ghost{background:transparent}
+.btn.full{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.box{border:1.5px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--card2),var(--card));padding:14px;margin-top:12px}
+
+/* Kopf */
+.top{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font:.95rem var(--display);font-variant-numeric:tabular-nums}
+.chip.fl{background:#3a1d0c;border-color:#7a3a12}
+.chip.eis{background:#0e2433;border-color:#235a80}
+.chip.hard{background:#3a0f0c;border-color:#8b2a22;margin-left:auto}
+.hero{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;border:2px solid #e9dfd2;min-height:190px;background:#120f0d}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,11,10,.1),rgba(13,11,10,.88))}
+.hero .in{position:relative;z-index:1;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;min-height:190px}
+.hero .tag{font:clamp(2.6rem,12vw,3.6rem)/.9 var(--display);text-shadow:3px 3px 0 var(--acc)}
+.hero .tag small{font-size:.38em;color:#d8ccbd;text-shadow:none;margin-left:6px}
+.hero .sub{margin-top:6px;font-size:.92rem;color:#e6dccf}
+.lvlzeile{display:flex;align-items:center;gap:10px;margin-top:10px}
+.lvl{font:1.4rem var(--display);color:var(--acc)}
+.seg{display:flex;gap:3px;flex:1}
+.seg i{flex:1;height:10px;border-radius:2px;background:#2b2420;transform:skewX(-12deg)}
+.seg i.an{background:var(--acc)}
+.rangtxt{font:.8rem var(--display);padding:3px 9px;border-radius:5px;color:#140d08;white-space:nowrap}
+.nav{display:flex;gap:8px;align-items:center;margin-top:12px}
+.nav .mid{flex:1;text-align:center;font:.95rem var(--display)}
+.nav button{width:46px;height:46px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-size:1.3rem;cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+
+/* Reiter */
+.reiter{display:flex;gap:6px;margin:16px 0 4px}
+.reiter button{flex:1;height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font:.8rem var(--display);cursor:pointer;color:var(--muted);padding:0 2px}
+.reiter button[aria-selected="true"]{background:#efe5d6;color:#130e0a;border-color:#efe5d6}
+
+/* Karte des Tages */
+.mkarte{display:flex;gap:12px;align-items:stretch;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:var(--card);margin-top:12px}
+.mkarte img{width:34%;object-fit:cover;min-height:110px}
+.mkarte div{padding:12px 12px 12px 0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.mkarte b{font:.78rem var(--display);letter-spacing:.06em;text-transform:uppercase}
+.mkarte p{margin:0;font-size:1.05rem;line-height:1.35}
+.mkarte button{align-self:flex-start;background:none;border:0;color:var(--acc2);cursor:pointer;padding:0;font-size:.85rem;text-decoration:underline}
+
+/* Quests */
+.fort{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;font:1rem var(--display)}
+.fort small{font:.85rem var(--body);color:var(--muted)}
+.balken{height:10px;border-radius:5px;background:#2b2420;overflow:hidden}
+.balken i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.q{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-left-width:6px;border-radius:12px;background:linear-gradient(180deg,var(--card2),var(--card));padding:12px;margin-top:10px}
+.q.fertig{opacity:.62}
+.q.fertig h3{text-decoration:line-through;text-decoration-thickness:3px}
+.q .haken{flex:none;width:44px;height:44px;border-radius:50%;border:2.5px solid #5a4a3f;background:transparent;font-size:1.4rem;cursor:pointer;display:grid;place-items:center}
+.q.fertig .haken{background:var(--ok);border-color:var(--ok);color:#06210f}
+.q .txt{flex:1;min-width:0}
+.q h3{font:1.12rem/1.2 var(--display)}
+.q .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:.78rem;color:var(--muted)}
+.q .meta span{padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.q p{margin:6px 0 0;font-size:.93rem;color:#d8ccbd}
+.q .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.q .acts .btn{min-height:38px;font-size:.82rem;padding:0 12px}
+.q textarea{width:100%;margin-top:8px;min-height:96px;border-radius:10px;border:1.5px solid var(--line);background:#100d0b;color:var(--fg);font:1rem var(--body);padding:10px;resize:vertical}
+
+/* Plan */
+.phasen{display:grid;gap:8px;margin-top:10px}
+.phase{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
+.phase.jetzt{border-color:var(--acc)}
+.phase b{font:1rem var(--display);min-width:92px}
+.phase span{font-size:.86rem;color:#d8ccbd}
+.gitter{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;margin-top:10px}
+.gitter button{aspect-ratio:1;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font:.72rem var(--display);color:var(--muted);cursor:pointer;padding:0}
+.gitter button.ok{background:#1d5a3d;border-color:var(--ok);color:#dfffee}
+.gitter button.perf{background:var(--ok);color:#06210f}
+.gitter button.frei{background:#0e2f46;border-color:var(--ice);color:#d6efff}
+.gitter button.verpasst{background:#47160f;border-color:var(--bad);color:#ffd9d4}
+.gitter button.offen{border-color:var(--acc);color:var(--fg)}
+.gitter button.heute{outline:2px solid var(--acc2);outline-offset:1px}
+.gitter button:disabled{opacity:.35;cursor:default}
+.leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.bar5{display:grid;gap:9px;margin-top:10px}
+.bar5 .z{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;font-size:.9rem}
+.bar5 .z img{width:34px;height:34px;border-radius:8px;object-fit:cover}
+.bar5 .b{height:10px;border-radius:5px;background:#2b2420;overflow:hidden}
+.bar5 .b i{display:block;height:100%}
+.zahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.zahlen div{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px;text-align:center}
+.zahlen b{display:block;font:1.4rem var(--display)}
+.zahlen span{font-size:.74rem;color:var(--muted)}
+
+/* Werkzeuge */
+.timer{text-align:center}
+.timer .zeit{font:4.2rem/1 var(--display);font-variant-numeric:tabular-nums;margin:10px 0}
+.tools{display:grid;gap:8px;margin-top:10px}
+.tools a{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none}
+.tools a i{font-size:1.5rem;font-style:normal}
+.tools a b{font:1rem var(--display);display:block}
+.tools a span{font-size:.84rem;color:var(--muted)}
+
+/* Einstieg */
+.stufe{margin-top:14px}
+.stufe h2{font-size:1.5rem;line-height:1.1}
+.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.skala button,.opt{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 4px;font-size:.76rem;cursor:pointer;min-height:64px}
+.skala button[aria-pressed="true"],.opt[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#1a0d05;font-weight:700}
+.skala button b{display:block;font:1.3rem var(--display)}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{text-align:left;padding:12px 14px;font-size:1rem;min-height:56px}
+.stepper{display:flex;gap:5px;margin-top:12px}
+.stepper i{flex:1;height:6px;border-radius:3px;background:#2b2420}
+.stepper i.an{background:var(--acc)}
+.befund{display:grid;gap:10px;margin-top:12px}
+.befund .b{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.befund img{width:36%;object-fit:cover}
+.befund div{padding:10px 10px 10px 0}
+.befund b{font:.78rem var(--display);letter-spacing:.06em;text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#efe5d6;color:#130e0a;padding:10px 16px;border-radius:99px;font:.9rem var(--display);z-index:20;max-width:92vw;text-align:center}
+.status{margin-top:20px;font-size:.78rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Gewohnheiten</a>
+  <p id="sperre" class="box" hidden>Der Neustart ist nur für Ralf freigeschaltet. Melde dich im <a href="../../" style="color:var(--acc2)">Portal</a> mit deinem Konto an.</p>
+  <main id="app" hidden></main>
+  <p class="status" id="status"></p>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+(function () {
+"use strict";
+const R = RESET, {iso, parse, addDays} = GW;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const PROFIL = "gewohnheiten/reset.profil", TAG = "gewohnheiten/reset.tag.";
+const WTAG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const bild = n => 'bild/' + n + '.jpg';
+const bereich = k => R.BEREICHE.find(b => b.k === k);
+
+let profil = null, tage = {}, stand = null, heute = new Date(), ansicht = null, reiter = "heute";
+let quiz = {schritt: 0, scores: {}, zeit: 30, hard: false, fokus: null};
+let timer = {rest: 0, laeuft: false, h: null, gesamt: 25 * 60};
+
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { e.hidden = true; }, 2600); }
+function rechne() {
+  heute = new Date(); heute = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
+  stand = profil ? R.auswerten(profil, tage, heute) : null;
+  if (stand && (ansicht === null || ansicht < 1 || ansicht > R.DAUER)) ansicht = Math.min(Math.max(stand.tag, 1), R.DAUER);
+}
+const datumVon = tag => addDays(parse(profil.start), tag - 1);
+const docVon = tag => tage[iso(datumVon(tag))] || {};
+async function speichereTag(tag) { const k = iso(datumVon(tag)); await Konto.put(TAG + k, tage[k]); }
+
+/* ---------- Einstieg ---------- */
+function einstieg() {
+  const n = R.FRAGEN.length, s = quiz.schritt, total = n + 3;
+  let h = '<h1 style="font-size:2rem;margin-top:14px">Neustart</h1>';
+  h += '<div class="stepper">' + Array.from({length: total + 1}, (_, i) => '<i class="' + (i <= s ? "an" : "") + '"></i>').join("") + '</div>';
+  if (s === 0) {
+    h += '<div class="hero"><img src="' + bild("hero") + '" alt=""><div class="in"><div class="tag" style="font-size:2.4rem">66 Tage</div><div class="sub">Eine Gewohnheit braucht im Schnitt gut zwei Monate, bis sie sitzt. Du beantwortest fünf kurze Fragen und bekommst ein Programm, das zu dir passt.</div></div></div>';
+    h += '<div class="box"><p style="margin:0">Jeden Tag ein paar kleine Quests aus fünf Bereichen: Selbstvertrauen, Stärke, Disziplin, Weisheit und Fokus. Dafür gibt es XP, Stufen und eine Serie. Das Programm wird über 66 Tage anspruchsvoller.</p></div>';
+    h += '<button class="btn pri full" style="margin-top:14px" data-a="weiter">Los geht\'s</button>';
+  } else if (s <= n) {
+    const f = R.FRAGEN[s - 1], b = bereich(f.k);
+    h += '<div class="stufe"><p class="muted" style="margin:0">Frage ' + s + ' von ' + n + ' · ' + b.i + ' ' + b.t + '</p><h2>' + esc(f.f) + '</h2><div class="skala">' +
+      R.SKALA.map((t, i) => '<button data-a="skala" data-w="' + (i + 1) + '" aria-pressed="' + (quiz.scores[f.k] === i + 1) + '"><b>' + (i + 1) + '</b>' + t + '</button>').join("") + '</div></div>';
+  } else if (s === n + 1) {
+    h += '<div class="stufe"><h2>Wie viel Zeit hast du pro Tag?</h2><div class="opts">' +
+      Object.keys(R.ZEIT_TEXT).map(z => '<button class="opt" data-a="zeit" data-w="' + z + '" aria-pressed="' + (quiz.zeit === Number(z)) + '">' + R.ZEIT_TEXT[z] + '</button>').join("") + '</div></div>';
+  } else if (s === n + 2) {
+    h += '<div class="stufe"><h2>Welcher Modus?</h2><div class="opts">' +
+      '<button class="opt" data-a="modus" data-w="0" aria-pressed="' + !quiz.hard + '">Normal: Ein Tag zählt, wenn du etwa 70 Prozent schaffst. Mit Schutztagen für die Serie.</button>' +
+      '<button class="opt" data-a="modus" data-w="1" aria-pressed="' + quiz.hard + '">Hard Mode: Nur der volle Tag zählt. Wer einen Tag verpasst, verliert die Serie und 40 XP. Keine Schutztage.</button></div></div>';
+  } else if (s === n + 3) {
+    h += '<div class="stufe"><h2>Welcher Bereich liegt dir besonders am Herzen?</h2><p class="muted">Er bekommt im Plan etwas mehr Gewicht. Du kannst auch keinen wählen.</p><div class="opts">' +
+      R.BEREICHE.map(b => '<button class="opt" data-a="fokus" data-w="' + b.k + '" aria-pressed="' + (quiz.fokus === b.k) + '">' + b.i + ' ' + b.t + '</button>').join("") +
+      '<button class="opt" data-a="fokus" data-w="" aria-pressed="' + (quiz.fokus === "") + '">Keiner, alles gleich</button></div></div>';
+  } else {
+    const bf = R.befund(quiz.scores), st = bereich(bf.stark.k), bl = bereich(bf.blind.k);
+    h += '<div class="stufe"><h2>Dein Befund</h2></div><div class="befund">' +
+      '<div class="b"><img src="' + bild(st.k) + '" alt=""><div><b style="color:' + st.farbe + '">Stärkster Bereich</b><br><b>' + st.i + ' ' + st.t + '</b><p style="margin:4px 0 0">' + esc(bf.stark.text) + '</p></div></div>' +
+      '<div class="b"><img src="' + bild(bl.k) + '" alt=""><div><b style="color:' + bl.farbe + '">Blinder Fleck</b><br><b>' + bl.i + ' ' + bl.t + '</b><p style="margin:4px 0 0">' + esc(bf.blind.text) + '</p></div></div></div>';
+    h += '<div class="box"><b>Dein Programm</b><p style="margin:6px 0 0">' + R.ZEITEN[quiz.zeit] + ' Quests plus Abendnotiz pro Tag. ' + (quiz.hard ? "Hard Mode." : "Normaler Modus.") + ' Schwache Bereiche kommen öfter dran. Tag 1 bis 21 ist leicht, bis Tag 44 mittel, danach voll.</p></div>';
+    h += '<button class="btn pri full" style="margin-top:14px" data-a="start">Programm starten</button>';
+  }
+  if (s > 0) h += '<button class="btn ghost full" style="margin-top:10px" data-a="zurueck">Zurück</button>';
+  return h;
+}
+function einstiegAktion(a, w) {
+  const n = R.FRAGEN.length;
+  if (a === "weiter") quiz.schritt++;
+  else if (a === "zurueck") quiz.schritt = Math.max(0, quiz.schritt - 1);
+  else if (a === "skala") { quiz.scores[R.FRAGEN[quiz.schritt - 1].k] = Number(w); quiz.schritt++; }
+  else if (a === "zeit") { quiz.zeit = Number(w); quiz.schritt++; }
+  else if (a === "modus") { quiz.hard = w === "1"; quiz.schritt++; }
+  else if (a === "fokus") { quiz.fokus = w || ""; quiz.schritt++; }
+  else if (a === "start") { starte(); return; }
+  zeige();
+}
+async function starte(alt) {
+  const p = R.profilNeu({start: iso(heute), scores: quiz.scores, zeit: quiz.zeit, hard: quiz.hard, fokus: quiz.fokus || null, seed: "r" + Date.now().toString(36)});
+  if (alt) { p.alt = alt.alt; p.runde = alt.runde; p.xpAlt = alt.xpAlt; }
+  /* Alte Haken ab heute entfernen, damit sie im neuen Programm nicht mitzählen. */
+  const ab = iso(heute);
+  for (const k of Object.keys(tage)) if (k >= ab) await Konto.del(TAG + k);
+  profil = p; tage = {}; ansicht = null; rechne();
+  await Konto.put(PROFIL, profil);
+  toast("Programm gestartet. Tag 1 wartet.");
+  zeige();
+}
+
+/* ---------- Heute ---------- */
+function tabHeute() {
+  const tag = ansicht, qs = R.tagesQuests(profil, tag), doc = docVon(tag), e = stand.tage[tag - 1];
+  const d = datumVon(tag), istHeute = e.status === "offen" || (tag === stand.tag && !stand.vorbei), zukunft = e.status === "zukunft";
+  const sp = R.tageskarte(profil, tag), phase = R.PHASEN[R.phase(tag) - 1];
+  const st = stand.stufe, rg = stand.rang;
+  let h = '<div class="top">' +
+    '<span class="chip fl" title="Serie">🔥 ' + stand.streak + '</span>' +
+    '<span class="chip eis" title="Schutztage">🧊 ' + stand.freeze + '/' + R.MAX_FREEZE + '</span>' +
+    '<span class="chip" title="XP">⭐ ' + stand.xp + '</span>' +
+    (profil.hard ? '<span class="chip hard">☠ Hard Mode</span>' : "") + '</div>';
+  h += '<div class="hero"><img src="' + bild("hero") + '" alt=""><div class="in"><div class="tag">Tag ' + tag + '<small>von ' + R.DAUER + '</small></div>' +
+    '<div class="sub">' + WTAG[d.getDay()] + ', ' + d.getDate() + '. ' + MON[d.getMonth()] + ' · Phase ' + R.phase(tag) + ': ' + phase.t + (profil.runde > 1 ? ' · Runde ' + profil.runde : '') + '</div>' +
+    '<div class="lvlzeile"><span class="lvl">Stufe ' + st.lv + '</span><div class="seg">' + Array.from({length: 10}, (_, i) => '<i class="' + (i < Math.round(st.rest / st.bedarf * 10) ? "an" : "") + '"></i>').join("") + '</div><span class="rangtxt" style="background:' + rg.farbe + '">' + rg.t + ' ' + rg.stufe + '</span></div>' +
+    '<div class="sub">Noch ' + st.fehlt + ' XP bis Stufe ' + (st.lv + 1) + '</div></div></div>';
+  h += '<div class="nav"><button data-a="tag" data-w="-1" aria-label="Vortag"' + (tag <= 1 ? " disabled" : "") + '>‹</button><div class="mid">' +
+    (istHeute ? "Heute" : zukunft ? "Noch nicht dran" : "Rückblick") + '</div><button data-a="tag" data-w="1" aria-label="Nächster Tag"' + (tag >= R.DAUER || (tag >= stand.tag && !stand.vorbei) ? " disabled" : "") + '>›</button></div>';
+  if (stand.vorbei && tag === R.DAUER) h += '<div class="box" style="border-color:var(--ok)"><b>66 Tage geschafft.</b><p style="margin:6px 0 10px">' + stand.ok + ' Tage gezählt, ' + stand.perfekt + ' davon perfekt, beste Serie ' + stand.best + '. Willst du eine weitere Runde? Stufe und XP nimmst du mit.</p><button class="btn pri full" data-a="runde">Weitere 66 Tage starten</button></div>';
+  if (zukunft) return h + '<div class="box muted">Dieser Tag kommt noch. Die Quests werden erst am Tag selbst gezeigt.</div>';
+  h += '<div class="mkarte"><img src="' + bild(sp.a) + '" alt=""><div><b style="color:' + sp.bereich.farbe + '">' + sp.bereich.i + ' ' + sp.bereich.t + '</b><p id="kartetext">' + esc(sp.text) + '</p><button data-a="karte">Noch eine Karte</button></div></div>';
+  const c = e.c;
+  h += '<div class="fort"><span>Quests</span><small>' + c + ' von ' + e.n + ' · nötig ' + e.need + '</small></div><div class="balken"><i style="width:' + Math.round(c / e.n * 100) + '%"></i></div>';
+  if (e.status === "frei") h += '<p class="chip eis" style="height:auto;padding:6px 10px;margin-top:8px">🧊 Dieser Tag wurde durch einen Schutztag gerettet.</p>';
+  if (e.status === "verpasst") h += '<p class="chip hard" style="height:auto;padding:6px 10px;margin:8px 0 0">Verpasst. Du kannst ihn nachtragen, die Serie bleibt aber unterbrochen.</p>';
+  for (const q of qs) {
+    const b = bereich(q.a), f = R.fertig(doc, q);
+    h += '<div class="q' + (f ? " fertig" : "") + '" style="border-left-color:' + b.farbe + '"><button class="haken" data-a="haken" data-q="' + q.id + '" aria-label="' + (f ? "Rückgängig" : "Erledigt") + '"' + (q.journal ? ' hidden' : '') + '>' + (f ? "✓" : "") + '</button>' +
+      '<div class="txt"><h3>' + esc(q.t) + '</h3><div class="meta"><span style="color:' + b.farbe + '">' + b.i + ' ' + b.t + '</span><span>' + (q.min ? q.min + ' Min' : 'ganztägig') + '</span><span>+' + R.XP_TIER[q.tier] + ' XP</span></div><p>' + esc(q.x) + '</p>';
+    if (q.journal) h += '<textarea id="jtext" placeholder="Was lief gut? Was nimmst du mit?">' + esc(doc.j || "") + '</textarea><div class="acts"><button class="btn pri" data-a="journal">' + (f ? "Aktualisieren" : "Speichern und erledigen") + '</button></div>';
+    else {
+      let acts = "";
+      if (q.link) acts += '<a class="btn" href="' + q.link + '">Öffnen ›</a>';
+      if (q.timer) acts += '<button class="btn" data-a="timer-tab">⏱ Timer</button>';
+      if (acts) h += '<div class="acts">' + acts + '</div>';
+    }
+    h += '</div></div>';
+  }
+  return h;
+}
+
+/* ---------- Plan ---------- */
+function tabPlan() {
+  const bf = R.befund(profil.scores), st = bereich(bf.stark.k), bl = bereich(bf.blind.k);
+  let h = '<div class="zahlen"><div><b>' + stand.ok + '</b><span>Tage gezählt</span></div><div><b>' + stand.perfekt + '</b><span>perfekte Tage</span></div><div><b>' + stand.best + '</b><span>beste Serie</span></div></div>';
+  h += '<h2 style="margin-top:20px;font-size:1.2rem">Die 66 Tage</h2><div class="gitter">' + stand.tage.map(t => {
+    const cl = t.status === "ok" ? (t.perfekt ? "perf" : "ok") : t.status;
+    return '<button class="' + cl + (t.tag === stand.tag && !stand.vorbei ? " heute" : "") + '" data-a="springe" data-w="' + t.tag + '"' + (t.status === "zukunft" ? " disabled" : "") + '>' + t.tag + '</button>';
+  }).join("") + '</div>';
+  h += '<div class="leg"><span><i style="background:var(--ok)"></i>perfekt</span><span><i style="background:#1d5a3d"></i>geschafft</span><span><i style="background:#0e2f46"></i>Schutztag</span><span><i style="background:#47160f"></i>verpasst</span></div>';
+  h += '<div class="phasen" style="margin-top:14px">' + R.PHASEN.map((p, i) => '<div class="phase' + (R.phase(stand.tag || 1) === i + 1 && !stand.vorbei ? " jetzt" : "") + '"><b>' + p.t + '</b><span>' + p.x + '</span></div>').join("") + '</div>';
+  const max = Math.max(60, ...Object.values(stand.areaXp));
+  h += '<h2 style="margin-top:20px;font-size:1.2rem">Wo deine XP herkommen</h2><div class="bar5">' + R.BEREICHE.map(b =>
+    '<div class="z"><img src="' + bild(b.k) + '" alt=""><div><div style="font-size:.84rem;margin-bottom:3px">' + b.i + ' ' + b.t + ' <span class="muted">· Start ' + profil.scores[b.k] + '/5</span></div><div class="b"><i style="width:' + Math.round(stand.areaXp[b.k] / max * 100) + '%;background:' + b.farbe + '"></i></div></div><b>' + stand.areaXp[b.k] + '</b></div>').join("") + '</div>';
+  h += '<div class="box"><b>Dein Befund vom Start</b><p style="margin:6px 0 0"><b style="color:' + st.farbe + '">' + st.i + ' ' + st.t + ':</b> ' + esc(bf.stark.text) + '</p><p style="margin:6px 0 0"><b style="color:' + bl.farbe + '">' + bl.i + ' ' + bl.t + ':</b> ' + esc(bf.blind.text) + '</p></div>';
+  return h;
+}
+
+/* ---------- Werkzeuge ---------- */
+function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function tabWerkzeuge() {
+  let h = '<div class="box timer"><b>⏱ Fokus-Timer</b><div class="zeit" id="tzeit">' + mmss(timer.laeuft || timer.rest ? timer.rest : timer.gesamt) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+    '<button class="btn pri" data-a="tstart">' + (timer.laeuft ? "Pause" : timer.rest ? "Weiter" : "Start") + '</button><button class="btn" data-a="treset">Zurück</button>' +
+    '<select id="tlen" style="height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);color:var(--fg);padding:0 10px;font:inherit">' + [15, 25, 50].map(m => '<option value="' + m + '"' + (timer.gesamt === m * 60 ? " selected" : "") + '>' + m + ' Min</option>').join("") + '</select></div>' +
+    '<p class="muted" style="margin:10px 0 0;font-size:.86rem">Wenn der Timer fertig ist, wird die erste offene Timer-Quest von heute abgehakt. Lass die Seite dafür offen.</p></div>';
+  h += '<div class="tools">' +
+    '<a href="../../entspannung/"><i>🧘</i><div><b>Meditation und Atmung</b><span>Boxatmung und gesprochene Meditationen</span></div></a>' +
+    '<a href="../../buecher/#kurz"><i>📚</i><div><b>Kurz gelesen</b><span>Kurzfassungen zum Hören und Lesen</span></div></a>' +
+    '<a href="../../gesundheit/workouts/"><i>🏋️</i><div><b>Workouts</b><span>Trainingsplan und Einheiten</span></div></a>' +
+    '<a href="../../gesundheit/betterme/"><i>🥗</i><div><b>Männer-Plan</b><span>Ernährung, Wasser, Fasten, Körper</span></div></a>' +
+    '<a href="../"><i>🗓️</i><div><b>Gewohnheiten</b><span>Deine eigene Liste mit Monats- und Jahresraster</span></div></a>' +
+    '<a href="../held/"><i>🔥</i><div><b>Heldenmodus</b><span>Dieselbe Idee für deine eigenen Gewohnheiten</span></div></a>' +
+    '<a href="../../rueckblick/"><i>🎯</i><div><b>Jahresrückblick</b><span>Lebensrad und Ziele 2027</span></div></a>' +
+    '<a href="../../fuenfminuten/"><i>⚡</i><div><b>Fünf Minuten</b><span>Lernhäppchen für zwischendurch</span></div></a></div>';
+  return h;
+}
+
+/* ---------- Einstellungen ---------- */
+function tabMehr() {
+  return '<div class="box"><b>Modus</b><p class="muted" style="margin:6px 0 10px">' + (profil.hard ? "Hard Mode: nur volle Tage zählen, ein verpasster Tag kostet die Serie und 40 XP." : "Normal: ab etwa 70 Prozent zählt ein Tag, Schutztage retten die Serie.") + ' Die Umstellung gilt rückwirkend für die Berechnung.</p>' +
+    '<button class="btn full" data-a="hardtoggle">' + (profil.hard ? "Auf Normal stellen" : "Auf Hard Mode stellen") + '</button></div>' +
+    '<div class="box"><b>Tempo</b><p class="muted" style="margin:6px 0 10px">Aktuell ' + R.ZEITEN[profil.zeit] + ' Quests plus Abendnotiz pro Tag.</p><div class="opts" style="margin:0">' +
+    Object.keys(R.ZEIT_TEXT).map(z => '<button class="opt" data-a="zeitsetzen" data-w="' + z + '" aria-pressed="' + (profil.zeit === Number(z)) + '">' + R.ZEIT_TEXT[z] + '</button>').join("") + '</div><p class="muted" style="font-size:.82rem;margin:8px 0 0">Gilt für alle Tage. Bereits abgehakte Quests bleiben nur erhalten, wenn sie im neuen Plan wieder vorkommen.</p></div>' +
+    '<div class="box"><b>Programm neu beginnen</b><p class="muted" style="margin:6px 0 10px">Startet mit den Fragen von vorn. Die alten Haken bleiben im Konto gespeichert, zählen aber nicht mehr.</p><button class="btn full" data-a="neu">Neu starten</button></div>' +
+    (profil.alt.length ? '<div class="box"><b>Frühere Runden</b>' + profil.alt.map(a => '<p class="muted" style="margin:6px 0 0">Runde ' + a.runde + ': ' + a.xp + ' XP, ' + a.ok + ' Tage gezählt, ' + a.perfekt + ' perfekt</p>').join("") + '</div>' : "");
+}
+
+/* ---------- Anzeige ---------- */
+function zeige() {
+  const app = $("app");
+  if (!profil) { app.innerHTML = einstieg(); return; }
+  const tabs = [["heute", "Heute"], ["plan", "Plan"], ["werkzeuge", "Werkzeuge"], ["mehr", "Mehr"]];
+  let h = '<h1 style="font-size:1.1rem;margin-top:12px;color:var(--acc2)">Neustart</h1>' +
+    '<div class="reiter" role="tablist">' + tabs.map(t => '<button role="tab" data-a="reiter" data-w="' + t[0] + '" aria-selected="' + (reiter === t[0]) + '">' + t[1] + '</button>').join("") + '</div>';
+  h += reiter === "heute" ? tabHeute() : reiter === "plan" ? tabPlan() : reiter === "werkzeuge" ? tabWerkzeuge() : tabMehr();
+  app.innerHTML = h;
+}
+async function haken(id) {
+  const doc = tage[iso(datumVon(ansicht))] || (tage[iso(datumVon(ansicht))] = {d: []});
+  doc.d = doc.d || [];
+  const i = doc.d.indexOf(id);
+  if (i >= 0) doc.d.splice(i, 1); else doc.d.push(id);
+  const vorher = stand.stufe.lv;
+  rechne(); zeige(); await speichereTag(ansicht);
+  if (stand.stufe.lv > vorher) toast("Stufe " + stand.stufe.lv + "! " + stand.rang.t + " " + stand.rang.stufe);
+  else if (stand.tage[ansicht - 1].perfekt && i < 0) toast("Perfekter Tag, +" + R.BONUS_PERFEKT + " XP");
+}
+async function journalSpeichern() {
+  const t = ($("jtext").value || "").trim();
+  const k = iso(datumVon(ansicht)), doc = tage[k] || (tage[k] = {d: []});
+  doc.j = t; rechne(); zeige(); await speichereTag(ansicht);
+  toast(t ? "Abendnotiz gespeichert" : "Abendnotiz geleert");
+}
+function timerTick() {
+  timer.rest--;
+  const e = $("tzeit"); if (e) e.textContent = mmss(Math.max(0, timer.rest));
+  if (timer.rest <= 0) {
+    clearInterval(timer.h); timer.laeuft = false; timer.rest = 0;
+    toast("Timer fertig");
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    /* erste offene Timer-Quest von heute abhaken */
+    if (stand && stand.tag >= 1 && !stand.vorbei) {
+      const qs = R.tagesQuests(profil, stand.tag), doc = docVon(stand.tag), q = qs.find(x => x.timer && !R.fertig(doc, x));
+      if (q) { const k = iso(datumVon(stand.tag)); const dd = tage[k] || (tage[k] = {d: []}); (dd.d = dd.d || []).push(q.id); rechne(); speichereTag(stand.tag); toast("Timer-Quest erledigt"); }
+    }
+    zeige();
+  }
+}
+
+document.addEventListener("click", async ev => {
+  const el = ev.target.closest("[data-a]"); if (!el) return;
+  const a = el.dataset.a, w = el.dataset.w;
+  if (!profil) { einstiegAktion(a, w); return; }
+  if (a === "reiter") { reiter = w; zeige(); }
+  else if (a === "tag") { ansicht = Math.min(R.DAUER, Math.max(1, ansicht + Number(w))); zeige(); }
+  else if (a === "springe") { ansicht = Number(w); reiter = "heute"; zeige(); window.scrollTo(0, 0); }
+  else if (a === "haken") await haken(el.dataset.q);
+  else if (a === "journal") await journalSpeichern();
+  else if (a === "karte") {
+    const k = R.zufallskarte(Math.random); const p = el.parentNode.querySelector("p"); p.textContent = k.text;
+    el.closest(".mkarte").querySelector("img").src = bild(k.a); el.closest(".mkarte").querySelector("b").textContent = k.bereich.i + " " + k.bereich.t;
+  }
+  else if (a === "timer-tab") { reiter = "werkzeuge"; zeige(); }
+  else if (a === "tstart") {
+    if (timer.laeuft) { clearInterval(timer.h); timer.laeuft = false; }
+    else { if (!timer.rest) timer.rest = timer.gesamt; timer.laeuft = true; timer.h = setInterval(timerTick, 1000); }
+    zeige();
+  }
+  else if (a === "treset") { clearInterval(timer.h); timer.laeuft = false; timer.rest = 0; zeige(); }
+  else if (a === "hardtoggle") { profil.hard = !profil.hard; rechne(); zeige(); await Konto.put(PROFIL, profil); toast(profil.hard ? "Hard Mode an" : "Normaler Modus"); }
+  else if (a === "zeitsetzen") { profil.zeit = Number(w); rechne(); zeige(); await Konto.put(PROFIL, profil); }
+  else if (a === "neu") {
+    if (!confirm("Wirklich neu beginnen? Die Fragen starten von vorn.")) return;
+    quiz = {schritt: 0, scores: {}, zeit: 30, hard: false, fokus: null}; profil = null; stand = null; zeige();
+  }
+  else if (a === "runde") {
+    const neu = R.naechsteRunde(profil, stand, heute);
+    profil = neu; tage = tage; ansicht = null; rechne(); await Konto.put(PROFIL, profil); toast("Runde " + profil.runde + " gestartet"); zeige();
+  }
+});
+document.addEventListener("change", ev => { if (ev.target.id === "tlen") { timer.gesamt = Number(ev.target.value) * 60; if (!timer.laeuft) timer.rest = 0; zeige(); } });
+
+/* Programm wechselt mit Mitternacht: Stand neu rechnen, wenn die Seite wieder sichtbar wird. */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && profil) { const alt = stand.tag; rechne(); if (stand.tag !== alt) { ansicht = stand.tag; zeige(); } } });
+
+Konto.onState(s => { $("status").textContent = s === "db" ? "Im Konto gespeichert" : "Gerade nur auf diesem Gerät gespeichert"; });
+(async function start() {
+  const u = await Konto.init();
+  let admin = false;
+  if (Konto.sb && u) { try { const r = await Konto.sb.from("app_admins").select("user_id").eq("user_id", u.id).maybeSingle(); admin = !r.error && !!r.data; } catch (e) {} }
+  if (!admin) { $("sperre").hidden = false; return; }
+  const p = await Konto.list("gewohnheiten/reset.");
+  profil = p[PROFIL] || null;
+  tage = {};
+  for (const [k, v] of Object.entries(p)) if (k.startsWith(TAG)) tage[k.slice(TAG.length)] = v;
+  rechne(); $("app").hidden = false; zeige();
+})();
+})();
+</script>
+</body>
+</html>

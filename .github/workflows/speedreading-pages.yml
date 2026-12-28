@@ -105,7 +105,7 @@ jobs:
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Gewohnheiten testen und bauen
         working-directory: gewohnheiten
-        run: node --test test/*.test.mjs && node build.mjs && node -e "const fs=require('fs');const s=fs.readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}for(const f of ['dist/konto.js','dist/logik.js'])new Function(fs.readFileSync(f,'utf8'));console.log('ok',m.length)"
+        run: node --test test/*.test.mjs && node build.mjs && node -e "const fs=require('fs');const s=fs.readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}for(const f of ['dist/konto.js','dist/logik.js','dist/reset/logik.js'])new Function(fs.readFileSync(f,'utf8'));{const r=fs.readFileSync('dist/reset/index.html','utf8').match(/<script>([\\s\\S]*?)<\\/script>/g);for(const b of r){new Function(b.replace(/<\\/?script>/g,''))}}console.log('ok',m.length)"
       - name: Essenz testen und bauen
         working-directory: essenz
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"

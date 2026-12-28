@@ -154,6 +154,7 @@ footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
   <h1>Gewohnheiten</h1>
   <p class="lede">Jeden Tag ein Punkt für das, was du geschafft hast. Die Kette sichtbar machen und nie zweimal hintereinander aussetzen.</p>
   <a class="heldlink" href="held/">🔥 <b>Heldenmodus</b><span>66-Tage-Challenge mit Stufen, XP und Trophäen</span><i aria-hidden="true">›</i></a>
+  <a class="heldlink" id="resetlink" href="reset/" hidden>🧭 <b>Neustart</b><span>66-Tage-Programm mit Fragen, Tagesquests und Schutztagen</span><i aria-hidden="true">›</i></a>
   <div class="gate" id="gate" hidden><p>Du bist nicht angemeldet. Die Punkte bleiben nur auf diesem Gerät. Melde dich im <a href="../">Portal</a> an, dann liegen sie in deinem Konto.</p></div>
 
   <section class="card leerstart" id="leer" hidden>
@@ -769,6 +770,8 @@ $("inhalt").hidden = true;
 (async () => {
   const u = await Konto.init();
   if (!u) $("gate").hidden = false;
+  /* Neustart ist nur für Admin-Konten. Keine Serverschutz-Sperre, die Seite prüft selbst gegen app_admins. */
+  if (u && Konto.sb) Konto.sb.from("app_admins").select("user_id").eq("user_id", u.id).maybeSingle().then(r => { if (!r.error && r.data) $("resetlink").hidden = false; }, () => {});
   const [a, b, c] = await Promise.all([Konto.list(SET), Konto.list(TRAIN), Konto.list("gewohnheiten/")]);
   apply(Object.assign({}, a, b, c));
   vorlageAusLink();
