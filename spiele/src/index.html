@@ -54,6 +54,39 @@ a:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offse
 @media (min-width:700px){.feature{display:grid;grid-template-columns:300px 1fr}.feature .art{height:auto;min-height:200px;font-size:5rem}}
 .empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:16px}
 footer{margin-top:40px;color:var(--muted);font-size:.85rem}
+/* Bildkacheln und schlanke Zeilen (wie auf der Startseite): zwei Spalten auf dem Handy, große Tippflächen */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;min-height:200px;border-radius:18px;overflow:hidden;color:#fff;background:#14232b center/cover no-repeat;border:1px solid var(--line);isolation:isolate}
+.tile.wide,.tile.big{grid-column:1/-1}
+.tile.big{min-height:240px}
+.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,18,.05) 0%,rgba(8,14,18,.55) 55%,rgba(8,14,18,.92) 100%);z-index:-1}
+.tile .stretch{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.tile .in{position:relative;z-index:2;margin-top:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.tile h3{color:#fff;font-size:1.2rem}
+.tile.big h3{font-size:1.45rem}
+.tile .txt{display:none;color:#e3ecef;font-size:.9rem}
+.tile.big .txt,.tile.wide .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile .stat{color:#ffd58a;font-weight:700;font-size:.9rem;min-height:1.1em;font-variant-numeric:tabular-nums}
+.tile .stat:empty{display:none}
+.tile .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;pointer-events:auto}
+.tile .chips a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;font-size:.88rem;text-decoration:none}
+.tile .chips a[aria-disabled=true]{opacity:.55;pointer-events:none}
+.tile .chips small{font-weight:400;margin-left:6px;color:#ffd58a}
+.tile .badge{position:absolute;top:10px;right:10px;z-index:3}
+.tile:hover,.tile:focus-within{border-color:var(--accent)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.rowcard{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 14px 8px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--fg);text-decoration:none}
+.rowcard .ico{flex:none;width:46px;height:46px;border-radius:12px;background:var(--g);display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.rowcard .tx{min-width:0;display:flex;flex-direction:column}
+.rowcard b{font-family:var(--display)}
+.rowcard small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowcard .stat{color:var(--accent);font-size:.85rem;font-weight:700}
+.rowcard .stat:empty{display:none}
+.rowcard .go{margin-left:auto;color:var(--muted);font-size:1.4rem}
+.rowcard:hover{border-color:var(--accent)}
+.rowcard.locked{opacity:.6;pointer-events:none}
+@media (max-width:699px){.tile .chips.tables{display:none}.tile.odd{grid-column:1/-1}}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tile.big,.tile.wide{grid-column:span 3}}
 </style>
 </head>
 <body>
@@ -65,9 +98,11 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
 
   <div id="einladungen"></div>
   <h2 id="hPlay">Spielen</h2>
-  <div class="grid" id="play"></div>
+  <div class="tiles" id="play"></div>
+  <h2 id="hMore">Weitere Spiele</h2>
+  <div class="rows" id="more"></div>
   <h2 id="hCalm">Zum Abschalten</h2>
-  <div class="grid" id="calm"></div>
+  <div class="rows" id="calm"></div>
   <p class="empty" id="none" hidden>Für dein Konto ist noch kein Spiel freigeschaltet.</p>
   <footer>Neue Spiele kommen hier dazu. Einzelne Spiele lassen sich im Portal unter „👥 Freigaben“ pro Konto freischalten.</footer>
 </div>
@@ -76,24 +111,24 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
   "use strict";
   // id = Freigabe-Kennung (module_access), gleich wie früher die eigene Portal-Kachel. Wer „spiele“ hat, sieht alle.
   var GAMES = [
-    {id: "hund", sec: "play", icon: "🐕", title: "Hundeleben", isNew: true, g: "linear-gradient(135deg,#a8582a,#151110 55%,#2c4a2f)",
+    {id: "hund", sec: "play", img: "bild/hund.jpg", icon: "🐕", title: "Hundeleben", isNew: true, g: "linear-gradient(135deg,#a8582a,#151110 55%,#2c4a2f)",
       text: "Leben mit Hund wie bei den Sims, fünf Rassen zur Wahl: Wohnung, Garten und Stadtpark in 3D. Homeoffice und Gassirunden, Postbote, Besuch, Leute und Hunde im Park, Tricks mit Leckerli, samstags Hundeschule. Allein oder zu zweit.", href: "../hund/"},
-    {id: "iqtest", sec: "play", icon: "🧠", title: "Denktest", isNew: true, g: "linear-gradient(135deg,#7a5cff,#e6007e 60%,#ffcf4a)",
+    {id: "iqtest", sec: "more", icon: "🧠", title: "Denktest", isNew: true, g: "linear-gradient(135deg,#7a5cff,#e6007e 60%,#ffcf4a)",
       text: "IQ-, EQ- und Intelligenz-Profil zum Anklicken: Matrizen, Zahlenreihen, Analogien, Schlussfolgern, emotionale, kulturelle, soziale, digitale, körperliche und kreative Intelligenz. Am Ende ein Ergebnis mit Profil, als Unterhaltungswert, nicht als Diagnose.", href: "../iqtest/"},
-    {id: "pfeile", sec: "play", icon: "🏹", title: "Pfeile", isNew: true, g: "linear-gradient(135deg,#ff7a59,#a78bfa 55%,#4fd1c5)",
+    {id: "pfeile", sec: "more", icon: "🏹", title: "Pfeile", isNew: true, g: "linear-gradient(135deg,#ff7a59,#a78bfa 55%,#4fd1c5)",
       text: "Knobelspiel im Stil von Arrows: Tippe die Pfeile in der richtigen Reihenfolge an, damit alle das Feld verlassen. Unendlich viele Level, jedes lösbar, drei Herzen für Fehlgriffe.", href: "../pfeile/"},
-    {id: "krimi", sec: "play", icon: "🕵️", title: "Krimi", isNew: true, g: "linear-gradient(135deg,#e8c46a,#232738 55%,#5b4fd6)",
+    {id: "krimi", sec: "play", img: "bild/krimi.jpg", icon: "🕵️", title: "Krimi", isNew: true, g: "linear-gradient(135deg,#e8c46a,#232738 55%,#5b4fd6)",
       text: "Krimi-Rätsel wie bei Hidden Games, etwa eine Stunde Ermittlungsarbeit: Zeitung, Polizeiakten, Fotos mit versteckten Spuren, echte Chats, Belege, Codes. Antworten gibst du selbst ein, allein oder zusammen: andere Nutzer einladen, gleicher Stand und gemeinsame Uhr auf allen Geräten.", href: "../krimi/"},
-    {id: "wimmelbild", sec: "play", icon: "🔍", title: "Finde es", isNew: true, g: "linear-gradient(135deg,#ffd166,#5b4fd6 55%,#1b6fa8)",
+    {id: "wimmelbild", sec: "play", img: "bild/finde-es.jpg", icon: "🔍", title: "Finde es", isNew: true, g: "linear-gradient(135deg,#ffd166,#5b4fd6 55%,#1b6fa8)",
       text: "Suchspiel in einem vollgestopften Hafenkontor um 1925: Finde alles auf der Liste, bevor die Uhr abläuft. Mit Rätsel-Leveln, Tipps und Zoom.", href: "../wimmelbild/"},
-    {id: "flipper", sec: "play", icon: "🕹️", title: "Flipper", g: "linear-gradient(135deg,#ff3df2,#7a5cff 50%,#21d4fd)",
+    {id: "flipper", sec: "play", img: "bild/flipper.jpg", icon: "🕹️", title: "Flipper", g: "linear-gradient(135deg,#ff3df2,#7a5cff 50%,#21d4fd)",
       text: "Fünf Tische voller Action: Retro-Klassiker, Comic-Superhelden, ein Huberman-Tag, ein Weltraum-Tisch mit Schwerkraft und die Bibliothek mit deinen Büchern und den Klassikern der Weltliteratur. Wandernde Ziele, Hurry-up, Frenzy, Multiball.", href: "../flipper/",
       tables: [["🎰", "Goldene Ära", "klassik"], ["💥", "Kapow City", "comic"], ["🌅", "Protokoll", "huberman"], ["🪐", "Orbit 9", "weltraum"], ["📚", "Bibliothek", "buecher"]]},
-    {id: "quiz", sec: "play", icon: "⚡", title: "Götterquiz", g: "linear-gradient(135deg,#f7b733,#fc4a1a)",
+    {id: "quiz", sec: "play", img: "bild/quiz.jpg", icon: "⚡", title: "Götterquiz", g: "linear-gradient(135deg,#f7b733,#fc4a1a)",
       text: "Wissensspiel nach dem Vorbild von Powerplay: vier Götter, je vier Krieger, Duelle und Mutationen. Fragen aus allen Bereichen und aus dem Lesetraining.", href: "../quiz/"},
-    {id: "wortwuerfel", sec: "play", icon: "🎲", title: "Wortwürfel", g: "linear-gradient(135deg,#43cea2,#185a9d)",
+    {id: "wortwuerfel", sec: "more", icon: "🎲", title: "Wortwürfel", g: "linear-gradient(135deg,#43cea2,#185a9d)",
       text: "Buchstabenwürfel nach dem Vorbild von Boggle: 16 Würfel, drei Minuten, so viele deutsche Wörter wie möglich. Allein oder zu zweit.", href: "../wortwuerfel/"},
-    {id: "poker", sec: "play", icon: "♠️", title: "Poker", g: "linear-gradient(135deg,#0f9b0f,#000000)",
+    {id: "poker", sec: "play", img: "bild/poker.jpg", icon: "♠️", title: "Poker", g: "linear-gradient(135deg,#0f9b0f,#000000)",
       text: "Texas Hold'em gegen Computergegner mit eigenem Stil oder online mit allen auf der Plattform. Tisch eröffnen, Link teilen, losspielen.", href: "../poker/"},
     {id: "vestaboard", sec: "calm", icon: "🪧", title: "Vestaboard", g: "linear-gradient(135deg,#3a3a3a,#0d0d0d)",
       text: "Fallblatt-Anzeige wie dein Bildschirmschoner: Uhr, Wetter für Hamburg, Tagesschau, Zitat der Stunde und Sprüche im Wechsel.", href: "../vestaboard/"}
@@ -106,19 +141,27 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
     return d;
   }
   var cards = {};
+  function first(t) { var m = /^.*?[.!?](?=\s|$)/.exec(t); return m ? m[0] : t; }
   function render(mods) {
-    $("play").replaceChildren(); $("calm").replaceChildren(); cards = {};
+    ["play", "more", "calm"].forEach(function (k) { $(k).replaceChildren(); }); cards = {};
     var shown = GAMES.filter(function (g) { return !mods || mods.indexOf("spiele") >= 0 || mods.indexOf(g.id) >= 0; });
     shown.forEach(function (g) {
-      var row = el("div", {class: "row"}, [el("a", {class: "btn primary", href: g.href, text: g.id === "flipper" ? "Flippern" : g.id === "hund" ? "Loslegen" : g.id === "iqtest" ? "Test starten" : "Spielen"})]);
-      var body = el("div", {class: "body"}, [el("h3", {text: g.title}), el("p", {text: g.text})]);
-      if (g.tables) body.appendChild(el("div", {class: "tables"}, g.tables.map(function (t) { return el("a", {href: g.href + "#" + t[2], text: t[0] + " " + t[1]}); })));
-      var stat = el("span", {class: "stat"}); row.appendChild(stat); body.appendChild(row);
-      var card = el("article", {class: "game" + (g.id === "hund" ? " feature" : "")}, [g.isNew ? el("span", {class: "badge", text: "NEU"}) : null, el("div", {class: "art", style: "--g:" + g.g, "aria-hidden": "true", text: g.icon}), body]);
+      var stat = el("span", {class: "stat"}), card;
+      if (g.img) {
+        var chips = g.tables ? el("div", {class: "chips tables"}, g.tables.map(function (t) { return el("a", {href: g.href + "#" + t[2], text: t[0] + " " + t[1]}); })) : null;
+        card = el("article", {class: "tile" + (g.id === "hund" ? " big" : ""), style: "background-image:url(" + g.img + ")"}, [
+          g.isNew ? el("span", {class: "badge", text: "NEU"}) : null,
+          el("a", {class: "stretch", href: g.href, "aria-label": g.title}),
+          el("div", {class: "in"}, [el("h3", {text: g.title}), el("p", {class: "txt", text: first(g.text)}), stat, chips])]);
+      } else {
+        card = el("a", {class: "rowcard", href: g.href}, [el("span", {class: "ico", style: "--g:" + g.g, "aria-hidden": "true", text: g.icon}),
+          el("div", {class: "tx"}, [el("b", {text: g.title + (g.isNew ? " · neu" : "")}), el("small", {text: first(g.text)}), stat]), el("span", {class: "go", "aria-hidden": "true", text: "›"})]);
+      }
       cards[g.id] = {card: card, stat: stat};
       $(g.sec).appendChild(card);
     });
-    $("hPlay").hidden = !$("play").children.length; $("hCalm").hidden = !$("calm").children.length;
+    var pk = $("play").children; if (pk.length > 1 && (pk.length - 1) % 2 === 1) pk[pk.length - 1].classList.add("odd");
+    $("hPlay").hidden = !$("play").children.length; $("hMore").hidden = !$("more").children.length; $("hCalm").hidden = !$("calm").children.length;
     $("none").hidden = shown.length > 0;
   }
   function fmt(n) { return Math.round(n).toLocaleString("de-DE"); }
