@@ -156,65 +156,53 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
 .prog-link:hover{border-color:var(--day)}
 .prog-link .st{font-size:.85rem;font-weight:700;color:var(--day);margin-top:auto}
 .prog-link h2{margin:0}
+/* Bildkacheln und schlanke Zeilen (wie auf der Startseite): zwei Spalten auf dem Handy, große Tippflächen */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;min-height:200px;border-radius:18px;overflow:hidden;color:#fff;background:#14232b center/cover no-repeat;border:1px solid var(--line);isolation:isolate}
+.tile.wide,.tile.big{grid-column:1/-1}
+.tile.big{min-height:240px}
+.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,18,.05) 0%,rgba(8,14,18,.55) 55%,rgba(8,14,18,.92) 100%);z-index:-1}
+.tile .stretch{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.tile .in{position:relative;z-index:2;margin-top:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.tile h3{color:#fff;font-size:1.2rem}
+.tile.big h3{font-size:1.45rem}
+.tile .txt{display:none;color:#e3ecef;font-size:.9rem}
+.tile.big .txt,.tile.wide .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile .stat{background:none;border:0;padding:0;display:block;color:#ffd58a;font-weight:700;font-size:.9rem;min-height:1.1em;font-variant-numeric:tabular-nums}
+.tile .stat:empty{display:none}
+.tile .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;pointer-events:auto}
+.tile .chips a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;font-size:.88rem;text-decoration:none}
+.tile .chips a[aria-disabled=true]{opacity:.55;pointer-events:none}
+.tile .chips small{font-weight:400;margin-left:6px;color:#ffd58a}
+.tile .badge{position:absolute;top:10px;right:10px;z-index:3}
+.tile:hover,.tile:focus-within{border-color:var(--day)}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile .txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.tile.big,.tile.wide{grid-column:span 3}}
+
 </style>
 <div class="wrap">
   <a class="back" href="../">← Portal</a>
   <p class="eyebrow">Lebensplattform · Gesundheit</p>
   <h1>Gesundheit</h1>
-  <p class="lede">Alles zu Training, Gewohnheiten und Wissen, nach Themen sortiert. Tippe auf eine Kachel.</p>
+  <p class="lede">Training, Huberman und Wissen. Tippe auf eine Kachel.</p>
   <div class="gate" id="gate" hidden><p>Melde dich im <a href="../">Portal</a> an, dann siehst du hier deinen Stand. Jedes Konto hat seine eigenen Daten.</p></div>
 
-  <h2 class="sect">Trainieren</h2>
-  <div class="today programme">
-    <a class="card prog-link" href="betterme/" id="bmCard" hidden>
-      <div class="ic" aria-hidden="true">💪</div>
-      <h2>Männer-Plan</h2>
-      <p class="muted">4-Wochen-Plan, Kalorienziel, Gerichte, Wasser, Fasten, Gewicht und 30-Tage-Challenges. Nur für dich sichtbar.</p>
-    </a>
-    <a class="card prog-link" href="kraft/">
-      <div class="ic" aria-hidden="true">🏋️</div>
-      <h2>Krafttraining und Woche</h2>
-      <p class="muted">Dein 12-Wochen-Plan mit Gewichten und Wiederholungen, Trainingswoche und Fortschritt pro Übung.</p>
-    </a>
-    <a class="card prog-link" href="workouts/">
-      <div class="ic" aria-hidden="true">⏱️</div>
-      <h2>Workouts</h2>
-      <p class="muted">Geführte Körpergewicht-Workouts mit Timer, Ansagen und Bestzeiten.</p>
-    </a>
-    <a class="card prog-link" href="starting-strength/">
-      <div class="ic" aria-hidden="true">🏋️‍♂️</div>
-      <h2>Starting Strength</h2>
-      <p class="muted">Langhantel-Programm nach Rippetoe mit Aufwärmsätzen, Pausenuhr und Protokoll.</p>
-    </a>
-  </div>
-
-  <h2 class="sect">Gewohnheiten und Wissen</h2>
-  <div class="today programme">
-    <a class="card prog-link" href="../huberman/">
-      <div class="ic" aria-hidden="true">🌅</div>
-      <h2>Huberman-Protokolle</h2>
-      <p class="muted">Tägliche Checkliste und Jahresüberblick.</p>
-      <p class="st" id="hSt">Lade deinen Stand …</p>
-    </a>
-    <a class="card prog-link" href="wissen/">
-      <div class="ic" aria-hidden="true">📚</div>
-      <h2>Wissen</h2>
-      <p class="muted">Schlaf, Licht, Bewegung, Ernährung und Stress in Kernpunkten.</p>
-    </a>
-  </div>
-
-  <h2 class="sect">Messen und unterwegs</h2>
-  <div class="today programme">
-    <a class="card prog-link" href="../bewegung/">
-      <div class="ic" aria-hidden="true">🦴</div>
-      <h2>Bewegungsanalyse</h2>
-      <p class="muted">Kamera misst Gelenkwinkel und Seitenunterschiede bei Kniebeuge, Schulter und Hüfte. Alles lokal im Browser.</p>
-    </a>
-    <a class="card prog-link" href="../schritte/">
-      <div class="ic" aria-hidden="true">🌍</div>
-      <h2>Schrittweise um die Welt</h2>
-      <p class="muted">Deine Schritte als Reise mit Routen, Postkarten, Karte und Abzeichen.</p>
-    </a>
+  <div class="tiles" style="margin-top:22px">
+    <article class="tile big" style="background-image:url(bild/huberman.jpg)">
+      <a class="stretch" href="../huberman/" aria-label="Huberman-Protokolle"></a>
+      <div class="in"><h3>Huberman-Protokolle</h3><p class="txt">Tägliche Checkliste für Schlaf, Licht, Bewegung und Ernährung, mit Jahresüberblick.</p><span class="stat" id="hSt">Lade deinen Stand …</span></div>
+    </article>
+    <article class="tile wide" style="background-image:url(bild/training.jpg)">
+      <div class="in"><h3>Training</h3><p class="txt">12-Wochen-Plan, geführte Workouts und Langhantel-Programm.</p>
+        <div class="chips"><a href="kraft/">Krafttraining</a><a href="workouts/">Workouts</a><a href="starting-strength/">Starting Strength</a><a href="betterme/" id="bmCard" hidden>Männer-Plan</a></div></div>
+    </article>
+    <article class="tile" style="background-image:url(bild/gesundheit-wissen.jpg)">
+      <a class="stretch" href="wissen/" aria-label="Wissen"></a>
+      <div class="in"><h3>Wissen</h3><p class="txt">Schlaf, Licht, Bewegung, Ernährung, Stress.</p></div>
+    </article>
+    <article class="tile" style="background-image:url(bild/bewegung.jpg)">
+      <div class="in"><h3>Messen und unterwegs</h3>
+        <div class="chips"><a href="../bewegung/">Bewegungsanalyse</a><a href="../schritte/">Schrittweise um die Welt</a></div></div>
+    </article>
   </div>
 </div>
 <script>
