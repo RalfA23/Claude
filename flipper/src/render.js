@@ -21,6 +21,33 @@
     c.closePath();
   }
 
+  // Gemalte Tischbilder (ElevenLabs), asynchron geladen; danach wird der Tisch neu vorgezeichnet
+  var IMGS = {}, LIVE = [];
+  function artImage(name) {
+    var e = IMGS[name];
+    if (!e) {
+      e = IMGS[name] = {img: new Image(), ok: false};
+      e.img.onload = function () { e.ok = true; LIVE.forEach(function (r) { if (r.def && r.g) r.prerender(); }); };
+      e.img.src = "art/" + name + ".jpg";
+    }
+    return e.ok ? e.img : null;
+  }
+  // Bild deckend in das Spielfeld (x 20..580, y 0..H) einpassen
+  function coverField(c, img) {
+    var fw = 560, fh = H, s = Math.max(fw / img.width, fh / img.height), w = img.width * s, h = img.height * s;
+    c.drawImage(img, 20 + (fw - w) / 2, (fh - h) / 2, w, h);
+  }
+  // Lack und Glas: Randabdunklung, Glanzstreifen, Spiegelung, Lichtkegel von oben
+  function gloss(c, strength) {
+    var k = strength || 1;
+    var v = c.createRadialGradient(300, 560, 260, 300, 560, 760); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0," + 0.55 * k + ")");
+    c.fillStyle = v; c.fillRect(0, 0, W, H);
+    var gl = c.createLinearGradient(0, 0, W, H * 0.7); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.28, "rgba(255,255,255," + 0.10 * k + ")"); gl.addColorStop(0.34, "rgba(255,255,255,0)"); gl.addColorStop(0.55, "rgba(255,255,255," + 0.05 * k + ")"); gl.addColorStop(0.62, "rgba(255,255,255,0)");
+    c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    var top = c.createLinearGradient(0, 0, 0, 260); top.addColorStop(0, "rgba(255,255,255," + 0.10 * k + ")"); top.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = top; c.fillRect(0, 0, W, 260);
+  }
+
   /* ---------- Tischkunst ---------- */
   var art = {
     klassik: function (c, def, th) {
@@ -133,21 +160,21 @@
     weltraum: function (c, def, th) {
       c.fillStyle = "#05040f"; c.fillRect(0, 0, W, H);
       c.save(); fieldPath(c); c.clip();
+      var pic = artImage("orbit9");
+      if (pic) {
+        coverField(c, pic);
+        // Mitte etwas ruhiger, damit die Kugel lesbar bleibt
+        var calm = c.createRadialGradient(300, 560, 40, 300, 560, 360); calm.addColorStop(0, "rgba(5,4,20,.38)"); calm.addColorStop(1, "rgba(5,4,20,0)");
+        c.fillStyle = calm; c.fillRect(0, 0, W, H);
+        gloss(c, 1);
+        c.textAlign = "center"; c.font = "900 46px " + th.font; c.shadowColor = "#21d4fd"; c.shadowBlur = 18; c.fillStyle = "#e9fbff";
+        c.fillText("ORBIT 9", 280, 740); c.shadowBlur = 0;
+        c.restore(); return;
+      }
       var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a0626"); g.addColorStop(0.6, "#120a35"); g.addColorStop(1, "#2a0b3d");
       c.fillStyle = g; c.fillRect(0, 0, W, H);
-      [[140, 300, 220, "rgba(255,61,242,.16)"], [420, 520, 260, "rgba(33,212,253,.12)"], [260, 120, 200, "rgba(122,92,255,.18)"]].forEach(function (n) {
-        var rg = c.createRadialGradient(n[0], n[1], 0, n[0], n[1], n[2]); rg.addColorStop(0, n[3]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H);
-      });
       var rnd = seeded(9);
       for (var i = 0; i < 260; i++) { c.fillStyle = "rgba(255,255,255," + (0.25 + rnd() * 0.7) + ")"; var s = rnd() < 0.08 ? 2 : 1; c.fillRect(rnd() * W, rnd() * H, s, s); }
-      // Synthwave-Gitter
-      c.strokeStyle = "rgba(255,61,242,.45)"; c.lineWidth = 1.5;
-      for (i = 0; i < 9; i++) { var y = 690 + Math.pow(i / 8, 1.8) * 300; c.beginPath(); c.moveTo(20, y); c.lineTo(540, y); c.stroke(); }
-      for (i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(280 + i * 14, 690); c.lineTo(280 + i * 90, 1000); c.stroke(); }
-      // Sonne am Horizont
-      var sg = c.createLinearGradient(0, 600, 0, 690); sg.addColorStop(0, "#ffd34d"); sg.addColorStop(1, "#ff3df2");
-      c.fillStyle = sg; c.beginPath(); c.arc(280, 690, 70, Math.PI, TAU); c.fill();
-      c.fillStyle = "#120a35"; for (i = 0; i < 5; i++) c.fillRect(200, 640 + i * 10, 160, 3 + i);
       c.textAlign = "center"; c.font = "900 46px " + th.font; c.shadowColor = "#21d4fd"; c.shadowBlur = 16; c.fillStyle = "#e9fbff";
       c.fillText("ORBIT 9", 280, 740); c.shadowBlur = 0;
       c.restore();
@@ -161,7 +188,7 @@
     this.dmdCache = {key: null}; this.dmdDots = null;
   }
   var RP = Renderer.prototype;
-  RP.setGame = function (game) { this.g = game; this.def = game.def; this.th = game.def.theme; this.fx = []; this.pops = []; this.msgs = []; this.bg = null; this.resize(); };
+  RP.setGame = function (game) { if (LIVE.indexOf(this) < 0) LIVE.push(this); this.g = game; this.def = game.def; this.th = game.def.theme; this.fx = []; this.pops = []; this.msgs = []; this.bg = null; this.resize(); };
   RP.resize = function () {
     var r = this.cv.getBoundingClientRect(), dpr = Math.min(2, root.devicePixelRatio || 1);
     this.cw = r.width; this.ch = r.height; this.dpr = dpr;
@@ -174,6 +201,7 @@
     var k = this.s * this.dpr, def = this.def, th = this.th, w = this.g.w;
     var bg = mk(W * k, H * k), c = bg.getContext("2d"); c.scale(k, k);
     art[def.id](c, def, th);
+    if (def.id !== "weltraum" && def.id !== "huberman") { c.save(); fieldPath(c); c.clip(); gloss(c, def.id === "comic" ? 0.5 : 0.8); c.restore(); }
     // Feste Teile: Wände, Führungen, Pfosten, Slingshots
     c.lineCap = "round"; c.lineJoin = "round";
     w.segs.forEach(function (s) {
@@ -181,7 +209,8 @@
       if (s.tag === "gate") { c.strokeStyle = rgba(th.rail.length === 7 ? th.rail : "#888888", 0.7); c.lineWidth = 3; c.beginPath(); c.moveTo(s.ax, s.ay); c.lineTo(s.bx, s.by); c.stroke(); return; }
       c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = s.r * 2 + 4; c.beginPath(); c.moveTo(s.ax + 2, s.ay + 3); c.lineTo(s.bx + 2, s.by + 3); c.stroke();
       c.strokeStyle = th.rail; c.lineWidth = s.r * 2 + 1; c.beginPath(); c.moveTo(s.ax, s.ay); c.lineTo(s.bx, s.by); c.stroke();
-      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1; c.beginPath(); c.moveTo(s.ax - 1, s.ay - 1); c.lineTo(s.bx - 1, s.by - 1); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = Math.max(1.2, s.r * 0.7); c.beginPath(); c.moveTo(s.ax - 1.5, s.ay - 1.5); c.lineTo(s.bx - 1.5, s.by - 1.5); c.stroke();
+      c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(s.ax + s.r * 0.6, s.ay + s.r * 0.6); c.lineTo(s.bx + s.r * 0.6, s.by + s.r * 0.6); c.stroke();
     });
     // Slingshot-Flächen
     [[[96, 762], [96, 836], [148, 868]], [[464, 762], [464, 836], [412, 868]]].forEach(function (p) {
@@ -503,9 +532,14 @@
   RP.ball = function (c, b, scale) {
     var th = this.th, r = F.R * (scale || 1);
     c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.arc(b.x + 3 * (scale || 1), b.y + 5 * (scale || 1), r, 0, TAU); c.fill();
-    var g = c.createRadialGradient(b.x - r * 0.4, b.y - r * 0.45, r * 0.1, b.x, b.y, r);
-    g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, th.ball); g.addColorStop(1, "#4a4f57");
+    var g = c.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.05, b.x, b.y, r);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, "#dfe6ee"); g.addColorStop(0.62, "#7d8794"); g.addColorStop(0.86, "#2b313a"); g.addColorStop(1, "#4a5361");
     c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.fill();
+    // Spiegelung der Umgebung: heller Horizont oben, Farbton des Tisches unten
+    c.save(); c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); c.clip();
+    c.fillStyle = rgba(th.light.length === 7 ? th.light : "#ffffff", 0.35); c.beginPath(); c.ellipse(b.x + r * 0.15, b.y + r * 0.55, r * 0.8, r * 0.35, 0, 0, TAU); c.fill();
+    c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.ellipse(b.x - r * 0.3, b.y - r * 0.45, r * 0.3, r * 0.18, -0.6, 0, TAU); c.fill();
+    c.restore();
     if (this.def.id === "weltraum") { c.strokeStyle = "rgba(33,212,253,.6)"; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, r + 2, 0, TAU); c.stroke(); }
   };
 
