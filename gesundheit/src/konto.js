@@ -21,6 +21,11 @@
   const Konto = {
     get user() { return user; },
     onState(fn) { onState = fn; },
+    /* Nur Admins (Tabelle app_admins). Ohne Konto oder bei Fehler: false. */
+    async isAdmin() {
+      if (!sb || !user) return false;
+      try { const r = await sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle(); return !r.error && !!r.data; } catch (e) { return false; }
+    },
     async init() {
       const c = window.SR_CONFIG || {};
       try {
