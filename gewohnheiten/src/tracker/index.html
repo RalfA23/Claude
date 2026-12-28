@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14232b">
+<title>Gewohnheiten</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../training.css">
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../konto.js"></script>
+<script src="../logik.js"></script>
+<style>
+:root{--gold:#a8770e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold:#e0b04a}}
+:root[data-theme="dark"]{--gold:#e0b04a}
+.c-acc{--c:var(--acc)} .c-acc2{--c:var(--acc2)} .c-ok{--c:var(--ok)} .c-dusk{--c:var(--dusk)} .c-gold{--c:var(--gold)}
+.k-kraft{--k:var(--acc)} .k-ausdauer{--k:var(--acc2)} .k-intervall{--k:var(--dusk)} .k-lang{--k:var(--ok)}
+
+.heldlink{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:#171311;color:#f4ece0;text-decoration:none;border:1.5px solid #ff6a1a}
+.heldlink b{font-family:var(--display)}
+.heldlink span{flex:1;font-size:.86rem;color:#d8ccbd}
+.heldlink i{font-style:normal;font-size:1.4rem;color:#ff6a1a}
+/* Heute */
+.heute{margin-top:18px}
+.hrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow .ic{font-size:1.5rem;width:1.8em;text-align:center;flex:none}
+.hrow .tx{flex:1;min-width:0}
+.hrow .tx b{display:block}
+.hrow .tx span{color:var(--muted);font-size:.88rem}
+.tick{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid var(--c);background:transparent;color:var(--c);font:700 1.4rem var(--body);cursor:pointer;display:grid;place-items:center}
+.tick[aria-pressed="true"]{background:var(--c);color:var(--surface)}
+.tick.ruhe{border-style:dashed;opacity:.6}
+
+/* Auswahl und Kennzahlen */
+.jahrnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.jahrnav h2{font-size:1.5rem}
+.jahrnav .btn{min-width:44px}
+.picks{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.picks::-webkit-scrollbar{display:none}
+.picks button{flex:none;font:700 .88rem var(--body);padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;min-height:40px}
+.picks button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--surface)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat span{font-size:.8rem;color:var(--muted)}
+
+/* Jahresraster: Spalten = Monate, Zeilen = Tage 1–31, wie ein Wandkalender */
+.raster{display:grid;grid-template-columns:1.6em repeat(12,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:24px;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 8px 12px}
+.raster .mh{font:700 .72rem var(--body);color:var(--muted);text-align:center;padding-bottom:3px}
+.raster .dn{font-size:.66rem;color:var(--muted);text-align:right;padding-right:3px;align-self:center;font-variant-numeric:tabular-nums}
+.raster .dn.wk{font-weight:700}
+.zelle{height:24px;width:100%;border:0;padding:0;margin:0;background:transparent;cursor:pointer;display:block;position:relative;border-radius:6px;align-self:start;vertical-align:top;font-size:0;line-height:0}
+.zelle::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:var(--chip)}
+.zelle.leer{visibility:hidden}
+.zelle.zukunft{cursor:default}
+.zelle.zukunft::before{background:transparent;border:1px solid var(--line)}
+.zelle.offen::before{background:var(--chip)}
+.zelle.plan::before{background:transparent;border:2px solid var(--k)}
+.zelle.plan.vorbei::before{border-style:solid;opacity:.55}
+.zelle.ruhe::before{width:7px;height:2px;border-radius:2px;background:var(--line)}
+.zelle.an::before{width:17px;height:17px;background:var(--c);border:0;opacity:1}
+.zelle.heute{box-shadow:inset 0 0 0 2px var(--fg)}
+.zelle:disabled{cursor:default}
+.legende{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.84rem;color:var(--muted)}
+.legende i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:2px solid var(--k);background:transparent}
+.legende i.voll{background:var(--c);border-color:var(--c)}
+.monat{margin-top:14px}
+
+/* Bearbeiten */
+details.edit{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 16px}
+details.edit summary{cursor:pointer;padding:12px 0;font-weight:700}
+.erow{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.erow input[type=text]{width:100%}
+.erow .icin{text-align:center;padding:8px 4px}
+.farben{display:flex;gap:6px;grid-column:2 / 4}
+.farben button{width:28px;height:28px;border-radius:50%;border:2px solid var(--surface);background:var(--c);cursor:pointer;box-shadow:0 0 0 1px var(--line)}
+.farben button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--fg)}
+.tipp{margin-top:14px}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
+@media (max-width:380px){.raster{gap:2px;padding:8px 4px 10px}.raster .dn{font-size:.6rem}}
+
+/* Monatsansicht: ein Kalender pro Gewohnheit */
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.mnav h2{font-size:1.4rem;text-align:center}
+.mnav .btn{min-width:44px}
+.mkarte{margin-top:12px}
+.mkopf{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mkopf .ic{font-size:1.4rem}
+.mkopf b{flex:1;min-width:0}
+.mkopf span{font-size:.85rem;color:var(--muted);text-align:right}
+.kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kal .wd{font:700 .72rem var(--body);color:var(--muted);text-align:center;padding-bottom:2px}
+.tag{display:block;width:100%;margin:0;align-self:start;vertical-align:top;position:relative;height:44px;border:0;border-radius:10px;background:transparent;color:var(--fg);cursor:pointer;padding:0;font:600 .78rem var(--body)}
+.tag .n{position:absolute;top:3px;left:0;right:0;text-align:center;color:var(--muted);font-size:.7rem;line-height:1}
+.tag::after{content:"";position:absolute;left:50%;bottom:6px;transform:translateX(-50%);box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--chip)}
+.tag.zukunft{cursor:default}
+.tag.zukunft::after{background:transparent;border:1px solid var(--line)}
+.tag.plan::after{background:transparent;border:2.5px solid var(--k)}
+.tag.plan.vorbei::after{opacity:.55}
+.tag.ruhe::after{width:10px;height:3px;border-radius:2px;background:var(--line);bottom:14px}
+.tag.an::after{background:var(--c);border:0;opacity:1;width:24px;height:24px;bottom:4px}
+.tag.heute{box-shadow:inset 0 0 0 2px var(--fg)}
+.tag.heute .n{color:var(--fg);font-weight:700}
+.tag.leer{visibility:hidden}
+.leerstart{text-align:center;padding:22px 16px}
+.leerstart h2{margin-bottom:6px}
+.leerstart .row{justify-content:center;margin-top:12px}
+.neuform{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;margin-top:12px;text-align:left}
+.gevt{margin-top:14px;border-color:color-mix(in srgb,var(--dusk) 45%,var(--line))}
+.gevt .stufe{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 8px;background:color-mix(in srgb,var(--dusk) 15%,transparent);color:var(--dusk);margin:6px 0}
+.gevt .text{white-space:pre-wrap;margin:6px 0 10px;line-height:1.55}
+.gevt .src{font-size:.8rem;color:var(--muted);white-space:pre-wrap;margin-bottom:10px}
+.gevt .thema{font-size:.85rem;color:var(--muted)}
+.gv3{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.gv3 .kopf{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:.8rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.gv3 .kopf span:last-child{text-transform:none;letter-spacing:0;font-weight:400;text-align:right}
+.gv3 .auf{display:flex;gap:12px;align-items:center;margin-top:6px}
+.gv3 .auf p{flex:1;min-width:0;font-weight:700;font-size:1.05rem;line-height:1.4}
+.gv3 .zahl{flex:none;min-width:84px;text-align:center;border-radius:12px;padding:6px 8px;background:color-mix(in srgb,var(--dusk) 14%,transparent);color:var(--dusk);line-height:1.1}
+.gv3 .zahl b{display:block;font-family:var(--display);font-size:1.6rem}
+.gv3 .zahl small{font-size:.72rem;font-weight:700}
+.gv3 .wurf{flex:none;min-width:84px}
+.gv3 details{margin-top:6px}
+.gv3 details summary{cursor:pointer;color:var(--acc2);font-size:.88rem;font-weight:700;padding:4px 0}
+.gv3 .erk{white-space:pre-wrap;line-height:1.55;margin:6px 0}
+.gv3 .drillsKopf{font-weight:700;margin:10px 0 2px}
+.gv3 .drills{margin:0 0 8px;padding-left:1.4em;line-height:1.55}
+.gv3 .drills li.heute{font-weight:700;color:var(--dusk)}
+.gvinfo{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.gvinfo summary{cursor:pointer;color:var(--acc2);font-size:.88rem;font-weight:700;padding:4px 0}
+.gvinfo textarea{width:100%;font:inherit;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);margin:6px 0}
+.gvdone{margin-top:16px;min-height:52px;font-size:1.05rem}
+.gvdone[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.gvstat{margin-top:14px;font-size:.9rem}
+.gvstat summary{cursor:pointer;font-weight:700;padding:6px 0}
+.gvstat h4{margin:10px 0 4px;font-size:.85rem;color:var(--muted)}
+.gvstat table{width:100%;border-collapse:collapse;table-layout:fixed}
+.gvstat td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.gvstat td.n{text-align:right;font-variant-numeric:tabular-nums;padding-left:8px;width:52%;color:var(--muted)}
+body[data-a="heute"] .b-verlauf,body[data-a="heute"] .b-vt,body[data-a="heute"] .b-uhr,
+body[data-a="verlauf"] .b-heute,body[data-a="verlauf"] .b-vt,body[data-a="verlauf"] .b-uhr,
+body[data-a="vt"] .b-heute,body[data-a="vt"] .b-verlauf,body[data-a="vt"] .b-uhr,
+body[data-a="uhr"] .b-heute,body[data-a="uhr"] .b-verlauf,body[data-a="uhr"] .b-vt{display:none!important}
+body[data-a="verlauf"] .tabs{margin-top:20px}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Gewohnheiten</a>
+  <p class="eyebrow">Lebensplattform</p>
+  <h1 id="seitenTitel">Gewohnheiten</h1>
+  <p class="lede" id="seitenText">Jeden Tag ein Punkt für das, was du geschafft hast. Die Kette sichtbar machen und nie zweimal hintereinander aussetzen.</p>
+  <p class="gate" id="vtLeer" hidden>Dieser Bereich ist nicht für dein Konto freigeschaltet.</p>
+  <div class="gate" id="gate" hidden><p>Du bist nicht angemeldet. Die Punkte bleiben nur auf diesem Gerät. Melde dich im <a href="../">Portal</a> an, dann liegen sie in deinem Konto.</p></div>
+
+  <section class="card leerstart b-heute" id="leer" hidden>
+    <h2>Deine erste Gewohnheit</h2>
+    <p class="muted">Was willst du jeden Tag schaffen? Trag es ein, zum Beispiel „10 Minuten lesen“ oder „Kalt duschen“.</p>
+    <div class="neuform">
+      <input type="text" class="icin" id="neuIc0" value="⭐" aria-label="Symbol" maxlength="4">
+      <input type="text" id="neuN0" placeholder="Name der Gewohnheit" aria-label="Name der Gewohnheit" maxlength="40">
+      <button type="button" class="btn primary" id="neu0">Anlegen</button>
+    </div>
+    <div class="row"><button type="button" class="btn small" id="tr0">🏋️ Training aus deinem Gesundheitsplan dazunehmen</button></div>
+  </section>
+
+  <div id="inhalt">
+    <section class="card heute b-heute" aria-labelledby="hTitle">
+      <div class="between"><h2 id="hTitle">Heute</h2><span class="muted" id="hDatum"></span></div>
+      <div id="heute"></div>
+      <p class="hint" id="warn" hidden></p>
+    </section>
+    <section class="card gevt b-vt" id="gevt" hidden aria-labelledby="gvTitle">
+      <div class="between"><h2 id="gvTitle">🥋 GEVT-Training heute</h2><span class="thema" id="gvStand"></span></div>
+      <div class="gv3" data-b="form"></div>
+      <div class="gv3" data-b="puppe"></div>
+      <div class="gv3" data-b="frei"></div>
+      <button type="button" class="btn primary wide gvdone" id="gvDone" aria-pressed="false">Alle drei erledigt</button>
+      <details class="gvstat"><summary>📈 Wiederholungen bisher</summary><div id="gvStat"></div></details>
+    </section>
+    <section class="card gevt b-vt" id="gevtDenk" hidden aria-labelledby="gdTitle">
+      <div class="between"><h2 id="gdTitle">💭 Nachdenken heute</h2><span class="thema" id="gdStand"></span></div>
+      <div class="gv3" data-b="denk"></div>
+      <button type="button" class="btn primary wide gvdone" id="gdDone" aria-pressed="false">Nachgedacht</button>
+    </section>
+    <section class="card gevt b-vt" id="gevtMesser" hidden aria-labelledby="gmTitle">
+      <div class="between"><h2 id="gmTitle">🔪 Doppelmesser heute · 8 Solodrills</h2><span class="thema" id="gmStand"></span></div>
+      <div class="gv3" data-b="messer"></div>
+      <details class="gvinfo" id="gmInfo"><summary>📋 Erläuterung und Solo-Drills</summary>
+        <div class="text" id="gmInfoText"></div>
+        <div id="gmInfoForm" hidden><textarea id="gmInfoTa" rows="16" aria-label="Erläuterung und Solo-Drills"></textarea>
+          <div class="row"><button type="button" class="btn small primary" id="gmInfoSave">Speichern</button><button type="button" class="btn small" id="gmInfoAbbr">Abbrechen</button></div></div>
+        <button type="button" class="btn small" id="gmInfoEdit">Bearbeiten</button>
+      </details>
+      <button type="button" class="btn primary wide gvdone" id="gmDone" aria-pressed="false">Doppelmesser erledigt</button>
+    </section>
+    <p class="store" id="store"></p>
+
+    <div class="tabs b-verlauf" role="tablist">
+      <button role="tab" id="tab-monat" aria-selected="true" aria-controls="view-monat">Monat</button>
+      <button role="tab" id="tab-jahr" aria-selected="false" aria-controls="view-jahr">Jahr</button>
+    </div>
+
+    <section class="b-verlauf" id="view-monat" role="tabpanel" aria-labelledby="tab-monat">
+      <div class="mnav">
+        <button type="button" class="btn" id="mPrev" aria-label="Voriger Monat">‹</button>
+        <h2 id="mTitel">–</h2>
+        <button type="button" class="btn" id="mNext" aria-label="Nächster Monat">›</button>
+      </div>
+      <div id="monate"></div>
+      <div class="legende" id="mLegende"></div>
+    </section>
+
+    <section class="b-verlauf" id="view-jahr" role="tabpanel" aria-labelledby="tab-jahr" hidden>
+      <div class="jahrnav">
+        <button type="button" class="btn" id="prev" aria-label="Voriges Jahr">‹</button>
+        <h2 id="jahrT">–</h2>
+        <button type="button" class="btn" id="next" aria-label="Nächstes Jahr">›</button>
+      </div>
+      <div class="picks" id="picks" role="group" aria-label="Gewohnheit wählen"></div>
+      <div class="stats" id="stats"></div>
+      <div class="raster" id="raster" role="grid" aria-label="Jahresraster"></div>
+      <div class="legende" id="legende"></div>
+      <p class="muted monat" id="planInfo"></p>
+    </section>
+
+    <details class="edit b-heute" id="edit">
+      <summary>Gewohnheiten bearbeiten</summary>
+      <div id="eliste"></div>
+      <div class="erow">
+        <input type="text" class="icin" id="neuIc" value="⭐" aria-label="Symbol" maxlength="4">
+        <input type="text" id="neuN" placeholder="Neue Gewohnheit, z. B. Kalt duschen" aria-label="Name der neuen Gewohnheit" maxlength="40">
+        <button type="button" class="btn" id="neu">Hinzufügen</button>
+      </div>
+      <p class="row tipp" id="trRow"><button type="button" class="btn small" id="tr">🏋️ Training aus deinem Gesundheitsplan dazunehmen</button></p>
+      <p class="muted tipp">Tipp aus den Produktivikus-Videos: Fang mit einer einzigen Gewohnheit an, mit fester Uhrzeit und festem Ort, und mach jeden geschafften Tag sichtbar. Fällt ein Tag aus, ist das kein Bruch. Nur nie zweimal hintereinander.</p>
+      <p class="muted tipp">„Training nach Plan“ zeigt die Trainingstage aus deinem Plan unter Gesundheit (Krafttage pro Woche und Startdatum) und hakt den Tag auch dort ab.</p>
+    </details>
+
+    <details class="edit uhr b-uhr" id="uhr" open>
+      <summary>⌚ Auf der Apple Watch abhaken</summary>
+      <p class="muted">Auf der Uhr läuft keine Webseite. Ein Kurzbefehl macht es trotzdem: Auf der Uhr tippst du ihn an, wählst die Gewohnheit und der Punkt für heute ist gesetzt. Einmal am iPhone einrichten, etwa fünf Minuten.</p>
+      <div class="row"><button type="button" class="btn primary" id="uhrNeu">Uhr-Schlüssel erzeugen</button></div>
+      <p class="hint" id="uhrMsg" hidden></p>
+      <div id="uhrKey" hidden>
+        <div class="key"><code id="uhrK"></code><button type="button" class="btn small" id="uhrCopy">Kopieren</button></div>
+        <p class="muted">Der Schlüssel öffnet nur das Abhaken deiner Gewohnheiten. Wer ihn hat, kann bei dir Punkte setzen, also nicht weitergeben. Neu erzeugen macht den alten ungültig.</p>
+      </div>
+      <p><b>Einfach, wenn du nur eine Gewohnheit hast:</b></p>
+      <ol>
+        <li>Am iPhone die App <b>Kurzbefehle</b> öffnen, oben <b>+</b>, Name „Gewohnheit abhaken“.</li>
+        <li>Aktion <b>Inhalte von URL abrufen</b>. URL: <code class="uhrUrl" data-zusatz="?abhaken=1"></code><br>Pfeil aufklappen: Methode <b>POST</b>, Haupttext <b>JSON</b>, Feld hinzufügen: Text, Schlüssel <code>k</code>, Wert = dein Uhr-Schlüssel.</li>
+        <li>Aktion <b>Ergebnis anzeigen</b>.</li>
+        <li>Unten auf <b>ⓘ</b> und <b>Auf Apple Watch anzeigen</b> einschalten. Fertig: ein Tipp auf der Uhr hakt den Tag ab.</li>
+      </ol>
+      <p><b>Mit Auswahl, wenn du mehrere Gewohnheiten hast:</b> URL ohne „?abhaken=1“, danach <b>Aus Liste auswählen</b> (heißt manchmal „Choose from List“), dann noch einmal <b>Inhalte von URL abrufen</b> mit <code>k</code> und einem zweiten Textfeld <code>h</code> = <b>Ausgewähltes Objekt</b>, zum Schluss <b>Ergebnis anzeigen</b>.</p>
+      <p class="muted">Auf der Uhr: App Kurzbefehle öffnen oder die Komplikation „Kurzbefehle“ aufs Zifferblatt legen. Mit Siri geht es auch: „Gewohnheit abhaken“. Die Seite hier zeigt den Punkt, sobald du sie wieder öffnest.</p>
+    </details>
+  </div>
+
+  <footer>Gespeichert in deinem Konto: deine Liste unter gewohnheiten/liste, die Punkte pro Jahr unter gewohnheiten/jahr.&lt;Jahr&gt;. Das Training nutzt dieselben Häkchen wie die Gesundheitsseite (gesundheit/training.&lt;Datum&gt;). Der Uhr-Schlüssel liegt nur als Prüfsumme unter gewohnheiten/uhr. Die GEVT-Aufgaben (nur für dich) liegen unter gewohnheiten/gevt3.&lt;Datum&gt; mit Thema und gewürfelter Anzahl, daraus kommt die Zählung.</footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {iso, parse, wdIndex, daysInMonth, ART, planTag, planWoche, istTraining} = GW;
+const MON = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const MONL = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const WDL = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+/* Ansicht: ?a=heute (Standard) | verlauf | vt | uhr. Alte Links (#jahr) zeigen den Verlauf. */
+const ANSICHT = (() => { const a = new URLSearchParams(location.search).get("a"); return ["heute", "verlauf", "vt", "uhr"].includes(a) ? a : (location.hash === "#jahr" ? "verlauf" : "heute"); })();
+document.body.dataset.a = ANSICHT;
+{ const T = {heute: ["Heute abhaken", "Deine Gewohnheiten für heute und die Liste, die du hier pflegst."], verlauf: ["Monat und Jahr", "Kalender und Jahresraster mit Serie und Auswertung."], vt: ["Ving Tsun heute", "Form, Holzpuppe, Nachdenken und Doppelmesser."], uhr: ["Apple Watch", "Gewohnheiten mit einem Tipp auf der Uhr abhaken."]}[ANSICHT];
+  $("seitenTitel").textContent = T[0]; $("seitenText").textContent = T[1]; document.title = T[0] + " · Gewohnheiten"; }
+const TRAIN = "gesundheit/training.", SET = "gesundheit/einstellungen", LISTE = "gewohnheiten/liste", JAHR = "gewohnheiten/jahr.";
+
+let settings = {}, train = {}, liste = [], marks = {}, wahl = null;
+const jetzt = new Date();
+let jahrSicht = jetzt.getFullYear(), mJahr = jetzt.getFullYear(), mMon = jetzt.getMonth();
+
+const habits = () => liste;
+const heute = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+function yearDoc(y) { return marks[y] || (marks[y] = {}); }
+function isDone(id, key) {
+  if (id === "training") return !!(train[key] && train[key].done);
+  const m = marks[key.slice(0, 4)];
+  return !!(m && m[id] && m[id][key.slice(5)]);
+}
+function zaehlt(id) { return id === "training" ? d => istTraining(planTag(d, settings)) : () => true; }
+
+async function toggle(id, key) {
+  const on = !isDone(id, key);
+  if (id === "training") {
+    train[key] = {done: on};
+    render();
+    await Konto.put(TRAIN + key, train[key]);
+    return;
+  }
+  const y = key.slice(0, 4), doc = yearDoc(y), md = key.slice(5);
+  doc[id] = doc[id] || {};
+  if (on) doc[id][md] = 1; else delete doc[id][md];
+  render();
+  await Konto.put(JAHR + y, doc);
+}
+
+function renderHeute() {
+  const h = heute(), key = iso(h), box = $("heute");
+  $("hDatum").textContent = WDL[wdIndex(h)] + ", " + h.getDate() + ". " + MONL[h.getMonth()];
+  box.textContent = "";
+  const verpasst = [];
+  for (const g of habits()) {
+    const done = isDone(g.id, key), z = zaehlt(g.id), art = g.id === "training" ? planTag(h, settings) : null;
+    const s = GW.serie(k => isDone(g.id, k), h, z);
+    if (GW.gesternVerpasst(k => isDone(g.id, k), h, z)) verpasst.push(g.n);
+    const row = document.createElement("div");
+    row.className = "hrow c-" + g.f;
+    row.innerHTML = '<div class="ic" aria-hidden="true"></div><div class="tx"><b></b><span></span></div>';
+    row.querySelector(".ic").textContent = g.i;
+    row.querySelector("b").textContent = g.n;
+    let info = s ? "🔥 " + s + (s === 1 ? " Tag" : " Tage") + " in Folge" : "Noch keine Serie";
+    if (g.id === "training") info = (art ? "Heute: " + ART[art].lang : "Plan startet später") + " · " + (s ? "🔥 " + s + " Einheiten in Folge" : "noch keine Serie");
+    row.querySelector("span").textContent = info;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tick" + (art === "ruhe" && !done ? " ruhe" : "");
+    b.setAttribute("aria-pressed", done ? "true" : "false");
+    b.setAttribute("aria-label", g.n + (done ? " erledigt, zurücknehmen" : " heute abhaken"));
+    b.textContent = done ? "✓" : "";
+    b.addEventListener("click", () => toggle(g.id, key));
+    row.appendChild(b);
+    box.appendChild(row);
+  }
+  const w = $("warn");
+  w.hidden = !verpasst.length;
+  w.textContent = verpasst.length ? "Gestern ausgelassen: " + verpasst.join(", ") + ". Heute nicht zweimal hintereinander." : "";
+}
+
+/* ---------- Monat ---------- */
+function zustand(g, d, h) {
+  const key = iso(d), on = isDone(g.id, key), zuk = d > h, art = g.id === "training" ? planTag(d, settings) : null, cls = [];
+  if (on) cls.push("an");
+  else if (art === "ruhe") cls.push("ruhe");
+  else if (art) { cls.push("plan", "k-" + art); if (!zuk) cls.push("vorbei"); }
+  else if (zuk) cls.push("zukunft");
+  if (key === iso(h)) cls.push("heute");
+  return {key, on, zuk, art, cls};
+}
+function renderMonat() {
+  const h = heute(), wochen = GW.monat(mJahr, mMon), box = $("monate");
+  $("mTitel").textContent = MONL[mMon] + " " + mJahr;
+  box.textContent = "";
+  for (const g of habits()) {
+    const z = zaehlt(g.id), done = k => isDone(g.id, k);
+    const zahl = GW.monatZahlen(done, mJahr, mMon, h, z);
+    const card = document.createElement("section");
+    card.className = "card mkarte c-" + g.f;
+    card.innerHTML = '<div class="mkopf"><span class="ic" aria-hidden="true"></span><b></b><span></span></div><div class="kal"></div>';
+    card.querySelector(".ic").textContent = g.i;
+    card.querySelector("b").textContent = g.n;
+    card.querySelector(".mkopf span:last-child").textContent = zahl.faellig ? zahl.erledigt + " von " + zahl.faellig + (g.id === "training" ? " Einheiten" : " Tagen") : "";
+    const kal = card.querySelector(".kal");
+    for (const w of ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]) { const d = document.createElement("div"); d.className = "wd"; d.textContent = w; kal.appendChild(d); }
+    for (const woche of wochen) for (const d of woche) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "tag";
+      if (!d) { b.classList.add("leer"); b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); kal.appendChild(b); continue; }
+      const s = zustand(g, d, h);
+      b.classList.add(...s.cls);
+      b.innerHTML = '<span class="n"></span>';
+      b.querySelector(".n").textContent = d.getDate();
+      const lab = g.n + ", " + d.getDate() + ". " + MONL[mMon] + (s.art ? ", " + ART[s.art].t : "") + (s.on ? ", erledigt" : "");
+      b.setAttribute("aria-label", lab);
+      if (s.zuk) b.disabled = true; else b.addEventListener("click", () => toggle(g.id, s.key));
+      kal.appendChild(b);
+    }
+    box.appendChild(card);
+  }
+  const hatTr = habits().some(g => g.id === "training");
+  $("mLegende").innerHTML = '<span style="--c:var(--fg)"><i class="voll"></i>geschafft</span>' +
+    (hatTr ? ["kraft", "ausdauer", "intervall", "lang"].map(k => '<span class="k-' + k + '"><i></i>' + ART[k].t + '</span>').join("") + '<span>– Ruhetag</span>' : "");
+}
+
+/* ---------- Jahr ---------- */
+function renderPicks() {
+  const box = $("picks"); box.textContent = "";
+  if (!habits().some(g => g.id === wahl)) wahl = habits().length ? habits()[0].id : null;
+  for (const g of habits()) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "c-" + g.f;
+    b.textContent = g.i + " " + g.n;
+    b.setAttribute("aria-pressed", g.id === wahl ? "true" : "false");
+    b.addEventListener("click", () => { wahl = g.id; renderJahr(); renderPicks(); });
+    box.appendChild(b);
+  }
+}
+function renderJahr() {
+  const g = habits().find(x => x.id === wahl);
+  if (!g) return;
+  const y = jahrSicht, h = heute();
+  const isTr = g.id === "training", z = zaehlt(g.id), done = k => isDone(g.id, k);
+  $("jahrT").textContent = y;
+  const bis = y < h.getFullYear() ? new Date(y, 11, 31) : h;
+  const j = y > h.getFullYear() ? {erledigt: 0, faellig: 0, quote: 0} : GW.jahr(done, y, bis, z);
+  const s = y === h.getFullYear() ? GW.serie(done, h, z) : 0;
+  const best = y > h.getFullYear() ? 0 : GW.laengsteSerie(done, y, bis, z);
+  const st = $("stats");
+  st.innerHTML = '<div class="stat"><b></b><span>Serie jetzt</span></div><div class="stat"><b></b><span>Längste Serie</span></div><div class="stat"><b></b><span></span></div>';
+  const bs = st.querySelectorAll("b"), sp = st.querySelectorAll("span");
+  bs[0].textContent = y === h.getFullYear() ? s : "–";
+  bs[1].textContent = best;
+  bs[2].textContent = j.quote + " %";
+  sp[2].textContent = j.erledigt + " von " + j.faellig + (isTr ? " Einheiten" : " Tagen");
+
+  const r = $("raster"); r.textContent = "";
+  r.className = "raster c-" + g.f;
+  r.appendChild(document.createElement("div"));
+  for (let m = 0; m < 12; m++) { const d = document.createElement("div"); d.className = "mh"; d.textContent = MON[m]; d.title = MONL[m]; r.appendChild(d); }
+  for (let day = 1; day <= 31; day++) {
+    const dn = document.createElement("div"); dn.className = "dn" + (day % 5 === 0 ? " wk" : ""); dn.textContent = day; r.appendChild(dn);
+    for (let m = 0; m < 12; m++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "zelle";
+      if (day > daysInMonth(y, m)) { b.classList.add("leer"); b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); r.appendChild(b); continue; }
+      const d = new Date(y, m, day), s = zustand(g, d, h);
+      b.classList.add(...s.cls);
+      if (!s.on && !s.art && !s.zuk) b.classList.add("offen");
+      const lab = d.getDate() + ". " + MONL[m] + (s.art ? ", " + ART[s.art].t : "") + (s.on ? ", erledigt" : "");
+      b.setAttribute("aria-label", lab); b.title = WDL[wdIndex(d)].slice(0, 2) + " " + lab;
+      if (s.zuk) b.disabled = true; else b.addEventListener("click", () => toggle(g.id, s.key));
+      r.appendChild(b);
+    }
+  }
+  const lg = $("legende");
+  if (isTr) {
+    lg.innerHTML = '<span class="c-' + g.f + '"><i class="voll"></i>erledigt</span>' +
+      ["kraft", "ausdauer", "intervall", "lang"].map(k => '<span class="k-' + k + '"><i></i>' + ART[k].t + '</span>').join("") + '<span>– Ruhetag</span>';
+    const n = planWoche(h, settings);
+    $("planInfo").textContent = (settings.freq === "2" ? "2 Krafttage pro Woche" : "3 Krafttage pro Woche") +
+      (settings.start ? ", Plan seit " + parse(settings.start).toLocaleDateString("de-DE") + (n !== null && n >= 1 && n <= 12 ? ", jetzt Woche " + n + " von 12" : "") : ", ohne Startdatum") +
+      ". Ändern kannst du das unter Gesundheit bei „Dein Plan“.";
+  } else {
+    lg.innerHTML = '<span class="c-' + g.f + '"><i class="voll"></i>geschafft</span><span style="--k:var(--line)"><i></i>kommt noch</span>';
+    $("planInfo").textContent = "Tippe auf einen Tag, um ihn nachträglich abzuhaken.";
+  }
+}
+
+/* ---------- Bearbeiten ---------- */
+function renderEdit() {
+  const box = $("eliste"); box.textContent = "";
+  for (const g of habits()) {
+    const row = document.createElement("div"); row.className = "erow";
+    const ic = document.createElement("input"); ic.type = "text"; ic.className = "icin"; ic.value = g.i; ic.maxLength = 4; ic.setAttribute("aria-label", "Symbol für " + g.n);
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = g.n; nm.maxLength = 40; nm.setAttribute("aria-label", "Name");
+    ic.addEventListener("change", () => upd(g.id, {i: ic.value.trim() || "⭐"}));
+    nm.addEventListener("change", () => upd(g.id, {n: nm.value.trim() || g.n}));
+    const del = document.createElement("button"); del.type = "button"; del.className = "btn small"; del.textContent = "Entfernen";
+    del.addEventListener("click", () => {
+      if (del.dataset.sicher) { save(habits().filter(x => x.id !== g.id)); return; }
+      del.dataset.sicher = "1"; del.textContent = "Sicher?";
+      setTimeout(() => { delete del.dataset.sicher; del.textContent = "Entfernen"; }, 3000);
+    });
+    const fb = document.createElement("div"); fb.className = "farben";
+    for (const f of GW.FARBEN) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "c-" + f;
+      b.setAttribute("aria-label", "Farbe " + f); b.setAttribute("aria-pressed", g.f === f ? "true" : "false");
+      b.addEventListener("click", () => upd(g.id, {f}));
+      fb.appendChild(b);
+    }
+    row.append(ic, nm, del, document.createElement("span"), fb);
+    box.appendChild(row);
+  }
+  $("trRow").hidden = habits().some(g => g.id === "training");
+}
+function upd(id, patch) { save(habits().map(x => x.id === id ? Object.assign({}, x, patch) : x)); }
+function save(l) { liste = l.map(x => Object.assign({}, x)); render(); Konto.put(LISTE, {liste}); }
+function neu(nameEl, icEl) {
+  const n = nameEl.value.trim(); if (!n) { nameEl.focus(); return; }
+  const l = habits(), id = GW.neueId(n, l.map(x => x.id));
+  save(l.concat([{id, n, i: icEl.value.trim() || "⭐", f: GW.FARBEN[l.length % GW.FARBEN.length]}]));
+  wahl = id; nameEl.value = ""; render();
+}
+function training() { if (!habits().some(g => g.id === "training")) save(habits().concat([Object.assign({}, GW.TRAINING)])); }
+
+function render() {
+  const leer = !habits().length && !gevtAn;
+  $("leer").hidden = !leer; $("inhalt").hidden = leer;
+  if (leer) return;
+  renderHeute(); renderMonat(); renderPicks(); renderJahr(); renderEdit(); renderGevt();
+}
+function show(v) { for (const x of ["monat", "jahr"]) { $("tab-" + x).setAttribute("aria-selected", x === v ? "true" : "false"); $("view-" + x).hidden = x !== v; } }
+
+$("tab-monat").addEventListener("click", () => show("monat"));
+$("tab-jahr").addEventListener("click", () => show("jahr"));
+$("mPrev").addEventListener("click", () => { if (--mMon < 0) { mMon = 11; mJahr--; } renderMonat(); });
+$("mNext").addEventListener("click", () => { if (++mMon > 11) { mMon = 0; mJahr++; } renderMonat(); });
+$("prev").addEventListener("click", () => { jahrSicht--; renderJahr(); });
+$("next").addEventListener("click", () => { jahrSicht++; renderJahr(); });
+$("neu").addEventListener("click", () => neu($("neuN"), $("neuIc")));
+$("neu0").addEventListener("click", () => neu($("neuN0"), $("neuIc0")));
+$("neuN").addEventListener("keydown", e => { if (e.key === "Enter") $("neu").click(); });
+$("neuN0").addEventListener("keydown", e => { if (e.key === "Enter") $("neu0").click(); });
+$("tr").addEventListener("click", training);
+$("tr0").addEventListener("click", training);
+Konto.onState(s => { const el = $("store"); el.dataset.state = s; el.textContent = s === "db" ? "Im Konto gespeichert" : "Gerade nur auf diesem Gerät gespeichert"; });
+
+function apply(docs) {
+  for (const [p, v] of Object.entries(docs)) {
+    if (p === SET) settings = Object.assign({}, v || {});
+    else if (p === LISTE) liste = v && Array.isArray(v.liste) ? v.liste : [];
+    else if (p.startsWith(TRAIN)) train[p.slice(TRAIN.length)] = {done: !!(v && v.done)};
+    else if (p.startsWith(JAHR) && /^\d{4}$/.test(p.slice(JAHR.length))) marks[p.slice(JAHR.length)] = v || {};
+  }
+}
+/* Voreinstellung per Link: #neu=🪵~Holzpuppe|🥋~BCD legt fehlende Gewohnheiten an (Symbol~Name, Symbol optional). */
+function vorlageAusLink() {
+  const m = location.hash.match(/^#neu=(.+)$/);
+  if (!m) return;
+  let l = habits().slice();
+  for (const teil of decodeURIComponent(m[1]).split("|")) {
+    const [a, b] = teil.includes("~") ? teil.split("~") : ["⭐", teil];
+    const n = (b || "").trim().slice(0, 40);
+    if (!n || l.some(g => g.n.toLowerCase() === n.toLowerCase())) continue;
+    l.push({id: GW.neueId(n, l.map(x => x.id)), n, i: (a || "⭐").trim().slice(0, 4) || "⭐", f: GW.FARBEN[l.length % GW.FARBEN.length]});
+  }
+  history.replaceState(null, "", location.pathname);
+  if (l.length !== habits().length) save(l);
+}
+/* ---------- GEVT heute (nur für Konten mit Rolle admin in gevt_members, also Ralf) ----------
+   Ralf (2026-11-19, abends geändert): Training = Form, Holzpuppe, Allein üben mit einem Haken; Nachdenken ist eine eigene Karte mit Haken gevt-denk.
+   Davor: drei Aufgaben pro Tag aus verschiedenen Bereichen (Form, Nachdenken über ein Prinzip, eine Übung
+   aus Notizen/Masterclass/Videos), ein einziger Haken, Aufgabe oben, Erläuterung zum Ausklappen, Anzahl per Würfel,
+   Wiederholung durch Rotation (seltenstes Thema zuerst) und Zählung. Texte kommen über die Edge Function gevt-ask.
+   Tagesdokument gewohnheiten/gevt3.<datum> = {form|denk|frei: {thema, aufgabe, erklaerung, stufe, quellen, anzahl, versuch}}.
+   Der Haken ist die Gewohnheit gevt-aufgabe (auch per Uhr). Doppelmesser (seit 2026-11-25) hat eine eigene Karte mit Haken gevt-messer. */
+const GEVT_ID = "gevt-aufgabe", DENK_ID = "gevt-denk", MESSER_ID = "gevt-messer", GEVT3 = "gewohnheiten/gevt3.", GB = GW.GEVT_BEREICHE, GR = GW.GEVT_REIHE, GA = GW.GEVT_ALLE;
+const hakenId = b => b === "denk" ? DENK_ID : b === "messer" ? MESSER_ID : GEVT_ID;
+let gevtAn = false, gevtTag = {};
+const gevtDocs = {}, gevtBusy = {};
+const ohneFett = t => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1");
+// Bis 19.11.2026 gehörte Nachdenken zum Trainingshaken, diese Tage zählen weiter mit.
+const gevtStat = () => GW.gevtStatistik(gevtDocs, (d, b) => isDone(hakenId(b), d) || (b === "denk" && d <= "2026-11-19" && isDone(GEVT_ID, d)));
+function gevtSpeichern() { const key = iso(heute()); gevtDocs[key] = gevtTag; Konto.put(GEVT3 + key, gevtTag); }
+function gevtListe() {
+  // Ein Haken für alle drei: gevt-aufgabe bleibt, gevt-form (alter zweiter Haken) fällt aus der Liste, die Punkte bleiben gespeichert.
+  let l = habits().filter(g => g.id !== "gevt-form"), geaendert = l.length !== habits().length;
+  if (!l.some(g => g.id === GEVT_ID)) { l = l.concat([{id: GEVT_ID, n: "GEVT-Aufgaben", i: "🥋", f: "dusk"}]); geaendert = true; }
+  if (!l.some(g => g.id === DENK_ID)) { l = l.concat([{id: DENK_ID, n: "Nachdenken", i: "💭", f: "gold"}]); geaendert = true; }
+  if (!l.some(g => g.id === MESSER_ID)) { l = l.concat([{id: MESSER_ID, n: "Doppelmesser", i: "🔪", f: "dusk"}]); geaendert = true; }
+  if (geaendert) save(l);
+}
+function gevtFrage(b, thema) {
+  const form = " Antworte so: Nach der STUFE-Zeile eine Zeile, die mit „AUFGABE:“ beginnt, höchstens 15 Wörter, ohne Anzahl (die würfle ich selbst). Danach die Erläuterung in 60 bis 120 Wörtern, die die Aufgabe nicht noch einmal wiederholt, dann QUELLEN.";
+  // Keine Doppelungen: die anderen Aufgaben von heute und die letzten Aufgaben dieses Bereichs mitschicken.
+  const heuteAndere = GA.filter(x => x !== b && gevtTag[x] && gevtTag[x].aufgabe).map(x => gevtTag[x].aufgabe);
+  const frueher = GW.gevtFrueher(gevtDocs, b, iso(heute()), 12).concat(gevtTag[b] && gevtTag[b].vorher || []);
+  const nicht = heuteAndere.concat(frueher);
+  const ohne = nicht.length ? " Wichtig: etwas anderes als diese bisherigen Aufgaben, weder dieselbe Übung noch derselbe Punkt: " + nicht.map(x => "„" + ohneFett(x) + "“").join("; ") + "." : "";
+  if (b === "form") return "Gib mir für heute eine Aufgabe zur Form " + thema + " aus meiner Wissensdatenbank: einen bestimmten Abschnitt oder Punkt, auf den ich beim Durchlaufen der Form heute besonders achte." + ohne + form;
+  if (b === "denk") return "Gib mir für heute eine Nachdenk-Aufgabe zum Prinzip „" + thema + "“ aus meiner Wissensdatenbank: eine Frage oder einen Gedanken von Sifu Göksel oder aus meinen Notizen, über den ich heute ein paar Minuten nachdenke." + ohne + form;
+  if (b === "messer") return "Ich übe mit dem Doppelmesser (Baat Jaam Dao) diese 8 Solodrills: " + GB.messer.themen.join("; ") + ". Heute ist " + thema + " der Schwerpunkt. Gib mir aus meiner Wissensdatenbank (Notizen, Masterclass, Videos) einen bestimmten Punkt, auf den ich bei diesem Drill heute besonders achte, allein ohne Partner. Nimm die Namen der Drills genau so, wie sie hier stehen." + ohne +
+    " Antworte so: Nach der STUFE-Zeile eine Zeile, die mit „AUFGABE:“ beginnt, höchstens 15 Wörter, ohne Anzahl (die würfle ich selbst). Danach die Erläuterung in 60 bis 120 Wörtern zu diesem Drill, die die Aufgabe nicht noch einmal wiederholt und keine Liste der Drills enthält (die zeige ich selbst), dann QUELLEN.";
+  if (b === "puppe") return "Such aus meiner Wissensdatenbank (Notizen, Masterclass, Videos) eine Übung an der Holzpuppe zum Thema " + thema + ", die ich heute allein an meiner Holzpuppe mache. Die Übung muss sich zählen lassen, höchstens 10 Wiederholungen." + ohne + form;
+  return "Such aus meiner Wissensdatenbank (Notizen, Masterclass, Videos) eine Übung zum Thema " + thema + ", die ich heute allein ohne Partner machen kann, also in der Luft, im Stand, mit Schritten oder am Wandsack. Keine Partnerübung, kein Chi Sao, kein Lat Sao. Die Übung muss sich zählen lassen, höchstens 10 Wiederholungen." + ohne + form;
+}
+function gevtTeil(b) {
+  const el = document.querySelector('.gv3[data-b="' + b + '"]');
+  if (!el.firstChild) {
+    el.innerHTML = '<div class="kopf"><span></span><span class="th"></span></div><div class="auf"><p></p><div class="zahl" hidden><b></b><small></small></div><button type="button" class="btn wurf">🎲 Anzahl</button></div>' +
+      '<details><summary>Erläuterung</summary><span class="stufe" hidden></span><p class="erk"></p><p class="src" hidden></p><button type="button" class="btn small neu">Andere Aufgabe</button></details>';
+    el.querySelector(".kopf span").textContent = GB[b].icon + " " + GB[b].titel;
+    if (b === "messer") {  // Die 8 Solodrills stehen fest (Ralfs Korrektur) und erscheinen immer in der Erläuterung, der heutige hervorgehoben.
+      const ol = document.createElement("ol"); ol.className = "drills";
+      for (const d of GB.messer.themen) { const li = document.createElement("li"); li.textContent = d.replace(/^Drill \d+: /, ""); li.dataset.t = d; ol.appendChild(li); }
+      const h = document.createElement("p"); h.className = "drillsKopf"; h.textContent = "Die 8 Solodrills";
+      el.querySelector(".erk").after(h, ol);
+    }
+    el.querySelector(".wurf").addEventListener("click", () => { gevtWurf(b); gevtSpeichern(); renderGevt(); });
+    el.querySelector(".neu").addEventListener("click", () => gevtHolen(b, true));
+  }
+  return el;
+}
+function gevtWurf(b) {
+  const a = gevtTag[b] || (gevtTag[b] = {});
+  if (!a.anzahl) a.anzahl = GW.wuerfel(GB[b].min, GB[b].max);
+}
+function renderGevt() {
+  const el = $("gevt"); el.hidden = !gevtAn; $("gevtDenk").hidden = !gevtAn; $("gevtMesser").hidden = !gevtAn; if (!gevtAn) return;
+  const st = gevtStat();
+  for (const b of GA) {
+    const a = gevtTag[b] || {}, t = gevtTeil(b), z = a.thema && st[b][a.thema], heuteKey = iso(heute());
+    const vorher = z ? z.tage - (z.zuletzt === heuteKey ? 1 : 0) : 0;
+    t.querySelector(".th").textContent = a.thema ? a.thema + (vorher ? " · " + (vorher + 1) + ". Mal" : " · zum ersten Mal") : "";
+    if (gevtBusy[b]) { t.querySelector(".neu").disabled = true; continue; }
+    t.querySelector(".auf p").textContent = a.aufgabe ? ohneFett(a.aufgabe) : a.fehler ? "Ließ sich gerade nicht holen. Unter Erläuterung „Andere Aufgabe“ tippen." : "Ich suche dir eine Aufgabe aus deiner Wissensdatenbank …";
+    const zahl = t.querySelector(".zahl"), wurf = t.querySelector(".wurf");
+    zahl.hidden = !a.anzahl; wurf.hidden = !!a.anzahl;
+    if (a.anzahl) { zahl.querySelector("b").textContent = a.anzahl; zahl.querySelector("small").textContent = GW.einheit(b, a.anzahl); }
+    for (const li of t.querySelectorAll(".drills li")) li.classList.toggle("heute", li.dataset.t === a.thema);
+    const sf = t.querySelector(".stufe"); sf.hidden = !a.stufe; sf.textContent = a.stufe || "";
+    t.querySelector(".erk").textContent = ohneFett(a.erklaerung || "");
+    const sr = t.querySelector(".src"); sr.hidden = !a.quellen; sr.textContent = a.quellen ? "Quellen:\n" + a.quellen : "";
+    t.querySelector(".neu").disabled = false;
+  }
+  const done = isDone(GEVT_ID, iso(heute())), btn = $("gvDone");
+  btn.setAttribute("aria-pressed", done ? "true" : "false");
+  btn.textContent = done ? "✓ Heute erledigt" : "Alle drei erledigt";
+  btn.title = done ? "Nochmal tippen nimmt den Haken zurück" : "";
+  const s = GW.serie(k => isDone(GEVT_ID, k), heute());
+  $("gvStand").textContent = s ? "🔥 " + s + (s === 1 ? " Tag" : " Tage") : "";
+  const dd = isDone(DENK_ID, iso(heute())), db = $("gdDone");
+  db.setAttribute("aria-pressed", dd ? "true" : "false");
+  db.textContent = dd ? "✓ Heute nachgedacht" : "Nachgedacht";
+  db.title = dd ? "Nochmal tippen nimmt den Haken zurück" : "";
+  const sd = GW.serie(k => isDone(DENK_ID, k), heute());
+  $("gdStand").textContent = sd ? "🔥 " + sd + (sd === 1 ? " Tag" : " Tage") : "";
+  const md = isDone(MESSER_ID, iso(heute())), mb = $("gmDone");
+  mb.setAttribute("aria-pressed", md ? "true" : "false");
+  mb.textContent = md ? "✓ Heute geübt" : "Doppelmesser erledigt";
+  mb.title = md ? "Nochmal tippen nimmt den Haken zurück" : "";
+  const sm = GW.serie(k => isDone(MESSER_ID, k), heute());
+  $("gmStand").textContent = sm ? "🔥 " + sm + (sm === 1 ? " Tag" : " Tage") : "";
+  renderGevtStat(st);
+}
+function renderGevtStat(st) {
+  const box = $("gvStat"); box.textContent = "";
+  for (const b of GA) {
+    const h = document.createElement("h4"); h.textContent = GB[b].icon + " " + GB[b].titel; box.appendChild(h);
+    const tab = document.createElement("table");
+    for (const thema of GB[b].themen) {
+      const z = st[b][thema], tr = document.createElement("tr");
+      tr.innerHTML = '<td></td><td class="n"></td>';
+      tr.children[0].textContent = thema;
+      tr.children[1].textContent = z ? z.tage + "×, " + z.summe + " " + GW.einheit(b, z.summe) + ", zuletzt " + parse(z.zuletzt).toLocaleDateString("de-DE", {day: "numeric", month: "numeric"}) : "noch nie";
+      tab.appendChild(tr);
+    }
+    box.appendChild(tab);
+  }
+}
+async function gevtHolen(b, neu) {
+  if (gevtBusy[b]) return;
+  const c = window.SR_CONFIG || {}, sb = Konto.sb, alt = gevtTag[b] || {}, t = gevtTeil(b);
+  const versuch = neu ? (alt.versuch || 0) + 1 : 0, thema = GW.gevtNaechstes(b, GW.gevtStatistik(gevtDocs, d => d !== iso(heute())), versuch);
+  gevtBusy[b] = true;
+  gevtTag[b] = {thema, versuch, anzahl: alt.anzahl || 0, vorher: (alt.vorher || []).concat(alt.aufgabe ? [alt.aufgabe] : []).slice(-5)};
+  t.querySelector(".th").textContent = thema;
+  t.querySelector(".auf p").textContent = "Ich suche dir eine Aufgabe aus deiner Wissensdatenbank …";
+  t.querySelector(".neu").disabled = true;
+  try {
+    const s = await sb.auth.getSession(), tok = s.data.session && s.data.session.access_token;
+    const r = await fetch(c.supabaseUrl + "/functions/v1/gevt-ask", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + tok, apikey: c.supabaseAnonKey}, body: JSON.stringify({action: "ask", frage: gevtFrage(b, thema), verlauf: []})});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", answer = "";
+    for (;;) {
+      const x = await reader.read(); if (x.done) break;
+      buf += dec.decode(x.value, {stream: true});
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1); if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.d) answer += ev.d;
+        if (ev.fehler) throw new Error(ev.fehler);
+      }
+    }
+    if (!answer.trim()) throw new Error("leer");
+    Object.assign(gevtTag[b], GW.gevtZerlegen(answer), {erstellt: new Date().toISOString()});
+  } catch (e) {
+    gevtTag[b] = alt.aufgabe ? alt : {thema, versuch, anzahl: alt.anzahl || 0, fehler: true};
+  }
+  gevtBusy[b] = false;
+  if (!gevtTag[b].fehler) gevtSpeichern();
+  renderGevt();
+}
+$("gvDone").addEventListener("click", async () => {
+  gevtListe();
+  const key = iso(heute());
+  if (!isDone(GEVT_ID, key)) { for (const b of GR) if (gevtTag[b] && gevtTag[b].thema) gevtWurf(b); gevtSpeichern(); }
+  await toggle(GEVT_ID, key);
+  renderGevt();
+});
+$("gdDone").addEventListener("click", async () => {
+  gevtListe();
+  const key = iso(heute());
+  if (!isDone(DENK_ID, key) && gevtTag.denk && gevtTag.denk.thema) { gevtWurf("denk"); gevtSpeichern(); }
+  await toggle(DENK_ID, key);
+  renderGevt();
+});
+$("gmDone").addEventListener("click", async () => {
+  gevtListe();
+  const key = iso(heute());
+  if (!isDone(MESSER_ID, key) && gevtTag.messer && gevtTag.messer.thema) { gevtWurf("messer"); gevtSpeichern(); }
+  await toggle(MESSER_ID, key);
+  renderGevt();
+});
+/* Erläuterung und Solo-Drills zum Doppelmesser (Ralf, 2026-11-25): fester Text, nicht von der Wissensdatenbank erzeugt.
+   Der Inhalt liegt nur im Konto (gewohnheiten/gevt-messer-info = {text, stand}), nie im öffentlichen Repo; in der Karte bearbeitbar. */
+const MESSER_INFO = "gewohnheiten/gevt-messer-info";
+let messerInfo = null;
+function renderMesserInfo() {
+  const t = messerInfo && messerInfo.text;
+  $("gmInfoText").textContent = t || "Noch keine Erläuterung eingetragen. Über „Bearbeiten“ eintragen.";
+  $("gmInfoText").hidden = !$("gmInfoForm").hidden;
+}
+$("gmInfoEdit").addEventListener("click", () => {
+  $("gmInfoTa").value = (messerInfo && messerInfo.text) || ""; $("gmInfoForm").hidden = false; $("gmInfoEdit").hidden = true; renderMesserInfo(); $("gmInfoTa").focus();
+});
+function messerInfoZu() { $("gmInfoForm").hidden = true; $("gmInfoEdit").hidden = false; renderMesserInfo(); }
+$("gmInfoAbbr").addEventListener("click", messerInfoZu);
+$("gmInfoSave").addEventListener("click", async () => {
+  messerInfo = {text: $("gmInfoTa").value.trim(), stand: new Date().toISOString()};
+  messerInfoZu(); await Konto.put(MESSER_INFO, messerInfo);
+});
+async function gevtStart(docs) {
+  const sb = Konto.sb; if (!sb || !Konto.user) return;
+  try {
+    const r = await sb.from("gevt_members").select("role").eq("user_id", Konto.user.id).maybeSingle();
+    gevtAn = !!(r.data && r.data.role === "admin");
+  } catch (e) { gevtAn = false; }
+  if (!gevtAn) { if (ANSICHT === "vt") $("vtLeer").hidden = false; return; }
+  for (const [p, v] of Object.entries(docs)) if (p.startsWith(GEVT3) && v) gevtDocs[p.slice(GEVT3.length)] = v;
+  messerInfo = docs[MESSER_INFO] || null; renderMesserInfo();
+  const key = iso(heute());
+  gevtTag = Object.assign({}, gevtDocs[key] || {});
+  gevtListe();
+  render();
+  // Alte Tage mit zu großer Anzahl oder einem Thema, das es nicht mehr gibt (z. B. Partnerübung), werden angepasst.
+  let neuHolen = [];
+  for (const b of GA) {
+    const a = gevtTag[b]; if (!a) continue;
+    if (a.anzahl > GB[b].max) { a.anzahl = GB[b].max; gevtSpeichern(); }
+    if (a.thema && !GB[b].themen.includes(a.thema) && !isDone(hakenId(b), key)) neuHolen.push(b);
+  }
+  render();
+  for (const b of GA) if (!gevtTag[b] || !gevtTag[b].aufgabe || neuHolen.includes(b)) await gevtHolen(b, false);
+}
+
+/* ---------- Apple Watch: Uhr-Schlüssel für den Kurzbefehl (Edge Function gewohnheiten-uhr) ---------- */
+const UHR_FN = () => ((window.SR_CONFIG || {}).supabaseUrl || "") + "/functions/v1/gewohnheiten-uhr";
+for (const el of document.querySelectorAll(".uhrUrl")) el.textContent = UHR_FN() + (el.dataset.zusatz || "");
+function uhrMsg(t) { const el = $("uhrMsg"); el.hidden = !t; el.textContent = t || ""; }
+$("uhrNeu").addEventListener("click", async () => {
+  const sb = Konto.sb, c = window.SR_CONFIG || {};
+  if (!sb || !Konto.user) { uhrMsg("Dafür musst du im Portal angemeldet sein."); return; }
+  $("uhrNeu").disabled = true; uhrMsg("Erzeuge Schlüssel …");
+  try {
+    const s = await sb.auth.getSession(), tok = s.data.session && s.data.session.access_token;
+    const r = await fetch(UHR_FN(), {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + tok, apikey: c.supabaseAnonKey}, body: JSON.stringify({action: "schluessel"})});
+    const j = await r.json();
+    if (!r.ok || !j.schluessel) throw new Error(j.error || r.status);
+    $("uhrK").textContent = j.schluessel; $("uhrKey").hidden = false;
+    uhrMsg("Neuer Schlüssel. Jetzt kopieren und in den Kurzbefehl einsetzen, er wird nur einmal angezeigt.");
+  } catch (e) { uhrMsg("Hat nicht geklappt (" + e.message + "). Später noch einmal versuchen."); }
+  $("uhrNeu").disabled = false;
+});
+$("uhrCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("uhrK").textContent); $("uhrCopy").textContent = "Kopiert ✓"; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($("uhrK")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+});
+/* Punkte von der Uhr übernehmen, wenn die Seite wieder in den Vordergrund kommt. */
+let zuletzt = Date.now();
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || Date.now() - zuletzt < 5000) return;
+  zuletzt = Date.now();
+  const [b, c] = await Promise.all([Konto.list(TRAIN), Konto.list("gewohnheiten/")]);
+  apply(Object.assign({}, b, c)); render();
+});
+
+window.addEventListener("hashchange", () => { vorlageAusLink(); render(); });
+if (location.hash === "#jahr") show("jahr");
+$("inhalt").hidden = true;
+(async () => {
+  const u = await Konto.init();
+  if (!u) $("gate").hidden = false;
+  const [a, b, c] = await Promise.all([Konto.list(SET), Konto.list(TRAIN), Konto.list("gewohnheiten/")]);
+  apply(Object.assign({}, a, b, c));
+  vorlageAusLink();
+  render();
+  gevtStart(c);
+})();
+/* Beim Zurückkehren zur Seite neu laden, damit Punkte von der Uhr oder einem anderen Gerät sofort zu sehen sind. */
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !Konto.user) return;
+  const [b, c] = await Promise.all([Konto.list(TRAIN), Konto.list(JAHR)]);
+  apply(Object.assign({}, b, c));
+  render();
+});
+</script>
+</body>
+</html>
