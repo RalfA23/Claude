@@ -21,8 +21,9 @@
   function img(src) { var i = new Image(); i.src = src; return i; }
 
   function create(canvas, game, theme, opts) {
-    var c = canvas.getContext("2d"), T = {}, w = game.w, def = game.def, g = game;
+    var c = canvas.getContext("2d"), T = {failed: !canvas.getContext}, w = game.w, def = game.def, g = game;
     var A = {bg: img("art/orbit9-bg.jpg"), ramps: img("art/orbit9-rampen.webp"), r0: img("art/orbit9-r0.webp"), r1: img("art/orbit9-r1.webp")};
+    A.bg.onerror = A.ramps.onerror = function () { T.failed = true; };
     var dpr = Math.min(2, root.devicePixelRatio || 1), cw = 360, ch = 640, top = 0, vh = 600, sc = 0.5, ox = 0, oy = 0;
     var rob = [{anim: "idle", t: 0, hit: 0}, {anim: "idle", t: 0, hit: 0}], cool = 0;
     T.cw = cw; T.top = 0; T.vh = vh;

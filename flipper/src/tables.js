@@ -3,8 +3,8 @@
 (function (root) {
   "use strict";
   var F = typeof module !== "undefined" && module.exports ? require("./engine.js") : root.Flipper;
-  // Zweite Rampe und Statuen gibt es nur in der Bildansicht (?bild); der jetzige Tisch bleibt so, wie er ist
-  var BILD = typeof location !== "undefined" && /[?&]bild\b/.test(location.search);
+  // Orbit 9 hat in der Bildansicht (Standard im Browser) eine zweite Rampe und zwei Statuen; ?3d oder ?alt zeigt die alte Ansicht
+  var BILD = typeof location !== "undefined" && !/[?&](3d|2d|alt)\b/.test(location.search);
 
   var BASE_TEXTS = {
     multiball: "MULTIBALL", jackpot: "JACKPOT", superjackpot: "SUPER JACKPOT", save: "KUGEL GERETTET", tilt: "TILT",

@@ -197,7 +197,7 @@
     var gl = document.getElementById("gl");
     if (this.T3) { try { this.T3.dispose(); } catch (e) {} this.T3 = null; }
     if (gl) gl.hidden = true;
-    var bild = root.FlipperBild && /[?&]bild\b/.test(location.search) && game.def.id === "weltraum";
+    var bild = root.FlipperBild && !this.noBild && !/[?&](3d|alt)\b/.test(location.search) && game.def.id === "weltraum";
     if (!gl || !(bild || root.Flipper3D) || this.cv.id !== "cv" || /[?&]2d\b/.test(location.search)) return;
     try {
       gl.hidden = false;
@@ -565,6 +565,7 @@
 
   // 3D: Punktedisplay und Texte als 2D-Schicht, der Tisch kommt aus three.js
   RP.draw3d = function (dt) {
+    if (this.T3.failed) { this.noBild = true; this.init3d(this.g); this.resize(); return this.draw(dt); } // Bildansicht lädt nicht: bisherige Ansicht
     var c = this.c, g = this.g, T = this.T3, th = this.th, t = (this.t += dt), self = this;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     var k = this.s * this.dpr, sh = this.shake > 0 ? this.shake : 0; if (sh) this.shake = Math.max(0, this.shake - dt * 40);
