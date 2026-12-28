@@ -13,7 +13,7 @@
       var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
       master = ctx.createGain(); master.gain.value = 0.8; master.connect(comp); comp.connect(ctx.destination);
       sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
-      musBus = ctx.createGain(); musBus.gain.value = 0.22; musBus.connect(master);
+      musBus = ctx.createGain(); musBus.gain.value = 0.1; musBus.connect(master);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -104,6 +104,28 @@
       jackpot: function () { [0, 4, 7, 12, 16, 19, 24].forEach(function (s, i) { tone(N(24 + s), 0.8, "sine", 0.08, 0, i * 0.06); }); },
       drain: function () { [12, 7, 4, 0].forEach(function (s, i) { tone(N(12 + s), 1, "sine", 0.1, 0, i * 0.25, 0, 0.05); }); }
     },
+    pinball: {
+      // Echter Flipper: Magnetschlag, Metallklack und Glockenspiel wie bei den alten Elektromechanik-Geräten
+      bumper: function () {
+        noise(0.025, 2600, 0.3, "bandpass", 1.2); tone(190, 0.09, "sine", 0.55, 55);
+        bell(N(36 + [0, 4, 7, 9][Math.floor(Math.random() * 4)]), 0.22, 0.01, 0.9);
+      },
+      sling: function () { noise(0.02, 4200, 0.32, "highpass"); tone(130, 0.1, "sine", 0.6, 45); tone(520, 0.05, "square", 0.08, 260, 0.01); },
+      drop: function () { noise(0.05, 1500, 0.35, "bandpass", 2); tone(300, 0.07, "triangle", 0.3, 120); bell(N(31), 0.1, 0.03, 0.5); },
+      bank: function () { noise(0.2, 900, 0.3, "bandpass", 1); [0, 4, 7, 12].forEach(function (x, i) { bell(N(28 + x), 0.18, 0.06 + i * 0.11, 1.4); }); thunk(80); },
+      standup: function () { noise(0.015, 3800, 0.3, "bandpass", 3); tone(1050, 0.12, "sine", 0.12, 900); },
+      spin: function () { noise(0.012, 3000, 0.14, "bandpass", 4); tone(2100 + Math.random() * 200, 0.02, "square", 0.025); },
+      lane: function () { noise(0.012, 3000, 0.1, "bandpass", 3); bell(N(40), 0.13, 0, 0.5); },
+      lanes: function () { [0, 4, 7, 12].forEach(function (x, i) { bell(N(36 + x), 0.17, i * 0.1, 1); }); },
+      ramp: function () { noise(0.5, 700, 0.18, "bandpass", 3, 0, 2500); [0, 4, 7, 12, 16].forEach(function (x, i) { bell(N(31 + x), 0.12, 0.15 + i * 0.06, 0.8); }); },
+      rampEnter: function () { noise(0.5, 400, 0.22, "bandpass", 2, 0, 1800); tone(180, 0.3, "triangle", 0.1, 90); },
+      saucer: function () { noise(0.04, 1200, 0.3, "lowpass"); tone(95, 0.15, "sine", 0.6, 40); bell(N(19), 0.14, 0.08, 1.3); },
+      eject: function () { tone(120, 0.08, "sine", 0.5, 50); noise(0.05, 2500, 0.3, "highpass"); tone(900, 0.15, "triangle", 0.12, 300, 0.02); },
+      mover: function () { noise(0.03, 3500, 0.25, "bandpass", 3); bell(N(43), 0.14, 0, 0.6); tone(160, 0.08, "sine", 0.4, 70); },
+      multiball: function () { [0, 4, 7, 12, 7, 12, 16, 19, 24].forEach(function (s, i) { bell(N(24 + s), 0.16, i * 0.1, 1); }); thunk(70); },
+      jackpot: function () { for (var i = 0; i < 9; i++) bell(N(31 + [0, 4, 7, 12][i % 4]), 0.15, i * 0.06, 0.7); thunk(60); },
+      drain: function () { noise(0.5, 500, 0.2, "bandpass", 1, 0, 120); [12, 7, 3, 0].forEach(function (x, i) { bell(N(x), 0.15, 0.1 + i * 0.25, 1.4); }); }
+    },
     synth: {
       bumper: function () { tone(1400 + Math.random() * 500, 0.14, "square", 0.08, 180); },
       sling: function () { tone(900, 0.09, "sawtooth", 0.07, 2400); },
@@ -152,10 +174,10 @@
     hurryTick: function () { tone(1800, 0.02, "square", 0.03); },
     frenzy: function () { for (var i = 0; i < 6; i++) tone(N(30 + i * 2), 0.08, "sawtooth", 0.06, 0, i * 0.05); },
     addaball: function () { tone(N(19), 0.12, "square", 0.08); tone(N(26), 0.12, "square", 0.08, 0, 0.1); tone(N(31), 0.25, "square", 0.08, 0, 0.2); },
-    flip: function () { thunk(); }, flipDown: function () { noise(0.03, 500, 0.06); },
-    pull: function () { noise(0.6, 200, 0.06, "bandpass", 3, 0, 900); },
-    launch: function (e) { noise(0.12, 900, 0.3, "lowpass"); tone(160, 0.25, "triangle", 0.15 + e.power * 0.1, 60); },
-    wall: function (e) { noise(0.03, 1800, Math.min(0.12, e.v / 8000), "bandpass", 2); },
+    flip: function () { noise(0.03, 700, 0.4, "lowpass"); tone(120, 0.08, "sine", 0.7, 45); noise(0.012, 3200, 0.2, "bandpass", 2); }, flipDown: function () { noise(0.02, 2200, 0.14, "bandpass", 2); tone(200, 0.04, "sine", 0.15, 120); },
+    pull: function () { for (var i = 0; i < 6; i++) noise(0.012, 2500, 0.1, "bandpass", 4, i * 0.1); },
+    launch: function (e) { noise(0.15, 1100, 0.4, "lowpass"); tone(150, 0.12, "sine", 0.55, 50); tone(420, 0.35, "triangle", 0.1 + e.power * 0.1, 140); noise(0.02, 3500, 0.25, "highpass"); },
+    wall: function (e) { noise(0.03, 2200, Math.min(0.25, e.v / 4000), "bandpass", 2.5); tone(1400, 0.04, "sine", Math.min(0.08, e.v / 9000), 900); },
     clack: function () { noise(0.025, 3500, 0.12, "bandpass", 3); },
     nudge: function () { noise(0.12, 120, 0.4, "lowpass"); },
     tiltWarn: function () { tone(110, 0.4, "sawtooth", 0.1); tone(116, 0.4, "sawtooth", 0.1); },
@@ -241,7 +263,21 @@
   }
   function stopMusic() { if (seqTimer) clearInterval(seqTimer); seqTimer = 0; }
 
+  // Kugelrollen: Dauerrauschen, dessen Lautstärke und Höhe der Kugelgeschwindigkeit folgen
+  var roll = null;
+  function setRoll(v) {
+    if (!on || !ctx) { if (roll) roll.g.gain.value = 0; return; }
+    if (!roll) {
+      var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; s.loop = true; fl.type = "bandpass"; fl.Q.value = 0.8; g.gain.value = 0;
+      s.connect(fl); fl.connect(g); g.connect(sfxBus); s.start(); roll = {g: g, f: fl};
+    }
+    var k = Math.max(0, Math.min(1, (v - 150) / 1800)), t = now();
+    roll.g.gain.setTargetAtTime(k * 0.07, t, 0.05); roll.f.frequency.setTargetAtTime(250 + k * 900, t, 0.05);
+  }
+
   root.FlipperSound = {
+    roll: setRoll,
     unlock: function () { if (on) ensure(); },
     setTable: function (theme) { style = theme.sound || "chime"; musicStyle = theme.music || null; if (seqTimer) startMusic(); },
     setOn: function (v) { on = v; if (!v) stopMusic(); else { ensure(); if (musicOn) startMusic(); } },

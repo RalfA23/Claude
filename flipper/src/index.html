@@ -76,8 +76,8 @@ kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.85em
 
   <div class="overlay" id="menu">
     <div class="inner">
-      <h2>Welcher Tisch?</h2>
-      <p class="lede">Fünf Tische mit eigener Kunst, eigenen Klängen und eigenen Missionen. Drei Kugeln pro Spiel, Rekorde werden in deinem Konto gespeichert.</p>
+      <h2>Orbit 9</h2>
+      <p class="lede">Der Weltraum-Tisch mit Planeten-Schwerkraft, schwarzem Loch und Wurmloch. Drei Kugeln pro Spiel, Rekorde werden in deinem Konto gespeichert.</p>
       <div class="tables" id="tables"></div>
       <div class="help">
         <div><b>Am Handy</b>Linke Bildschirmhälfte tippen bewegt den linken Flipper, rechte Hälfte den rechten. Zum Abschießen rechts halten und loslassen: je länger, desto kräftiger. ⇡ oben rüttelt den Tisch.</div>
@@ -257,6 +257,8 @@ kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.85em
       game.update(gdt);
       game.drainEvents().forEach(function (e) { rend.handle(e); S.play(e); buzz(e); if (e.type === "gameover") setTimeout(gameOver, 1600); });
     }
+    var vmax = 0; if (running && !paused && game) game.balls.forEach(function (b) { if (!b.held && !b.ramp) vmax = Math.max(vmax, Math.hypot(b.vx, b.vy)); });
+    S.roll(running && !paused ? vmax : 0);
     rend.draw(running && !paused ? dt : 0);
   }
 
@@ -325,7 +327,7 @@ kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.85em
 
   var hashId = location.hash.slice(1);
   showMenu();
-  if (F.TABLES[hashId]) start(hashId);
+  if (hashId) start("weltraum"); // alte Adressen (#comic usw.) führen zu Orbit 9
   requestAnimationFrame(function (t) { lastT = t; frame(t); });
   initStore();
 })();
