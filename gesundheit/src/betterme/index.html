@@ -21,13 +21,14 @@
 .meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .meter div{height:100%;background:var(--acc2);width:0;transition:width .3s}
 .meter.ok div{background:var(--ok)}
-.woche{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem}
+.woche{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:.68rem;overflow-wrap:anywhere;hyphens:auto}
 .woche div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;background:var(--surface);min-height:58px}
 .woche div.heute{border-color:var(--acc);border-width:2px}
 .woche div.fertig{background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .woche b{display:block;font-size:.72rem;color:var(--muted)}
-.mini{display:flex;gap:10px;flex-wrap:wrap}
-.mini .card{flex:1;min-width:140px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini .card + .card{margin-top:0}
+.mini .big{font-size:1.25rem;margin:2px 0 8px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
 .cgrid button{font:700 .8rem var(--body);border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);padding:6px 2px;cursor:pointer;min-height:52px}
 .cgrid button small{display:block;font-weight:400;color:var(--muted)}
@@ -160,10 +161,10 @@ function renderHeute() {
   }
   $("hWorkout").innerHTML = h;
   const z = zl(), ml = z ? z.wasserMl : 2500;
-  $("hWasser").textContent = (t.wasser / 1000).toFixed(2).replace(".", ",") + " von " + (ml / 1000).toFixed(1).replace(".", ",") + " l";
+  $("hWasser").textContent = (t.wasser / 1000).toFixed(2).replace(".", ",") + " / " + (ml / 1000).toFixed(1).replace(".", ",") + " l";
   $("hWasserBar").firstElementChild.style.width = Math.min(100, t.wasser / ml * 100) + "%";
   const k = t.essen.reduce((a, x) => a + (x.kcal || 0), 0);
-  $("hKcal").textContent = z ? k + " von " + z.kcal : k + " kcal";
+  $("hKcal").textContent = z ? k + " / " + z.kcal : k + " kcal";
   $("hKcalBar").firstElementChild.style.width = z ? Math.min(100, k / z.kcal * 100) + "%" : "0";
   $("hKcalTxt").textContent = z ? (k <= z.kcal ? "Noch " + (z.kcal - k) + " kcal frei." : (k - z.kcal) + " kcal drüber.") : "Profil im Reiter Plan anlegen.";
   renderFasten(); renderWochenleiste();
