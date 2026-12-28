@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14232b">
-<title>Männer-Plan</title>
+<title>Fit-Plan</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
@@ -81,8 +81,8 @@ details.mehr summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44
 <body>
 <div class="wrap">
   <a class="back" href="../">← Gesundheit</a>
-  <h1>Männer-Plan</h1>
-  <p class="lede">Dein Plan für Training, Essen und Körper. Oben siehst du, was heute dran ist.</p>
+  <h1>Fit-Plan</h1>
+  <p class="lede">Dein Plan für Training, Essen und Körper, für Frauen und Männer. Alle Übungen gehen ohne Geräte, nur mit dem eigenen Körper.</p>
   <div class="gate" id="gate" hidden><p>Melde dich im <a href="../../">Portal</a> an, dann siehst du hier deinen Plan.</p></div>
   <div class="gate" id="gesperrt" hidden><p>Dieser Bereich ist nicht für dein Konto freigeschaltet.</p></div>
 
@@ -165,7 +165,7 @@ details.mehr summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44
 const $ = id => document.getElementById(id);
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const P_PROF = "gesundheit/bm.profil", P_TAG = "gesundheit/bm.tag.", P_GEW = "gesundheit/bm.gew.", P_CH = "gesundheit/bm.ch.", P_FAST = "gesundheit/bm.fasten", TRAIN = "gesundheit/training.";
-let prof = {ziel: "fit", aktiv: 2, level: 1, tage: 3}, tage = {}, gew = {}, chal = {}, fast = {start: null, ziel: 16};
+let prof = {ziel: "fit", geschlecht: "m", aktiv: 2, level: 1, tage: 3}, tage = {}, gew = {}, chal = {}, fast = {start: null, ziel: 16};
 let seed = 0, gKat = "Alle", editing = false, step = 1;
 const iso = BM.iso, heute = () => iso(new Date());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -232,6 +232,7 @@ const OPT = {
   ziel: Object.entries(BM.ZIELE).map(([k, v]) => [k, v.n, {abnehmen: "🔥", muskeln: "💪", fit: "🏃"}[k], {abnehmen: "Mehr Cardio, leichtes Kaloriendefizit", muskeln: "Mehr Kraft, etwas mehr Kalorien", fit: "Ausgewogen, beweglich und ausdauernd"}[k]]),
   level: [[1, "Einsteiger", "🌱", "Ich fange gerade an"], [2, "Fortgeschritten", "⚡", "Ich trainiere regelmäßig"], [3, "Profi", "🔥", "Ich trainiere hart und lange"]],
   tage: [[3, "3 Tage", "3️⃣", "Entspannt, gut für den Einstieg"], [4, "4 Tage", "4️⃣", "Der Standard"], [5, "5 Tage", "5️⃣", "Viel Training, wenig Pause"]],
+  geschlecht: [["m", "Mann", "👨", ""], ["w", "Frau", "👩", ""]],
   aktiv: Object.entries(BM.AKTIV).map(([k, v]) => [Number(k), v[0], {1: "🪑", 2: "🚶", 3: "🧱"}[k], ""])
 };
 function optButtons(key) {
@@ -242,8 +243,8 @@ function renderPlan() {
   if (!prof.plan || editing) {
     let h = '<div class="steps">' + [1, 2, 3].map(i => '<i class="' + (i <= step ? "an" : "") + '"></i>').join("") + "</div>";
     if (step === 1) h += '<h2>Was ist dein Ziel?</h2>' + optButtons("ziel") + '<button class="btn primary wide" data-step="2" style="min-height:48px;margin-top:6px">Weiter</button>';
-    if (step === 2) h += '<h2>Deine Daten</h2><p class="muted small">Daraus rechne ich Kalorien, Eiweiß und Wasser.</p><div class="grid2"><label class="field">Gewicht (kg)<input type="number" id="pKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.kg || "") + '"></label><label class="field">Größe (cm)<input type="number" id="pCm" min="120" max="230" inputmode="numeric" value="' + (prof.cm || "") + '"></label><label class="field">Alter<input type="number" id="pAlter" min="16" max="90" inputmode="numeric" value="' + (prof.alter || "") + '"></label><label class="field">Zielgewicht (kg)<input type="number" id="pZielKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.zielKg || "") + '"></label></div><p class="hint" id="pMsg" hidden></p><div class="row"><button class="btn" data-step="1" style="min-height:48px">Zurück</button><button class="btn primary" data-step="3" style="min-height:48px;flex:1">Weiter</button></div>';
-    if (step === 3) h += '<h2>Dein Training</h2><h3 style="margin-top:8px">Level</h3>' + optButtons("level") + '<h3 style="margin-top:12px">Tage pro Woche</h3>' + optButtons("tage") + '<h3 style="margin-top:12px">Dein Alltag</h3>' + optButtons("aktiv") + '<div class="row" style="margin-top:12px"><button class="btn" data-step="2" style="min-height:48px">Zurück</button><button class="btn acc" id="pSave" style="min-height:48px;flex:1">Plan erstellen</button></div>';
+    if (step === 2) h += '<h2>Deine Daten</h2><p class="muted small">Daraus rechne ich Kalorien, Eiweiß und Wasser.</p><h3 style="margin-top:8px">Ich bin</h3>' + optButtons("geschlecht") + '<div class="grid2" style="margin-top:12px"><label class="field">Gewicht (kg)<input type="number" id="pKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.kg || "") + '"></label><label class="field">Größe (cm)<input type="number" id="pCm" min="120" max="230" inputmode="numeric" value="' + (prof.cm || "") + '"></label><label class="field">Alter<input type="number" id="pAlter" min="16" max="90" inputmode="numeric" value="' + (prof.alter || "") + '"></label><label class="field">Zielgewicht (kg)<input type="number" id="pZielKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.zielKg || "") + '"></label></div><p class="hint" id="pMsg" hidden></p><div class="row"><button class="btn" data-step="1" style="min-height:48px">Zurück</button><button class="btn primary" data-step="3" style="min-height:48px;flex:1">Weiter</button></div>';
+    if (step === 3) h += '<h2>Dein Training</h2><p class="muted small">Alle Workouts kommen ohne Geräte aus.</p><h3 style="margin-top:8px">Level</h3>' + optButtons("level") + '<h3 style="margin-top:12px">Tage pro Woche</h3>' + optButtons("tage") + '<h3 style="margin-top:12px">Dein Alltag</h3>' + optButtons("aktiv") + '<div class="row" style="margin-top:12px"><button class="btn" data-step="2" style="min-height:48px">Zurück</button><button class="btn acc" id="pSave" style="min-height:48px;flex:1">Plan erstellen</button></div>';
     box.innerHTML = h; return;
   }
   const z = zl(), w = planWoche(new Date()), wdHeute = (new Date().getDay() + 6) % 7;
@@ -263,7 +264,7 @@ function readProfil() {
 }
 $("planBox").addEventListener("click", ev => {
   const o = ev.target.closest("[data-opt]"), s = ev.target.closest("[data-step]");
-  if (o) { readProfil(); prof[o.dataset.opt] = o.dataset.opt === "ziel" ? o.dataset.v : Number(o.dataset.v); renderPlan(); }
+  if (o) { readProfil(); prof[o.dataset.opt] = (o.dataset.opt === "ziel" || o.dataset.opt === "geschlecht") ? o.dataset.v : Number(o.dataset.v); renderPlan(); }
   if (s) {
     readProfil();
     if (s.dataset.step === "3" && !(prof.kg >= 40 && prof.cm >= 120 && prof.alter >= 16)) { const m = $("pMsg"); m.hidden = false; m.textContent = "Bitte Gewicht, Größe und Alter ausfüllen."; return; }
@@ -408,6 +409,8 @@ function renderAlles() { renderHero(); renderQuick(); renderStats(); renderPlan(
     else if (p.startsWith(P_GEW)) gew[p.slice(P_GEW.length)] = v;
     else if (p.startsWith(P_CH)) chal[p.slice(P_CH.length)] = v;
   }
+  /* Ältere Pläne mit Geräteübungen (Stange, Stuhl, Tisch, Seil) werden ohne Geräte neu gebaut, Profil und Start bleiben. */
+  if (prof.plan && prof.plan.some(w => w.some(t => { const x = wk(t.id); return !x || !BM.ohneGeraet(x); }))) { prof.plan = BM.plan(WO, prof); put(P_PROF, prof); }
   if (!prof.plan) editing = true;
   renderAlles(); route();
 })();

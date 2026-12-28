@@ -1,4 +1,4 @@
-/* Männer-Plan (BetterMe-artig, eigene Texte): Kalorien, Plan, Mahlzeiten, Challenges.
+/* Fit-Plan (BetterMe-artig, eigene Texte): Kalorien, Plan, Mahlzeiten, Challenges.
    Reine Logik ohne DOM (Browser und node --test). Nutzt WO aus ../workouts/logik.js. */
 (function (root) {
   "use strict";
@@ -10,14 +10,14 @@
   };
   const AKTIV = {1: ["Überwiegend sitzend", 1.3], 2: ["Etwas Bewegung im Alltag", 1.45], 3: ["Viel auf den Beinen", 1.6]};
 
-  /* Grundumsatz nach Mifflin-St Jeor (Mann). */
-  const grundumsatz = (kg, cm, alter) => Math.round(10 * kg + 6.25 * cm - 5 * alter + 5);
+  /* Grundumsatz nach Mifflin-St Jeor: Mann +5, Frau -161. Ohne Angabe wie bisher Mann. */
+  const grundumsatz = (kg, cm, alter, g) => Math.round(10 * kg + 6.25 * cm - 5 * alter + (g === "w" ? -161 : 5));
 
-  /* Zielwerte pro Tag. Untergrenze 1800 kcal, damit der Plan nicht zu streng wird. */
+  /* Zielwerte pro Tag. Untergrenze 1800 kcal (Frauen 1500), damit der Plan nicht zu streng wird. */
   function ziele(p) {
-    const bmr = grundumsatz(p.kg, p.cm, p.alter);
+    const bmr = grundumsatz(p.kg, p.cm, p.alter, p.geschlecht);
     const tdee = Math.round(bmr * AKTIV[p.aktiv || 2][1]);
-    const kcal = Math.max(1800, tdee + ZIELE[p.ziel || "fit"].kcal);
+    const kcal = Math.max(p.geschlecht === "w" ? 1500 : 1800, tdee + ZIELE[p.ziel || "fit"].kcal);
     const protein = Math.round(p.kg * ZIELE[p.ziel || "fit"].protein);
     const fett = Math.round(kcal * 0.27 / 9);
     const kh = Math.max(0, Math.round((kcal - protein * 4 - fett * 9) / 4));
@@ -32,6 +32,10 @@
   const TAGE = {3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 2, 4, 5]};
   const LEVELIDX = {1: 1, 2: 2, 3: 3};
 
+  /* Übungen, die ein Gerät oder Möbelstück brauchen (Stange, Stuhl, Tisch, Seil, Stufe). Der Plan nutzt nur Workouts ohne sie. */
+  const GERAET = ["klimmzug", "dips", "seilspringen", "bulgarisch", "aufsteiger", "tischrudern"];
+  const ohneGeraet = w => !w.ue.some(([u]) => GERAET.includes(u));
+
   /* 4-Wochen-Plan: je Woche eine Liste {tag (0=Mo), id (Workout), stufe}. Woche 4 etwas leichter (Entlastung). */
   function plan(WO, p) {
     const z = ZIELE[p.ziel || "fit"], n = TAGE[p.tage] ? p.tage : 3, lvl = p.level || 1;
@@ -39,7 +43,7 @@
     for (let w = 0; w < 4; w++) {
       const tage = TAGE[n].map((tag, i) => {
         const kat = i === n - 1 && w % 2 === 1 ? "Mobilität" : z.kats[(i + w) % z.kats.length];
-        const wl = WO.WORKOUTS.filter(x => x.k === kat);
+        const wl = WO.WORKOUTS.filter(x => x.k === kat && ohneGeraet(x));
         const passend = wl.filter(x => x.l <= LEVELIDX[lvl]);
         const liste = passend.length ? passend : wl;
         const wk = liste[(w * 2 + i) % liste.length];
@@ -107,7 +111,7 @@
     return {stunden: Math.round(h * 10) / 10, geschafft: h >= zielH, rest: Math.max(0, Math.round((zielH - h) * 10) / 10)};
   }
 
-  const api = {ZIELE, AKTIV, GERICHTE, MAHLZEITEN, CHALLENGES, grundumsatz, ziele, bmi, bmiText, plan, tagesvorschlag, challengeTag, iso, fastenStand, TAGE};
+  const api = {GERAET, ohneGeraet, ZIELE, AKTIV, GERICHTE, MAHLZEITEN, CHALLENGES, grundumsatz, ziele, bmi, bmiText, plan, tagesvorschlag, challengeTag, iso, fastenStand, TAGE};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BM = api;
 })(typeof window !== "undefined" ? window : globalThis);
