@@ -244,8 +244,12 @@ textarea.own{width:100%;min-height:140px;padding:10px;border-radius:8px;border:1
 <script>
 "use strict";
 /* Fortgeschrittenen-Kurs: gleiche App, aufgerufen mit ?kurs=fortgeschritten. Daten in src/advanced-data.js, src/recht-data.js und src/ki-data.js. */
-const ADV = /[?&]kurs=fortgeschritten\b/.test(location.search) && !!window.ADVDATA;
-const ADVT = ADV ? window.ADVDATA.texts : [];
+/* Experten-Kurs: ?kurs=experte, nutzt dieselbe Logik wie der Fortgeschrittenen-Kurs (ADV), mit eigenen Daten (src/expert-data.js) und eigenem Zustand S.exp im Kontodokument. Er öffnet sich erst nach dem Expertentest am Ende des Fortgeschrittenen-Kurses. */
+const EXP = /[?&]kurs=experte\b/.test(location.search) && !!window.EXPDATA && !!window.ADVDATA;
+const ADV = (EXP || /[?&]kurs=fortgeschritten\b/.test(location.search)) && !!window.ADVDATA;
+const CD = EXP ? window.EXPDATA : window.ADVDATA;
+const SUB = EXP ? "exp" : "adv";
+const ADVT = ADV ? CD.texts : [];
 /* ============ TEXTE ============ */
 const TEXTS = [
 {id:"T1",kind:"test",title:"Der Hamburger Hafen",paras:[
@@ -607,7 +611,8 @@ const BASICS_B = [
  ["Nachholen","Der Kurs zählt Lektionen, nicht Kalendertage. Hast du einen Tag verpasst, machst du einfach die nächste Lektion. Wer im Rückstand ist, kann zwei Lektionen an einem Tag machen."]
 ];
 
-const WEEKS = ADV ? ADVDATA.weeks : WEEKS_B, TIPS = ADV ? ADVDATA.tips : TIPS_B, BASICS = ADV ? ADVDATA.basics : BASICS_B;
+const ADVTAG=EXP?"Quellen vergleichen, Argumente prüfen, Wissen vernetzen":"Lesen mit Plan, Abruf und kritischem Blick";
+const WEEKS = ADV ? CD.weeks : WEEKS_B, TIPS = ADV ? CD.tips : TIPS_B, BASICS = ADV ? CD.basics : BASICS_B;
 const TOPIC_GROUPS = {
   "Natur & Tiere":["Das Wattenmeer","Das Leben der Eichhörnchen","Warum Zugvögel ihren Weg finden","Wie Gletscher entstehen","Wie Vulkane entstehen","Wie Bienen miteinander kommunizieren","Wie Wale tauchen"],
   "Geschichte":["Die Geschichte der Hanse","Die Geschichte der Eisenbahn in Deutschland","Die Entstehung des Grundgesetzes","Die Geschichte des Geldes","Der Fall der Berliner Mauer","Der Alltag im alten Rom"],
@@ -656,7 +661,7 @@ let BASE=[], IS_ADMIN=false; // gemeinsamer Grundbestand (nur im gehosteten Betr
 function textById(id){ return TEXTS.find(t=>t.id===id) || PACKTEXTS.find(t=>t.id===id) || ADVT.find(t=>t.id===id) || BASE.find(t=>t.id===id) || (S.ai||[]).find(t=>t.id===id); }
 
 /* ============ ZUSTAND & SPEICHER ============ */
-const LS_KEY=ADV?"sr-trainer-adv-v1":"sr-trainer-v1";
+const LS_KEY=EXP?"sr-trainer-exp-v1":ADV?"sr-trainer-adv-v1":"sr-trainer-v1";
 function freshState(){ return {v:1, updatedAt:0, baseline:null, target:null, lessons:{}, sessions:[], xp:0, badges:{}, schulteBest:null, sprints:0, seen:{}, ai:[], spanBest:0}; }
 const HOSTED=!!window.SR_HOSTED;
 function localLoad(){ if(HOSTED) return null; try{ const s=JSON.parse(localStorage.getItem(LS_KEY)); return s&&s.v?s:null; }catch(e){ return null; } }
@@ -665,10 +670,12 @@ let S = localLoad() || freshState();
 /* Im Fortgeschrittenen-Kurs ist S nur der Teil S.adv des Kontodokuments (ROOT). Gespeichert wird immer das ganze Dokument, damit der Grundkurs unberührt bleibt. */
 let ROOT=null;
 const GATE={store:false,admin:false};
-function adopt(r){ if(!(ADV&&HOSTED)) return Object.assign(freshState(),r); ROOT=r; const a=Object.assign(freshState(),r.adv||{}); a.prefs=r.prefs; a.updatedAt=r.updatedAt||0; ROOT.adv=a; return a; }
-function serial(){ if(!(ADV&&HOSTED)) return S; if(!ROOT) ROOT=freshState(); const rest=Object.assign({},S); delete rest.prefs; ROOT.adv=rest; ROOT.updatedAt=S.updatedAt; if(S.prefs) ROOT.prefs=S.prefs; return ROOT; }
+function adopt(r){ if(!(ADV&&HOSTED)) return Object.assign(freshState(),r); ROOT=r; const a=Object.assign(freshState(),r[SUB]||{}); a.prefs=r.prefs; a.updatedAt=r.updatedAt||0; ROOT[SUB]=a; return a; }
+function serial(){ if(!(ADV&&HOSTED)) return S; if(!ROOT) ROOT=freshState(); const rest=Object.assign({},S); delete rest.prefs; ROOT[SUB]=rest; ROOT.updatedAt=S.updatedAt; if(S.prefs) ROOT.prefs=S.prefs; return ROOT; }
 const baseDone=()=>!!ROOT&&Object.keys(ROOT.lessons||{}).length>=48;
-const advOpen=()=>!ADV||!HOSTED||IS_ADMIN||baseDone();
+const advDone=()=>!!ROOT&&!!ROOT.adv&&Object.keys(ROOT.adv.lessons||{}).length>=24;
+const expUnlocked=()=>advDone()&&!!(ROOT.adv.exam&&ROOT.adv.exam.passed);
+const advOpen=()=>!ADV||!HOSTED||IS_ADMIN||(EXP?expUnlocked():baseDone());
 
 /* Optional external storage: window.SR_STORAGE = {load():Promise<state|null>, save(state):Promise} (hosted app),
    otherwise the Claude artifact database is used when available. */
@@ -754,12 +761,12 @@ async function generateText(wish,source){
 }
 
 /* ============ KURSLOGIK ============ */
-const TOTAL=ADV?24:48, TESTS=ADV?{1:"AT1",12:"AT2",24:"AT3"}:{1:"T1",12:"T2",24:"T3",36:"T4",48:"T5"};
+const TOTAL=EXP?12:ADV?24:48, TESTS=EXP?{1:"ET1",6:"ET2",12:"ET3"}:ADV?{1:"AT1",12:"AT2",24:"AT3"}:{1:"T1",12:"T2",24:"T3",36:"T4",48:"T5"};
 const ADV_LESSONS={2:"pre comp",3:"span pacer:chunk:1.1 comp",4:"scan comp",5:"recall comp",6:"skim recall",7:"schulte pacer:line:1.1 sprint:chunk:1.4 comp",8:"span rsvp:1.3 comp",9:"pacer:chunk:1.15 sprint:line:1.5 scan",10:"skim pre comp",11:"span pacer:chunk:1.2 review",13:"recall review",14:"pacer:chunk:1.15 recall",15:"scan recall review",16:"rsvp:1.3 comp review",17:"pre recall review",18:"sprint:chunk:1.5 recall review",19:"pre comp review",20:"scan skim recall",21:"span pacer:chunk:1.2 sprint:line:1.5 comp",22:"pre recall review",23:"schulte comp review"};
 function stepOf(sp){ const [t,a,b]=sp.split(":"); if(t==="pacer"||t==="sprint") return {t,m:a,f:+b}; if(t==="rsvp") return {t,f:+a}; return {t}; }
 function planAdv(n){
   const w=Math.ceil(n/6), d=n-(w-1)*6, tip=(n-1)%TIPS.length;
-  const steps=[{t:"tip",i:tip}].concat(TESTS[n]?(n===1?[]:[{t:"schulte"}]).concat({t:"test",id:TESTS[n]}):ADV_LESSONS[n].split(" ").map(stepOf));
+  const steps=[{t:"tip",i:tip}].concat(TESTS[n]?(n===1?[]:[{t:"schulte"}]).concat({t:"test",id:TESTS[n]}):(EXP?CD.lessons:ADV_LESSONS)[n].split(" ").map(stepOf));
   return {n,w,d,title:n===1?"Einstiegstest":TESTS[n]?(n===TOTAL?"Abschlusstest":"Zwischentest"):WEEKS[w-1].name,steps,test:!!TESTS[n]};
 }
 function plan(n){
@@ -817,7 +824,7 @@ function medalOf(n){
 const MEDALS=["","🥉","🥈","🥇"], MEDALNAME=["","Bronze","Silber","Gold"];
 const medalTests=()=>Object.keys(TESTS).map(Number).sort((a,b)=>a-b);
 const LEVELS_B=[[0,"Buchstabierer"],[200,"Zeilenleser"],[500,"Seitenwender"],[900,"Kapitelstürmer"],[1400,"Vielleser"],[2000,"Bücherwurm"],[2700,"Lesefuchs"],[3400,"Textkenner"],[4100,"Schnellleser"],[4800,"Lesemeister"]];
-const LEVELS=ADV?[[0,"Leser mit Plan"],[150,"Fragensteller"],[400,"Strukturfinder"],[700,"Abrufer"],[1000,"Kritischer Leser"],[1400,"Fachleser"],[1800,"Lesestratege"],[2300,"Wissensarbeiter"],[2900,"Textprofi"],[3500,"Lesemeister Pro"]]:LEVELS_B;
+const LEVELS=EXP?[[0,"Quellenleser"],[100,"Vergleicher"],[250,"Argumentprüfer"],[450,"Zahlenleser"],[700,"Quellenkritiker"],[950,"Wissensvernetzer"],[1200,"Fokusleser"],[1450,"Expertenleser"]]:ADV?[[0,"Leser mit Plan"],[150,"Fragensteller"],[400,"Strukturfinder"],[700,"Abrufer"],[1000,"Kritischer Leser"],[1400,"Fachleser"],[1800,"Lesestratege"],[2300,"Wissensarbeiter"],[2900,"Textprofi"],[3500,"Lesemeister Pro"]]:LEVELS_B;
 function level(){ let i=0; while(i+1<LEVELS.length&&S.xp>=LEVELS[i+1][0]) i++; const cur=LEVELS[i][0], nxt=LEVELS[i+1]?LEVELS[i+1][0]:null; return {n:i+1,name:LEVELS[i][1],pct:nxt?(S.xp-cur)/(nxt-cur):1,toNext:nxt?nxt-S.xp:0}; }
 const compSessions=()=>S.sessions.filter(s=>s.type==="comp"||s.type==="test");
 function recentEff(k=3){ const c=compSessions().filter(s=>!s.repeat).slice(-k); if(!c.length) return null; return {wpm:c.reduce((a,s)=>a+s.wpm,0)/c.length, comp:c.reduce((a,s)=>a+s.comp,0)/c.length, eff:c.reduce((a,s)=>a+s.eff,0)/c.length}; }
@@ -837,9 +844,9 @@ const BADGES=(ADV?[
  {id:"s12",name:"Zwölferserie",desc:"12 Trainingstage am Stück",ok:()=>streak()>=12},
  {id:"mgold",name:"Erstes Gold",desc:"Goldmedaille bei einem Test",ok:()=>medalTests().some(n=>medalOf(n)===3)},
  {id:"mall",name:"Medaillensammler",desc:"Bei jedem Test eine Medaille",ok:()=>medalTests().every(n=>medalOf(n)>0)},
- {id:"half",name:"Halbzeit",desc:"12 Lektionen geschafft",ok:()=>doneCount()>=12},
- {id:"grad",name:"Fortgeschritten",desc:"Alle 24 Lektionen geschafft",ok:()=>doneCount()>=24}
-]:[
+ {id:"half",name:"Halbzeit",desc:`${TOTAL/2} Lektionen geschafft`,ok:()=>doneCount()>=TOTAL/2},
+ {id:"grad",name:EXP?"Experte":"Fortgeschritten",desc:`Alle ${TOTAL} Lektionen geschafft`,ok:()=>doneCount()>=TOTAL}
+].concat(EXP?[]:[{id:"exam",name:"Expertentest",desc:"Expertentest bestanden",ok:()=>!!(S.exam&&S.exam.passed)}]):[
  {id:"start",name:"Startschuss",desc:"Einstiegstest gemacht",ok:()=>!!S.baseline},
  {id:"s3",name:"Drei in Folge",desc:"3 Trainingstage am Stück",ok:()=>streak()>=3},
  {id:"s6",name:"Volle Woche",desc:"6 Trainingstage am Stück",ok:()=>streak()>=6},
@@ -928,8 +935,8 @@ function applyPrefs(){
   document.body.classList.toggle("noside",p.side==="off");
   const nm=(p.name||"").trim(), hh=$("#brand-h"), sub=$("#brand-s");
   if(nm){ const parts=nm.split(/\s+/), last=parts.pop(); hh.replaceChildren(...(parts.length?[parts.join(" ")+" "]:[]),h("span",{class:"mk",text:last})); document.title=nm; }
-  if(ADV&&!nm){ hh.replaceChildren("Lesetraining ",h("span",{class:"mk",text:"Fortgeschritten"})); document.title="Lesetraining Fortgeschritten"; }
-  if(typeof p.tagline==="string") sub.textContent=p.tagline; else if(ADV) sub.textContent="Lesen mit Plan, Abruf und kritischem Blick";
+  if(ADV&&!nm){ const cn=EXP?"Experte":"Fortgeschritten"; hh.replaceChildren("Lesetraining ",h("span",{class:"mk",text:cn})); document.title="Lesetraining "+cn; }
+  if(typeof p.tagline==="string") sub.textContent=p.tagline; else if(ADV) sub.textContent=ADVTAG;
 }
 function tabList(){
   const p=prefs(), order=(p.order||[]).filter(id=>TABS.some(t=>t[0]===id));
@@ -1070,7 +1077,7 @@ function viewCustomize(v){
   v.append(h("div",{class:"card pref"},h("h2",{text:"Dein Kurs, deine Optik"}),h("p",{class:"muted",style:"margin:0"},"Alles hier gehört dir und wird mit deinem Konto auf allen Geräten gespeichert.")));
   v.append(h("div",{class:"card pref",style:"margin-top:16px"},h("h3",{text:"Name"}),
     h("label",{class:"field"},"Name deines Kurses",h("input",{type:"text",class:"txt",maxlength:40,value:p.name||"",placeholder:"z. B. Annas Lesetraining",oninput:e=>livePref("name",e.target.value),onchange:()=>{ save(); }})),
-    h("label",{class:"field"},"Untertitel",h("input",{type:"text",class:"txt",maxlength:90,value:typeof p.tagline==="string"?p.tagline:(ADV?"Lesen mit Plan, Abruf und kritischem Blick":"8 Wochen schneller lesen, ohne Verständnis zu verlieren"),oninput:e=>livePref("tagline",e.target.value),onchange:()=>save()}))));
+    h("label",{class:"field"},"Untertitel",h("input",{type:"text",class:"txt",maxlength:90,value:typeof p.tagline==="string"?p.tagline:(ADV?ADVTAG:"8 Wochen schneller lesen, ohne Verständnis zu verlieren"),oninput:e=>livePref("tagline",e.target.value),onchange:()=>save()}))));
   const sw=h("div",{class:"swatches"},PRESETS.map(pr=>h("button",{class:"swatch","aria-pressed":String(["paper","accent","marker"].every(k=>(pr.c[k]||"")===(p[k]||""))),onclick:()=>{ S.prefs=Object.assign({},S.prefs,{paper:pr.c.paper||"",accent:pr.c.accent||"",marker:pr.c.marker||""}); save(); render(); }},h("i",{style:`background:${pr.c.paper||"var(--paper)"};box-shadow:inset 0 0 0 5px ${pr.c.accent||"var(--accent)"}`}),pr.n)));
   const modeSel=h("select",{onchange:e=>setPref("mode",e.target.value,true)},[["","Automatisch (wie dein Gerät)"],["light","Immer hell"],["dark","Immer dunkel"]].map(([k,l])=>h("option",{value:k,selected:(p.mode||"")===k},l)));
   v.append(h("div",{class:"card pref",style:"margin-top:16px"},h("h3",{text:"Farben"}),sw,
@@ -1139,7 +1146,18 @@ function drawTabs(){
   nav.replaceChildren(...list.map(t=>h("button",{role:"tab","data-tab":t.id,title:"Zum Verschieben ziehen, am Handy gedrückt halten","aria-selected":String(t.id===Tab&&!Run)},t.label)));
 }
 function renderGate(v){
-  const wait=!(GATE.store&&GATE.admin), n=ROOT?Object.keys(ROOT.lessons||{}).length:0;
+  const wait=!(GATE.store&&GATE.admin);
+  if(EXP){
+    const n=ROOT&&ROOT.adv?Object.keys(ROOT.adv.lessons||{}).length:0, done=n>=24, ex=(ROOT&&ROOT.adv&&ROOT.adv.exam)||{};
+    $("#chips").replaceChildren(); $("#tabs").replaceChildren(); $("#sideL").replaceChildren(); $("#sideR").replaceChildren();
+    v.append(h("div",{class:"card"},h("p",{class:"eyebrow"},"Experten-Kurs"),
+      wait?h("h2",{text:"Einen Moment, ich prüfe die Freischaltung"}):h("h2",{text:"Noch gesperrt"}),
+      wait?null:h("p",{class:"prose"},done?(ex.tries?"Du hast alle 24 Lektionen des Fortgeschrittenen-Kurses geschafft. Jetzt fehlt noch der bestandene Expertentest. Du kannst ihn so oft wiederholen, wie du magst.":"Du hast alle 24 Lektionen des Fortgeschrittenen-Kurses geschafft. Jetzt wartet der Expertentest. Mit ihm öffnet sich dieser Kurs."):`Dieser Kurs öffnet sich, sobald du den Fortgeschrittenen-Kurs mit allen 24 Lektionen geschafft und danach den Expertentest bestanden hast. Du bist bei ${n} von 24.`),
+      wait?null:bar(Math.min(1,n/24)),
+      wait?null:h("div",{class:"row"},h("a",{class:"btn primary",href:"./?kurs=fortgeschritten"},done?"Zum Expertentest":"Zum Fortgeschrittenen-Kurs"),h("a",{class:"btn",href:"../"},"Zurück zum Lernportal"))));
+    return;
+  }
+  const n=ROOT?Object.keys(ROOT.lessons||{}).length:0;
   $("#chips").replaceChildren(); $("#tabs").replaceChildren(); $("#sideL").replaceChildren(); $("#sideR").replaceChildren();
   v.append(h("div",{class:"card"},h("p",{class:"eyebrow"},"Fortgeschrittenen-Kurs"),
     wait?h("h2",{text:"Einen Moment, ich prüfe die Freischaltung"}):h("h2",{text:"Noch gesperrt"}),
@@ -1211,7 +1229,7 @@ function saveCards(v){ const keys=cardBlocks(v).map(e=>e.dataset.k); setPref("ca
 function viewToday(v){
   v.append(quoteCard());
   const n=nextLesson();
-  if(!n){ v.append(h("div",{class:"card"},h("p",{class:"eyebrow"},"Kurs abgeschlossen"),h("h2",{text:`Alle ${TOTAL} Lektionen geschafft`}),h("p",{},"Im Lesefenster kannst du weiter frei trainieren. Im Reiter Fortschritt siehst du deinen Weg vom Einstiegstest bis heute."))); return; }
+  if(!n){ v.append(h("div",{class:"card"},h("p",{class:"eyebrow"},"Kurs abgeschlossen"),h("h2",{text:`Alle ${TOTAL} Lektionen geschafft`}),h("p",{},"Im Lesefenster kannst du weiter frei trainieren. Im Reiter Fortschritt siehst du deinen Weg vom Einstiegstest bis heute."))); if(examCard) v.append(examCard()); return; }
   const p=plan(n), todayDone=Object.values(S.lessons).filter(l=>l.date===today()).length, late=behind();
   const card=h("div",{class:"card"},
     h("p",{class:"eyebrow"},`Lektion ${n} von ${TOTAL} · Woche ${p.w}, Tag ${p.d}`),
@@ -1222,6 +1240,7 @@ function viewToday(v){
   if(todayDone&&!late) card.insertBefore(h("p",{class:"notice",style:"border-left-color:var(--good)"},"Die heutige Lektion ist erledigt. Morgen geht es weiter, eine Extra-Lektion ist trotzdem möglich."),card.children[3]);
   if(late>0) card.insertBefore(h("p",{class:"notice"},`Du bist ${late} ${late===1?"Lektion":"Lektionen"} im Rückstand. Heute darfst du zwei Lektionen machen, um aufzuholen.`),card.children[3]);
   card.dataset.k="lektion"; v.append(card);
+  if(examCard) v.append(examCard());
   const r=recentEff(3);
   if(S.baseline){
     v.append(h("div",{class:"grid2",style:"margin-top:16px","data-k":"werte"},
@@ -1229,7 +1248,7 @@ function viewToday(v){
       stat("Aktuell",r?nf(r.wpm)+" WpM":"–",r?`${Math.round(r.comp*100)} % Verständnis`:""),
       stat("Effektive Rate",r?nf(r.eff):"–",S.baseline&&r?deltaTxt(r.eff/S.baseline.eff-1):"",true)));
   } else {
-    v.append(h("div",{class:"card",style:"margin-top:16px"},h("h3",{text:"So geht es los"}),h("p",{class:"prose"},ADV?"Die erste Lektion ist ein Einstiegstest: ein Text über den Panamakanal, den du in deinem normalen Tempo liest, dann fünf Fragen. Er ist dein Vergleichswert für diesen Kurs. Danach kommen die Techniken: Fragen vor dem Lesen, gezieltes Suchen, Abruf und Wiederholung.":"Die erste Lektion ist ein Einstiegstest: ein Text über den Hamburger Hafen, den du in deinem normalen Tempo liest, dann fünf Fragen. Daraus berechnet das Training dein Startempo für den Pacer.")));
+    v.append(h("div",{class:"card",style:"margin-top:16px"},h("h3",{text:"So geht es los"}),h("p",{class:"prose"},EXP?"Die erste Lektion ist ein Einstiegstest: ein Text über den Suezkanal, den du in deinem normalen Tempo liest, dann fünf Fragen. Er ist dein Vergleichswert für diesen Kurs. Danach geht es um Quellen vergleichen, Argumente zerlegen, Zahlen deuten, das Tempo der Textart anpassen und Wissen vernetzen.":ADV?"Die erste Lektion ist ein Einstiegstest: ein Text über den Panamakanal, den du in deinem normalen Tempo liest, dann fünf Fragen. Er ist dein Vergleichswert für diesen Kurs. Danach kommen die Techniken: Fragen vor dem Lesen, gezieltes Suchen, Abruf und Wiederholung.":"Die erste Lektion ist ein Einstiegstest: ein Text über den Hamburger Hafen, den du in deinem normalen Tempo liest, dann fünf Fragen. Daraus berechnet das Training dein Startempo für den Pacer.")));
   }
 }
 function stat(l,v,d,trend){ return h("div",{class:"stat"},h("span",{class:"l",text:l}),h("span",{class:"v",text:v}),d?h("span",{class:"d "+(trend&&typeof d==="string"&&d.startsWith("+")?"up":trend&&d.startsWith("−")?"down":"muted"),text:d}):null); }
@@ -1370,7 +1389,7 @@ function chart(cs){
 function viewBasics(v){
   v.append(h("div",{class:"card"},h("h2",{text:"Grundlagen in fünf Minuten"}),h("p",{class:"muted"},"Was die Forschung zum schnellen Lesen sagt, kurz und ohne Versprechen, die nicht halten.")));
   for(const [t,x] of BASICS) v.append(h("div",{class:"card",style:"margin-top:12px"},h("h3",{text:t}),h("p",{class:"prose",style:"margin:0"},x)));
-  v.append(h("p",{class:"muted",style:"font-size:.8rem;margin-top:12px"},ADV?"Quellen: Dunlosky u. a. 2013, Psychological Science in the Public Interest; Roediger und Karpicke 2006, Psychological Science; Cepeda u. a. 2006, Psychological Bulletin; Robinson 1946, Effective Study; Adler und Van Doren 1972, How to Read a Book; Keshav 2007, ACM SIGCOMM Computer Communication Review.":"Quellen: Rayner u. a. 2016, Psychological Science in the Public Interest; Brysbaert 2019, Journal of Memory and Language; Schotter u. a. 2014, Psychological Science."));
+  v.append(h("p",{class:"muted",style:"font-size:.8rem;margin-top:12px"},EXP?"Quellen: Adler und Van Doren 1972, How to Read a Book; Carver 1990, Reading Rate; Toulmin 1958, The Uses of Argument; Nelson und Dunlosky 1991, Psychological Science; Leroy 2009, Organizational Behavior and Human Decision Processes; Wineburg und McGrew 2017, Lateral Reading; Gigerenzer 2002, Das Einmaleins der Skepsis.":ADV?"Quellen: Dunlosky u. a. 2013, Psychological Science in the Public Interest; Roediger und Karpicke 2006, Psychological Science; Cepeda u. a. 2006, Psychological Bulletin; Robinson 1946, Effective Study; Adler und Van Doren 1972, How to Read a Book; Keshav 2007, ACM SIGCOMM Computer Communication Review.":"Quellen: Rayner u. a. 2016, Psychological Science in the Public Interest; Brysbaert 2019, Journal of Memory and Language; Schotter u. a. 2014, Psychological Science."));
 }
 
 /* ============ LEKTION ============ */
@@ -1378,13 +1397,48 @@ function startLesson(n){ Run={n,plan:plan(n),i:0,res:[],xp:0}; render(); window.
 function renderRun(v){
   const p=Run.plan, s=p.steps[Run.i];
   const head=h("div",{class:"row",style:"justify-content:space-between"},
-    h("p",{class:"eyebrow",style:"margin:0"},`Lektion ${p.n} · Schritt ${Run.i+1} von ${p.steps.length}`),
+    h("p",{class:"eyebrow",style:"margin:0"},`${p.exam?"Expertentest":"Lektion "+p.n} · Schritt ${Run.i+1} von ${p.steps.length}`),
     h("button",{class:"btn ghost",onclick:()=>{ Run=null; render(); }},"Abbrechen"));
   const box=h("div",{class:"card"}); v.append(head,box);
   const next=(r)=>{ if(r) Run.res.push(r); Run.i++; if(Run.i>=p.steps.length) finishLesson(); else { render(); window.scrollTo(0,0);} };
   STEPS[s.t](box,s,next);
 }
+/* Expertentest: Ende des Fortgeschrittenen-Kurses. Bestanden mit mindestens 80 % Verständnis und einer effektiven Rate, die mindestens 10 % über dem Einstiegstest liegt. Wiederholen ist erlaubt, jeder Versuch nimmt den nächsten Text. Stand in S.exam. */
+const EXAM={comp:.8,gain:.1};
+const examCard=(ADV&&!EXP&&window.EXAMDATA)?function(){
+  const ex=S.exam||{}, n=doneCount(), ready=n>=TOTAL, b=S.baseline?S.baseline.eff:0;
+  const card=h("div",{class:"card","data-k":"experte",style:"margin-top:16px"},h("p",{class:"eyebrow"},"Expertentest"));
+  if(ex.passed){ card.append(h("h3",{text:"🎓 Bestanden"}),h("p",{class:"prose",style:"margin:0"},"Der Experten-Kurs ist freigeschaltet."),h("div",{class:"row"},h("a",{class:"btn primary",href:"./?kurs=experte"},"Zum Experten-Kurs"),h("button",{class:"btn",onclick:startExam},"Test wiederholen"))); return card; }
+  card.append(h("h3",{text:ready?"Bereit für den Test":"Am Ende dieses Kurses wartet der Expertentest"}),
+    h("p",{class:"prose",style:"margin:0"},`Ein Text im eigenen Tempo, dann fünf Fragen. Bestanden hast du mit mindestens ${Math.round(EXAM.comp*100)} % Verständnis und einer effektiven Rate, die ${Math.round(EXAM.gain*100)} % über deinem Einstiegstest liegt${b?` (also ab ${nf(Math.round(b*(1+EXAM.gain)))})`:""}. Wiederholen ist jederzeit möglich. Danach öffnet sich der Experten-Kurs.`));
+  if(!ready) card.append(bar(n/TOTAL),h("p",{class:"muted",style:"margin:0;font-size:.9rem"},`Er öffnet sich nach Lektion ${TOTAL}. Du bist bei ${n} von ${TOTAL}.`));
+  else{ if(ex.tries) card.append(h("p",{class:"muted",style:"margin:0;font-size:.9rem"},`${ex.tries} ${ex.tries===1?"Versuch":"Versuche"}, bester Wert: ${Math.round((ex.bestComp||0)*100)} % Verständnis, effektiv ${nf(ex.bestEff||0)}.`)); card.append(h("div",{class:"row"},h("button",{class:"btn primary",onclick:startExam},ex.tries?"Erneut versuchen":"Test starten"))); }
+  return card;
+}:null;
+function startExam(){ Run={n:0,plan:{n:0,title:"Expertentest",steps:[{t:"exam"}],test:true,exam:true},i:0,res:[],xp:0}; render(); window.scrollTo(0,0); }
+function examStep(box,next){
+  const T=window.EXAMDATA.texts, ex=S.exam||{}, t=T[(ex.tries||0)%T.length], words=wordsOf(t);
+  box.append(h("p",{class:"eyebrow"},"Expertentest"),h("h2",{text:t.title}),
+    h("p",{class:"prose"},`Lies den Text in deinem natürlichen Tempo, so wie du sonst liest. ${words} Wörter. Die Zeit läuft ab Start, danach kommen ${t.qs.length} Fragen ohne Text.`),
+    h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>openReader({text:t,mode:"self",title:t.title,onDone:r=>{
+      const wpm=Math.min(1500,words/(Math.max(1000,r.ms)/60000));
+      Quiz.open(t,c=>{
+        const eff=wpm*c, b=S.baseline?S.baseline.eff:0, okC=c>=EXAM.comp, okE=!b||eff>=b*(1+EXAM.gain), pass=okC&&okE, first=!(S.exam&&S.exam.passed)&&pass;
+        const e=S.exam=Object.assign({tries:0,bestComp:0,bestEff:0},S.exam);
+        e.tries++; e.bestComp=Math.max(e.bestComp,c); e.bestEff=Math.max(e.bestEff,Math.round(eff)); e.last={date:today(),wpm:Math.round(wpm),comp:c,eff:Math.round(eff),textId:t.id};
+        let fresh=[]; if(pass&&!e.passed){ e.passed=true; e.passedAt=today(); S.xp+=100; }
+        if(pass) fresh=checkBadges(); save();
+        const miss=[]; if(!okC) miss.push(`Verständnis: mindestens ${Math.round(EXAM.comp*100)} %, du hattest ${Math.round(c*100)} %.`); if(!okE) miss.push(`Effektive Rate: mindestens ${nf(Math.round(b*(1+EXAM.gain)))}, du hattest ${nf(Math.round(eff))}.`);
+        box.replaceChildren(...[h("p",{class:"eyebrow"},"Ergebnis"),h("h2",{text:pass?"🎓 Bestanden":"Noch nicht bestanden"}),
+          h("div",{class:"grid2"},stat("Tempo",nf(Math.round(wpm))+" WpM",""),stat("Verständnis",Math.round(c*100)+" %",""),stat("Effektiv",nf(Math.round(eff)),b?deltaTxt(eff/b-1):"",true)),
+          pass?h("p",{},first?"Der Experten-Kurs ist freigeschaltet. +100 Punkte.":"Der Experten-Kurs bleibt freigeschaltet."):h("div",{},miss.map(m=>h("p",{class:"notice"},m)),h("p",{class:"muted"},"Kein Problem, du kannst den Test jederzeit mit einem neuen Text wiederholen. Vorher hilft es, noch ein paar Lektionen frei zu üben.")),
+          fresh.length?h("div",{class:"badges"},fresh.map(x=>h("div",{class:"badge on"},h("b",{text:"Neu: "+x.name}),h("span",{text:x.desc})))):null,
+          h("div",{class:"row"},pass?h("a",{class:"btn primary",href:"./?kurs=experte"},"Zum Experten-Kurs"):null,h("button",{class:pass?"btn":"btn primary",onclick:()=>{ Run=null; Tab="heute"; render(); }},"Fertig"))].filter(Boolean));
+      },box);
+    }})},"Start")));
+}
 const STEPS={
+  exam(box,s,next){ examStep(box,next); },
   tip(box,s,next){ const [t,x]=TIPS[s.i]; box.append(h("p",{class:"eyebrow"},STEP_NAMES.tip),h("h2",{text:t}),h("p",{class:"prose"},x),h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>next()},"Weiter"))); },
   schulte(box,s,next){ Schulte(box,next); },
   span(box,s,next){ Span(box,next); },
