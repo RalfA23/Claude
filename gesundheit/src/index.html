@@ -149,7 +149,8 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
 .prog td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
 .prog td.up{color:var(--ok);font-weight:700}
 .tablewrap{overflow-x:auto}
-.programme{margin-top:14px}
+.programme{margin-top:10px}
+.sect{margin:28px 0 0;font-size:1.1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .prog-link{text-decoration:none;color:inherit}
 .prog-link .btn{align-self:flex-start;margin-top:auto}
 .prog-link:hover{border-color:var(--day)}
@@ -183,11 +184,12 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
   </div>
   <p class="store" id="store"></p>
 
+  <h2 class="sect">Trainieren</h2>
   <div class="today programme" aria-label="Trainingsprogramme">
-    <a class="card prog-link" href="starting-strength/">
-      <div class="ic" aria-hidden="true">🏋️‍♂️</div>
-      <h2>Starting Strength</h2>
-      <p class="muted">Langhantel-Programm nach Mark Rippetoe: Training A und B, Steigerung pro Einheit, Aufwärmsätze, Pausenuhr und Protokoll.</p>
+    <a class="card prog-link" href="betterme/" id="bmCard" hidden>
+      <div class="ic" aria-hidden="true">💪</div>
+      <h2>Männer-Plan</h2>
+      <p class="muted">Dein 4-Wochen-Plan mit Trainingstagen, Kalorienziel, Gerichten, Wasser, Fasten, Gewichtsverlauf und 30-Tage-Challenges. Nur für dich sichtbar.</p>
       <span class="btn primary">Öffnen →</span>
     </a>
     <a class="card prog-link" href="workouts/">
@@ -196,6 +198,16 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
       <p class="muted">Geführte Körpergewicht-Workouts nach Kategorien, mit Wiederholungen, Intervall-Timer, Ansagen und Bestzeiten.</p>
       <span class="btn primary">Öffnen →</span>
     </a>
+    <a class="card prog-link" href="starting-strength/">
+      <div class="ic" aria-hidden="true">🏋️‍♂️</div>
+      <h2>Starting Strength</h2>
+      <p class="muted">Langhantel-Programm nach Mark Rippetoe: Training A und B, Steigerung pro Einheit, Aufwärmsätze, Pausenuhr und Protokoll.</p>
+      <span class="btn primary">Öffnen →</span>
+    </a>
+  </div>
+
+  <h2 class="sect">Messen und unterwegs</h2>
+  <div class="today programme" aria-label="Messen und unterwegs">
     <a class="card prog-link" href="../bewegung/">
       <div class="ic" aria-hidden="true">🦴</div>
       <h2>Bewegungsanalyse</h2>
@@ -210,6 +222,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
     </a>
   </div>
 
+  <h2 class="sect">Dein Kraftplan, Woche und Wissen</h2>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-kraft" aria-selected="true" aria-controls="view-kraft">Krafttraining</button>
     <button role="tab" id="tab-woche" aria-selected="false" aria-controls="view-woche">Woche</button>
@@ -636,6 +649,7 @@ renderKnow();
   } catch (e) { user = null; }
   if (!user) { $("gate").hidden = false; $("todayCards").hidden = true; render(); return; }
   loadLocal(); render();
+  sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(r => { if (!r.error && r.data) $("bmCard").hidden = false; }, () => {});
   loadHuberman();
   try {
     const r = await sb.from("schach_docs").select("path,data").eq("user_id", user.id).like("path", "gesundheit/%");
