@@ -63,6 +63,7 @@
     L.xs.forEach(function (x, i) { sensors.push({x: x, y: (L.y0 + L.y1) / 2 + 6, r: 14, ev: "lane", i: i}); });
     (def.bumpers || []).forEach(function (b, i) { circs.push(circ(b.x, b.y, b.r, {kick: b.kick || 780, e: 0.6, tag: "bumper", i: i, label: b.label})); });
     (def.posts || []).forEach(function (p) { circs.push(circ(p.x, p.y, p.r || 6)); });
+    (def.statues || []).forEach(function (p) { circs.push(circ(p.x, p.y, p.r || 13, {tag: "statue", e: 0.4})); });
     (def.walls || []).forEach(function (w) { segs.push(seg(w[0], w[1], w[2], w[3], w[4])); });
     (def.drops || []).forEach(function (d, i) { segs.push(seg(d[0], d[1], d[2], d[3], {r: 4, e: 0.3, tag: "drop", i: i})); });
     (def.standups || []).forEach(function (d, i) { segs.push(seg(d[0], d[1], d[2], d[3], {r: 4, e: 0.35, tag: "standup", i: i})); });

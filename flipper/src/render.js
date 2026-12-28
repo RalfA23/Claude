@@ -197,10 +197,11 @@
     var gl = document.getElementById("gl");
     if (this.T3) { try { this.T3.dispose(); } catch (e) {} this.T3 = null; }
     if (gl) gl.hidden = true;
-    if (!gl || !root.Flipper3D || this.cv.id !== "cv" || /[?&]2d\b/.test(location.search)) return;
+    var bild = root.FlipperBild && /[?&]bild\b/.test(location.search) && game.def.id === "weltraum";
+    if (!gl || !(bild || root.Flipper3D) || this.cv.id !== "cv" || /[?&]2d\b/.test(location.search)) return;
     try {
       gl.hidden = false;
-      var T = root.Flipper3D.create(gl, game, this.th, {lowPower: /Android|iPhone|iPad/i.test(navigator.userAgent) && (root.devicePixelRatio || 1) > 2.5});
+      var T = (bild ? root.FlipperBild : root.Flipper3D).create(gl, game, this.th, {lowPower: /Android|iPhone|iPad/i.test(navigator.userAgent) && (root.devicePixelRatio || 1) > 2.5});
       this.T3 = T;
     } catch (e) { gl.hidden = true; this.T3 = null; if (root.console) console.warn("3D nicht verfügbar", e); }
   };

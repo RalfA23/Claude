@@ -3,6 +3,8 @@
 (function (root) {
   "use strict";
   var F = typeof module !== "undefined" && module.exports ? require("./engine.js") : root.Flipper;
+  // Zweite Rampe und Statuen gibt es nur in der Bildansicht (?bild); der jetzige Tisch bleibt so, wie er ist
+  var BILD = typeof location !== "undefined" && /[?&]bild\b/.test(location.search);
 
   var BASE_TEXTS = {
     multiball: "MULTIBALL", jackpot: "JACKPOT", superjackpot: "SUPER JACKPOT", save: "KUGEL GERETTET", tilt: "TILT",
@@ -133,7 +135,14 @@
         entry: {x: 280, y: 572, r: 18},
         path: [[280, 565], [282, 470], [330, 425], [420, 385], [478, 300], [470, 182], [400, 112], [300, 92], [190, 122], [112, 212], [80, 360], [75, 560], [78, 735]],
         exit: {x: 78, y: 755, vx: 0, vy: 240}
-      }],
+      }].concat(BILD ? [{
+        name: "Komet",
+        walls: [[430, 590, 430, 520], [466, 590, 466, 520], [430, 518, 466, 518]],
+        entry: {x: 448, y: 545, r: 16},
+        path: [[448, 540], [452, 470], [440, 380], [400, 300], [340, 240], [290, 215]],
+        exit: {x: 288, y: 232, vx: 0, vy: 200}
+      }] : []),
+      statues: BILD ? [{x: 120, y: 360, r: 13}, {x: 508, y: 372, r: 13}] : [],
       drops: [[428, 420, 446, 440], [452, 446, 470, 466], [476, 472, 494, 492]],
       standups: [[31, 330, 31, 356], [31, 372, 31, 398]],
       spinner: {x: 188, y: 600, w: 46, walls: [[160, 545, 160, 635], [216, 545, 216, 635]]},
