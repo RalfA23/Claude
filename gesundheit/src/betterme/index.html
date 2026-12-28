@@ -21,14 +21,46 @@
 .meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .meter div{height:100%;background:var(--acc2);width:0;transition:width .3s}
 .meter.ok div{background:var(--ok)}
-.woche{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:.68rem;overflow-wrap:anywhere;hyphens:auto}
-.woche div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;background:var(--surface);min-height:58px}
-.woche div.heute{border-color:var(--acc);border-width:2px}
-.woche div.fertig{background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.woche b{display:block;font-size:.72rem;color:var(--muted)}
-.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.mini .card + .card{margin-top:0}
-.mini .big{font-size:1.25rem;margin:2px 0 8px}
+/* Bildkacheln wie auf der Gesundheit-Startseite */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;min-height:190px;border-radius:18px;overflow:hidden;color:#fff;background:#14232b center/cover no-repeat;border:1px solid var(--line);isolation:isolate;text-decoration:none}
+.tile.wide,.tile.hero{grid-column:1/-1}
+.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,18,.05) 0%,rgba(8,14,18,.55) 55%,rgba(8,14,18,.92) 100%);z-index:-1}
+.tile .in{margin-top:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px}
+.tile h3{color:#fff;font-size:1.2rem}
+.tile .stat{color:#ffd58a;font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.tile:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.hero{min-height:300px}
+.hero .in{gap:8px;padding:16px}
+.hero .eyebrow{color:#ffd58a}
+.hero h2{color:#fff;font-size:2rem}
+.hero .txt{color:#e3ecef;font-size:.95rem}
+.hero .chips{display:flex;gap:6px;flex-wrap:wrap}
+.hero .chips span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 11px;font-size:.82rem;font-weight:700}
+.hero .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hero .btn{min-height:48px;font-size:1rem}
+.hero .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.4)}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick .card{padding:12px 14px}
+.quick .card + .card{margin-top:0}
+.quick .big{font-size:1.25rem}
+.quick .meter{margin:6px 0 8px}
+/* Unterseiten */
+.sub{display:none}
+.sub.an{display:block}
+.zurueck{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-weight:700}
+.sub h2.titel{font-size:1.7rem;margin:2px 0 14px}
+/* Einrichtung */
+.opt{display:flex;flex-direction:column;gap:10px}
+.opt button{display:flex;gap:12px;align-items:center;text-align:left;font:inherit;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:14px;cursor:pointer;min-height:64px}
+.opt button b{display:block;font-family:var(--display);font-size:1.1rem}
+.opt button span.ic{font-size:1.8rem}
+.opt button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--surface))}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.an{background:var(--acc)}
+.wasserbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wasserbtns .btn{min-height:46px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
 .cgrid button{font:700 .8rem var(--body);border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);padding:6px 2px;cursor:pointer;min-height:52px}
 .cgrid button small{display:block;font-weight:400;color:var(--muted)}
@@ -40,81 +72,92 @@
 .inl{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .inl input[type=text]{flex:1;min-width:140px}
 .inl input[type=number]{width:90px}
-.wasserbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wk li.heute{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-left:8px;padding-right:8px}
+details.mehr{border-top:1px solid var(--line);padding:4px 0}
+details.mehr summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← Gesundheit</a>
-  <p class="eyebrow">Gesundheit · nur für dich</p>
   <h1>Männer-Plan</h1>
-  <p class="lede">Dein persönlicher 4-Wochen-Plan mit Trainingstagen, Kalorienziel, Gerichten, Wasser, Fasten, Gewichtsverlauf und 30-Tage-Challenges. Alles in einem Reiter-Menü, Training startest du in den Workouts.</p>
+  <p class="lede">Dein Plan für Training, Essen und Körper. Oben siehst du, was heute dran ist.</p>
   <div class="gate" id="gate" hidden><p>Melde dich im <a href="../../">Portal</a> an, dann siehst du hier deinen Plan.</p></div>
   <div class="gate" id="gesperrt" hidden><p>Dieser Bereich ist nicht für dein Konto freigeschaltet.</p></div>
 
   <div id="app" hidden>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tab-heute" aria-selected="true">Heute</button>
-    <button role="tab" id="tab-plan" aria-selected="false">Plan</button>
-    <button role="tab" id="tab-essen" aria-selected="false">Essen</button>
-    <button role="tab" id="tab-koerper" aria-selected="false">Körper</button>
-    <button role="tab" id="tab-challenge" aria-selected="false">Challenges</button>
-  </div>
 
-  <section id="view-heute" class="stack">
-    <div class="card" id="hWorkout"></div>
-    <div class="mini">
-      <div class="card"><h3>Wasser</h3><p class="big" id="hWasser">–</p><div class="meter" id="hWasserBar"><div></div></div><div class="wasserbtns"><button class="btn small" data-w="250">+ 250 ml</button><button class="btn small" data-w="500">+ 500 ml</button><button class="btn small" id="wasserZu">− 250</button></div></div>
-      <div class="card"><h3>Kalorien</h3><p class="big" id="hKcal">–</p><div class="meter" id="hKcalBar"><div></div></div><p class="muted small" id="hKcalTxt"></p></div>
+  <!-- Übersicht -->
+  <section id="v-home" class="sub an stack" style="margin-top:16px">
+    <div class="tiles">
+      <article class="tile hero" id="hero" style="background-image:url(../bild/training.jpg)"></article>
     </div>
-    <div class="card"><h3>Fasten</h3><p class="big" id="fZeit">–</p><div class="meter" id="fBar"><div></div></div><p class="muted small" id="fTxt"></p><div class="row" style="margin-top:8px"><button class="btn small primary" id="fStart">Fasten starten</button><div class="seg" id="fZiel"><button data-v="14">14:10</button><button data-v="16">16:8</button><button data-v="18">18:6</button></div></div></div>
-    <div class="card"><h3>Diese Woche</h3><div class="woche" id="hWoche"></div></div>
+    <div class="quick">
+      <div class="card"><p class="muted small">Wasser</p><p class="big" id="qWasser">–</p><div class="meter" id="qWasserBar"><div></div></div><button class="btn small" data-w="250">+ 250 ml</button></div>
+      <div class="card"><p class="muted small">Kalorien</p><p class="big" id="qKcal">–</p><div class="meter" id="qKcalBar"><div></div></div><a class="btn small" href="#essen">Essen eintragen</a></div>
+    </div>
+    <div class="tiles">
+      <a class="tile" href="#essen" style="background-image:url(../bild/huberman.jpg);background-position:70% 50%"><div class="in"><h3>Essen</h3><span class="stat" id="sEssen"></span></div></a>
+      <a class="tile" href="#wasser" style="background-image:url(../bild/huberman.jpg);background-position:5% 50%"><div class="in"><h3>Wasser und Fasten</h3><span class="stat" id="sWasser"></span></div></a>
+      <a class="tile" href="#koerper" style="background-image:url(../bild/training.jpg);background-position:95% 90%"><div class="in"><h3>Körper</h3><span class="stat" id="sKoerper"></span></div></a>
+      <a class="tile" href="#challenge" style="background-image:url(../bild/bewegung.jpg)"><div class="in"><h3>Challenges</h3><span class="stat" id="sChallenge"></span></div></a>
+      <a class="tile wide" href="#plan" style="background-image:url(../bild/selbst.jpg);min-height:150px"><div class="in"><h3>Plan und Profil</h3><span class="stat" id="sPlan"></span></div></a>
+    </div>
   </section>
 
-  <section id="view-plan" class="stack" hidden>
-    <div class="card" id="profilBox">
-      <h2>Dein Profil</h2>
-      <p class="muted small">Daraus rechne ich Kalorien, Eiweiß, Wasser und den Plan. Die Werte bleiben in deinem Konto.</p>
-      <div class="grid2" style="margin-top:12px">
-        <label class="field">Gewicht (kg)<input type="number" id="pKg" step="0.1" min="40" max="250"></label>
-        <label class="field">Größe (cm)<input type="number" id="pCm" min="120" max="230"></label>
-        <label class="field">Alter<input type="number" id="pAlter" min="16" max="90"></label>
-        <label class="field">Zielgewicht (kg)<input type="number" id="pZielKg" step="0.1" min="40" max="250"></label>
-        <div class="field">Ziel<div class="seg" data-k="ziel" id="pZiel"></div></div>
-        <div class="field">Alltag<div class="seg" data-k="aktiv" id="pAktiv"></div></div>
-        <div class="field">Level<div class="seg" data-k="level" id="pLevel"></div></div>
-        <div class="field">Trainingstage pro Woche<div class="seg" data-k="tage" id="pTage"></div></div>
-      </div>
-      <div class="row" style="margin-top:14px"><label class="field" style="flex:0 0 auto">Planstart<input type="date" id="pStart"></label><button class="btn primary" id="pSave" style="margin-top:22px">Plan erstellen</button><span class="saved muted small" id="pMsg" aria-live="polite"></span></div>
-    </div>
-    <div id="planBox"></div>
+  <!-- Plan -->
+  <section id="v-plan" class="sub stack">
+    <a class="zurueck" href="#">← Übersicht</a>
+    <h2 class="titel">Plan und Profil</h2>
+    <div id="planBox" class="stack"></div>
   </section>
 
-  <section id="view-essen" class="stack" hidden>
-    <div class="card"><h2>Dein Tagesziel</h2><div id="zielBox"><p class="muted">Erstelle zuerst im Reiter Plan dein Profil.</p></div></div>
-    <div class="card"><div class="between"><h2>Heute gegessen</h2><span class="muted small" id="eSumme"></span></div>
-      <ul class="liste" id="eListe"></ul>
-      <div class="inl" style="margin-top:10px"><label class="field">Was<input type="text" id="eName" placeholder="z. B. Hähnchen mit Reis"></label><label class="field">kcal<input type="number" id="eKcal" min="0"></label><label class="field">Eiweiß g<input type="number" id="eP" min="0"></label><button class="btn primary" id="eAdd">Hinzufügen</button></div>
+  <!-- Essen -->
+  <section id="v-essen" class="sub stack">
+    <a class="zurueck" href="#">← Übersicht</a>
+    <h2 class="titel">Essen</h2>
+    <div class="card"><div id="zielBox"></div><div class="meter" style="margin-top:12px" id="eBar"><div></div></div><p class="muted small" id="eSumme" style="margin-top:6px"></p></div>
+    <div class="card"><div class="between"><h2>Vorschlag für heute</h2><button class="btn small" id="eNeu">Anderer</button></div><p class="muted small" id="vSumme"></p><ul class="liste gerichte" id="vListe"></ul></div>
+    <div class="card"><h2>Heute gegessen</h2><ul class="liste" id="eListe"></ul>
+      <details class="mehr"><summary>Eigenes eintragen</summary>
+        <div class="inl"><label class="field">Was<input type="text" id="eName" placeholder="z. B. Hähnchen mit Reis"></label><label class="field">kcal<input type="number" id="eKcal" min="0" inputmode="numeric"></label><label class="field">Eiweiß g<input type="number" id="eP" min="0" inputmode="numeric"></label><button class="btn primary" id="eAdd">Hinzufügen</button></div>
+      </details>
     </div>
-    <div class="card"><div class="between"><h2>Vorschlag für heute</h2><button class="btn small" id="eNeu">Anderer Vorschlag</button></div><p class="muted small" id="vSumme"></p><ul class="liste gerichte" id="vListe"></ul></div>
-    <div class="card"><h2>Alle Gerichte</h2><div class="seg" id="gKat" style="margin:8px 0"></div><ul class="liste gerichte" id="gListe"></ul></div>
+    <details class="card"><summary style="cursor:pointer;font-weight:700;min-height:32px">Alle Gerichte</summary><div class="seg" id="gKat" style="margin:10px 0"></div><ul class="liste gerichte" id="gListe"></ul></details>
   </section>
 
-  <section id="view-koerper" class="stack" hidden>
-    <div class="card"><h2>Körperwerte eintragen</h2>
-      <div class="inl"><label class="field">Datum<input type="date" id="kDatum"></label><label class="field">Gewicht kg<input type="number" id="kKg" step="0.1" min="30" max="300"></label><label class="field">Taille cm<input type="number" id="kTaille" step="0.5" min="40" max="200"></label><button class="btn primary" id="kSave">Speichern</button></div>
-      <p class="muted small" id="kInfo" style="margin-top:8px"></p>
-    </div>
-    <div class="card"><h2>Gewichtsverlauf</h2><div id="kChart"></div></div>
-    <div class="card"><h2>Einträge</h2><ul class="liste" id="kListe"></ul></div>
+  <!-- Wasser und Fasten -->
+  <section id="v-wasser" class="sub stack">
+    <a class="zurueck" href="#">← Übersicht</a>
+    <h2 class="titel">Wasser und Fasten</h2>
+    <div class="card"><h2>Wasser heute</h2><p class="big" id="wText">–</p><div class="meter" id="wBar" style="margin-top:8px"><div></div></div>
+      <div class="wasserbtns"><button class="btn primary" data-w="250">+ 250 ml</button><button class="btn" data-w="500">+ 500 ml</button><button class="btn" id="wasserZu">− 250 ml</button></div></div>
+    <div class="card"><h2>Fasten</h2><p class="big" id="fZeit">–</p><div class="meter" id="fBar" style="margin-top:8px"><div></div></div><p class="muted small" id="fTxt" style="margin-top:6px"></p>
+      <div class="seg" id="fZiel" style="margin-top:10px"><button data-v="14">14:10</button><button data-v="16">16:8</button><button data-v="18">18:6</button></div>
+      <button class="btn primary wide" id="fStart" style="margin-top:12px;min-height:48px">Fasten starten</button></div>
   </section>
 
-  <section id="view-challenge" class="stack" hidden>
+  <!-- Körper -->
+  <section id="v-koerper" class="sub stack">
+    <a class="zurueck" href="#">← Übersicht</a>
+    <h2 class="titel">Körper</h2>
+    <div class="card"><h2>Neuer Eintrag</h2>
+      <div class="inl" style="margin-top:8px"><label class="field">Gewicht kg<input type="number" id="kKg" step="0.1" min="30" max="300" inputmode="decimal"></label><label class="field">Taille cm<input type="number" id="kTaille" step="0.5" min="40" max="200" inputmode="decimal"></label><label class="field">Datum<input type="date" id="kDatum"></label><button class="btn primary" id="kSave">Speichern</button></div>
+      <p class="muted small" id="kInfo" style="margin-top:8px"></p></div>
+    <div class="card"><h2>Verlauf</h2><div id="kChart"></div></div>
+    <details class="card"><summary style="cursor:pointer;font-weight:700;min-height:32px">Alle Einträge</summary><ul class="liste" id="kListe"></ul></details>
+  </section>
+
+  <!-- Challenges -->
+  <section id="v-challenge" class="sub stack">
+    <a class="zurueck" href="#">← Übersicht</a>
+    <h2 class="titel">30-Tage-Challenges</h2>
     <div id="chListe" class="stack"></div>
   </section>
 
   <p class="store" id="store"></p>
-  <p class="care">Orientierungswerte, keine medizinische Beratung. Bei Vorerkrankungen oder Beschwerden vor dem Trainings- oder Ernährungsstart mit deinem Arzt sprechen.</p>
+  <p class="care">Orientierungswerte, keine medizinische Beratung. Bei Vorerkrankungen vor dem Start mit deinem Arzt sprechen.</p>
   </div>
 </div>
 <script>
@@ -123,16 +166,18 @@ const $ = id => document.getElementById(id);
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const P_PROF = "gesundheit/bm.profil", P_TAG = "gesundheit/bm.tag.", P_GEW = "gesundheit/bm.gew.", P_CH = "gesundheit/bm.ch.", P_FAST = "gesundheit/bm.fasten", TRAIN = "gesundheit/training.";
 let prof = {ziel: "fit", aktiv: 2, level: 1, tage: 3}, tage = {}, gew = {}, chal = {}, fast = {start: null, ziel: 16};
-let seed = 0, gKat = "Alle";
+let seed = 0, gKat = "Alle", editing = false, step = 1;
 const iso = BM.iso, heute = () => iso(new Date());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const de = (n, f) => (Math.round(n * 10 ** f) / 10 ** f).toString().replace(".", ",");
 const tagDoc = d => tage[d] || (tage[d] = {wasser: 0, essen: [], done: false});
 const hatProfil = () => prof && prof.kg && prof.cm && prof.alter;
 const zl = () => hatProfil() ? BM.ziele(prof) : null;
 const put = (p, d) => Konto.put(p, d);
+const kcalHeute = () => tagDoc(heute()).essen.reduce((a, x) => a + (x.kcal || 0), 0);
 
-/* ---------- Plan ---------- */
+/* ---------- Plan-Logik ---------- */
 function montag(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
 function planWoche(dat) {
   if (!prof.start || !prof.plan) return null;
@@ -142,45 +187,127 @@ function planWoche(dat) {
 }
 function einheitAn(dat) {
   const w = planWoche(dat); if (!w) return null;
-  const wd = (dat.getDay() + 6) % 7;
-  const t = w.tage.find(x => x.tag === wd);
+  const wd = (dat.getDay() + 6) % 7, t = w.tage.find(x => x.tag === wd);
   return t ? Object.assign({woche: w.idx + 1, runde: w.runde}, t) : null;
 }
 const wk = id => WO.WORKOUTS.find(x => x.id === id);
+const minuten = (w, st) => Math.round(WO.dauerSek(w, {stufe: st}) / 60);
 
-function renderHeute() {
-  const d = heute(), t = tagDoc(d), e = einheitAn(new Date());
+/* ---------- Übersicht ---------- */
+function renderHero() {
+  const d = heute(), t = tagDoc(d), e = einheitAn(new Date()), box = $("hero");
   let h;
-  if (!prof.plan) h = '<h2>Willkommen</h2><p class="muted" style="margin:6px 0 12px">Lege im Reiter Plan dein Profil an, dann bekommst du Kalorienziel und einen 4-Wochen-Trainingsplan.</p><button class="btn primary" id="hZuPlan">Zum Plan</button>';
+  if (!prof.plan) h = '<p class="eyebrow">Los geht\'s</p><h2>Dein Plan fehlt noch</h2><p class="txt">In drei kurzen Schritten bekommst du Trainingstage, Kalorienziel und Gerichte.</p><div class="go"><a class="btn acc" href="#plan">Plan erstellen</a></div>';
   else if (!e) {
     const w = planWoche(new Date());
-    h = '<p class="eyebrow">Heute</p><h2>' + (w ? "Ruhetag" : "Plan startet noch nicht") + '</h2><p class="muted" style="margin:6px 0 12px">' + (w ? "Heute ist Erholung dran. Ein Spaziergang und etwas Dehnen tun gut." : "Dein Planstart ist am " + prof.start + ".") + '</p><a class="btn" href="../workouts/#plantenunblomen">Mobilität zum Entspannen</a>';
+    h = '<p class="eyebrow">Heute</p><h2>' + (w ? "Ruhetag" : "Plan startet bald") + '</h2><p class="txt">' + (w ? "Heute ist Erholung dran. Ein Spaziergang und etwas Dehnen tun gut." : "Dein Planstart ist am " + prof.start + ".") + '</p><div class="go"><a class="btn acc" href="../workouts/#plantenunblomen">Dehnen und Mobilität</a></div>';
   } else {
-    const w = wk(e.id), dau = Math.round(WO.dauerSek(w, {stufe: e.stufe}) / 60);
-    h = '<p class="eyebrow">Heute · Woche ' + e.woche + ' von 4 · Runde ' + e.runde + '</p><h2>' + esc(w.n) + '</h2><p class="muted" style="margin:4px 0 8px">' + esc(w.t) + '</p><div class="row"><span class="chip">' + w.k + '</span><span class="chip">' + WO.LEVEL[w.l] + '</span><span class="chip">ca. ' + dau + ' Min.</span><span class="chip acc">Stufe ' + e.stufe + '</span></div><div class="row" style="margin-top:12px"><a class="btn acc" href="../workouts/#' + w.id + '">Workout starten</a><button class="btn" id="hFertig" aria-pressed="' + t.done + '">' + (t.done ? "✓ Erledigt" : "Als erledigt markieren") + '</button></div>';
+    const w = wk(e.id);
+    h = '<p class="eyebrow">Heute · Woche ' + e.woche + ' von 4</p><h2>' + esc(w.n) + '</h2><p class="txt">' + esc(w.t) + '</p><div class="chips"><span>' + w.k + '</span><span>ca. ' + minuten(w, e.stufe) + ' Min.</span><span>Stufe ' + e.stufe + '</span></div><div class="go"><a class="btn acc" href="../workouts/#' + w.id + '">Workout starten</a><button class="btn ghost" id="hFertig" aria-pressed="' + t.done + '">' + (t.done ? "✓ Erledigt" : "Erledigt") + '</button></div>';
   }
-  $("hWorkout").innerHTML = h;
-  const z = zl(), ml = z ? z.wasserMl : 2500;
-  $("hWasser").textContent = (t.wasser / 1000).toFixed(2).replace(".", ",") + " / " + (ml / 1000).toFixed(1).replace(".", ",") + " l";
-  $("hWasserBar").firstElementChild.style.width = Math.min(100, t.wasser / ml * 100) + "%";
-  const k = t.essen.reduce((a, x) => a + (x.kcal || 0), 0);
-  $("hKcal").textContent = z ? k + " / " + z.kcal : k + " kcal";
-  $("hKcalBar").firstElementChild.style.width = z ? Math.min(100, k / z.kcal * 100) + "%" : "0";
-  $("hKcalTxt").textContent = z ? (k <= z.kcal ? "Noch " + (z.kcal - k) + " kcal frei." : (k - z.kcal) + " kcal drüber.") : "Profil im Reiter Plan anlegen.";
-  renderFasten(); renderWochenleiste();
-  if ($("hZuPlan")) $("hZuPlan").onclick = () => show("plan");
-  if ($("hFertig")) $("hFertig").onclick = () => { t.done = !t.done; put(P_TAG + d, t); put(TRAIN + d, {done: t.done}); renderHeute(); };
+  box.innerHTML = '<div class="in">' + h + "</div>";
+  if ($("hFertig")) $("hFertig").onclick = () => { t.done = !t.done; put(P_TAG + d, t); put(TRAIN + d, {done: t.done}); renderAlles(); };
 }
-function renderWochenleiste() {
-  const m = montag(new Date()), box = $("hWoche"); box.innerHTML = "";
-  for (let i = 0; i < 7; i++) {
-    const dd = new Date(m); dd.setDate(m.getDate() + i);
-    const e = einheitAn(dd), ds = iso(dd), done = tage[ds] && tage[ds].done;
-    const c = document.createElement("div");
-    c.className = (ds === heute() ? "heute " : "") + (done ? "fertig" : "");
-    c.innerHTML = "<b>" + WD[i] + "</b>" + (e ? esc(wk(e.id).n) : "–") + (done ? " ✓" : "");
-    box.appendChild(c);
+function renderQuick() {
+  const t = tagDoc(heute()), z = zl(), ml = z ? z.wasserMl : 2500, k = kcalHeute();
+  $("qWasser").textContent = de(t.wasser / 1000, 2) + " / " + de(ml / 1000, 1) + " l";
+  $("qWasserBar").firstElementChild.style.width = Math.min(100, t.wasser / ml * 100) + "%";
+  $("qKcal").textContent = z ? k + " / " + z.kcal : k + " kcal";
+  $("qKcalBar").firstElementChild.style.width = z ? Math.min(100, k / z.kcal * 100) + "%" : "0";
+}
+function renderStats() {
+  const z = zl(), k = kcalHeute(), t = tagDoc(heute());
+  $("sEssen").textContent = z ? (k <= z.kcal ? "Noch " + (z.kcal - k) + " kcal frei" : (k - z.kcal) + " kcal drüber") : (k ? k + " kcal heute" : "Ziel berechnen");
+  $("sWasser").textContent = de(t.wasser / 1000, 2) + " l" + (fast.start ? " · Fasten läuft" : "");
+  const ds = Object.keys(gew).filter(d => gew[d].kg).sort(), last = ds.length ? gew[ds[ds.length - 1]].kg : 0;
+  $("sKoerper").textContent = last ? de(last, 1) + " kg" + (prof.zielKg ? " · Ziel " + de(prof.zielKg, 1) : "") : "Gewicht eintragen";
+  const aktiv = BM.CHALLENGES.filter(c => chal[c.id] && chal[c.id].start);
+  $("sChallenge").textContent = aktiv.length ? aktiv.length + " aktiv · " + aktiv.reduce((a, c) => a + Object.keys(chal[c.id].tage).length, 0) + " Tage geschafft" : "Jetzt starten";
+  const w = planWoche(new Date());
+  $("sPlan").textContent = prof.plan ? BM.ZIELE[prof.ziel].n + (w ? " · Woche " + (w.idx + 1) + " von 4" : "") : "Jetzt einrichten";
+}
+
+/* ---------- Plan und Profil ---------- */
+const OPT = {
+  ziel: Object.entries(BM.ZIELE).map(([k, v]) => [k, v.n, {abnehmen: "🔥", muskeln: "💪", fit: "🏃"}[k], {abnehmen: "Mehr Cardio, leichtes Kaloriendefizit", muskeln: "Mehr Kraft, etwas mehr Kalorien", fit: "Ausgewogen, beweglich und ausdauernd"}[k]]),
+  level: [[1, "Einsteiger", "🌱", "Ich fange gerade an"], [2, "Fortgeschritten", "⚡", "Ich trainiere regelmäßig"], [3, "Profi", "🔥", "Ich trainiere hart und lange"]],
+  tage: [[3, "3 Tage", "3️⃣", "Entspannt, gut für den Einstieg"], [4, "4 Tage", "4️⃣", "Der Standard"], [5, "5 Tage", "5️⃣", "Viel Training, wenig Pause"]],
+  aktiv: Object.entries(BM.AKTIV).map(([k, v]) => [Number(k), v[0], {1: "🪑", 2: "🚶", 3: "🧱"}[k], ""])
+};
+function optButtons(key) {
+  return '<div class="opt">' + OPT[key].map(([v, t, ic, d]) => '<button type="button" data-opt="' + key + '" data-v="' + v + '" aria-pressed="' + (String(prof[key]) === String(v)) + '"><span class="ic">' + ic + '</span><span><b>' + t + "</b>" + (d ? '<span class="muted small">' + d + "</span>" : "") + "</span></button>").join("") + "</div>";
+}
+function renderPlan() {
+  const box = $("planBox");
+  if (!prof.plan || editing) {
+    let h = '<div class="steps">' + [1, 2, 3].map(i => '<i class="' + (i <= step ? "an" : "") + '"></i>').join("") + "</div>";
+    if (step === 1) h += '<h2>Was ist dein Ziel?</h2>' + optButtons("ziel") + '<button class="btn primary wide" data-step="2" style="min-height:48px;margin-top:6px">Weiter</button>';
+    if (step === 2) h += '<h2>Deine Daten</h2><p class="muted small">Daraus rechne ich Kalorien, Eiweiß und Wasser.</p><div class="grid2"><label class="field">Gewicht (kg)<input type="number" id="pKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.kg || "") + '"></label><label class="field">Größe (cm)<input type="number" id="pCm" min="120" max="230" inputmode="numeric" value="' + (prof.cm || "") + '"></label><label class="field">Alter<input type="number" id="pAlter" min="16" max="90" inputmode="numeric" value="' + (prof.alter || "") + '"></label><label class="field">Zielgewicht (kg)<input type="number" id="pZielKg" step="0.1" min="40" max="250" inputmode="decimal" value="' + (prof.zielKg || "") + '"></label></div><p class="hint" id="pMsg" hidden></p><div class="row"><button class="btn" data-step="1" style="min-height:48px">Zurück</button><button class="btn primary" data-step="3" style="min-height:48px;flex:1">Weiter</button></div>';
+    if (step === 3) h += '<h2>Dein Training</h2><h3 style="margin-top:8px">Level</h3>' + optButtons("level") + '<h3 style="margin-top:12px">Tage pro Woche</h3>' + optButtons("tage") + '<h3 style="margin-top:12px">Dein Alltag</h3>' + optButtons("aktiv") + '<div class="row" style="margin-top:12px"><button class="btn" data-step="2" style="min-height:48px">Zurück</button><button class="btn acc" id="pSave" style="min-height:48px;flex:1">Plan erstellen</button></div>';
+    box.innerHTML = h; return;
   }
+  const z = zl(), w = planWoche(new Date()), wdHeute = (new Date().getDay() + 6) % 7;
+  const woche = i => {
+    let s = '<ul class="liste wk">';
+    for (const t of prof.plan[i]) { const x = wk(t.id); s += '<li class="' + (w && w.idx === i && t.tag === wdHeute ? "heute" : "") + '"><span><b>' + WD[t.tag] + '</b> · <a href="../workouts/#' + x.id + '">' + esc(x.n) + '</a></span><span class="muted small">' + x.k + ", " + minuten(x, t.stufe) + " Min.</span></li>"; }
+    return s + "</ul>";
+  };
+  let h = '<div class="card"><p class="muted small">' + BM.ZIELE[prof.ziel].n + " · " + prof.tage + " Tage pro Woche" + (w ? " · Woche " + (w.idx + 1) + " von 4" : "") + "</p><h2>" + (w ? "Diese Woche" : "Woche 1") + "</h2>" + woche(w ? w.idx : 0) + "</div>";
+  h += '<details class="card"><summary style="cursor:pointer;font-weight:700;min-height:32px">Alle vier Wochen</summary>' + prof.plan.map((_, i) => '<h3 style="margin-top:12px">Woche ' + (i + 1) + (i === 3 ? " (leichter, Erholung)" : "") + "</h3>" + woche(i)).join("") + "</details>";
+  if (z) h += '<div class="card"><h2>Deine Zahlen</h2><p class="muted small">BMI ' + de(BM.bmi(prof.kg, prof.cm), 1) + " (" + BM.bmiText(BM.bmi(prof.kg, prof.cm)) + "), Wasser " + de(z.wasserMl / 1000, 1) + ' l pro Tag</p><div class="grid2" style="margin-top:8px"><div><p class="big">' + z.kcal + ' kcal</p><p class="muted small">Tagesziel</p></div><div><p class="big">' + z.protein + ' g</p><p class="muted small">Eiweiß</p></div></div></div>';
+  h += '<button class="btn wide" id="pEdit" style="min-height:48px">Profil und Ziel ändern</button>';
+  box.innerHTML = h;
+}
+function readProfil() {
+  if ($("pKg")) { prof.kg = Number($("pKg").value) || 0; prof.cm = Number($("pCm").value) || 0; prof.alter = Number($("pAlter").value) || 0; prof.zielKg = Number($("pZielKg").value) || 0; }
+}
+$("planBox").addEventListener("click", ev => {
+  const o = ev.target.closest("[data-opt]"), s = ev.target.closest("[data-step]");
+  if (o) { readProfil(); prof[o.dataset.opt] = o.dataset.opt === "ziel" ? o.dataset.v : Number(o.dataset.v); renderPlan(); }
+  if (s) {
+    readProfil();
+    if (s.dataset.step === "3" && !(prof.kg >= 40 && prof.cm >= 120 && prof.alter >= 16)) { const m = $("pMsg"); m.hidden = false; m.textContent = "Bitte Gewicht, Größe und Alter ausfüllen."; return; }
+    step = Number(s.dataset.step); renderPlan(); window.scrollTo(0, 0);
+  }
+  if (ev.target.id === "pEdit") { editing = true; step = 1; renderPlan(); }
+  if (ev.target.id === "pSave") {
+    prof.start = iso(montag(new Date())); prof.plan = BM.plan(WO, prof);
+    put(P_PROF, prof); editing = false; renderAlles(); window.scrollTo(0, 0);
+  }
+});
+
+/* ---------- Essen ---------- */
+function gerichtLi(g) {
+  return '<li><span><b>' + esc(g.n) + '</b> <span class="chip">' + g.m + '</span><br><span class="muted small">' + esc(g.z) + '</span></span><span style="text-align:right"><b>' + g.kcal + ' kcal</b><br><span class="muted small">' + g.p + ' g Eiweiß</span><br><button class="btn small" data-g="' + g.id + '">Gegessen</button></span></li>';
+}
+function renderEssen() {
+  const z = zl(), t = tagDoc(heute()), k = kcalHeute(), p = t.essen.reduce((a, x) => a + (x.p || 0), 0);
+  $("zielBox").innerHTML = z ? '<p class="big">' + k + " von " + z.kcal + ' kcal</p><p class="muted small">Eiweiß ' + p + " von " + z.protein + " g</p>" : '<p class="muted">Lege zuerst unter <a href="#plan">Plan und Profil</a> dein Ziel fest, dann rechne ich dein Kalorienziel aus.</p>';
+  $("eBar").firstElementChild.style.width = z ? Math.min(100, k / z.kcal * 100) + "%" : "0";
+  $("eSumme").textContent = z ? (k <= z.kcal ? "Noch " + (z.kcal - k) + " kcal frei." : (k - z.kcal) + " kcal drüber.") : "";
+  $("eListe").innerHTML = t.essen.length ? t.essen.map((x, i) => '<li><span>' + esc(x.n) + '</span><span>' + (x.kcal || 0) + ' kcal <button class="btn small" data-del="' + i + '" aria-label="Entfernen">✕</button></span></li>').join("") : '<li class="muted">Noch nichts eingetragen.</li>';
+  const v = BM.tagesvorschlag(z ? z.kcal : 2200, seed + Number(heute().replace(/-/g, "")));
+  $("vSumme").textContent = "Zusammen " + v.kcal + " kcal und " + v.protein + " g Eiweiß.";
+  $("vListe").innerHTML = v.gerichte.map(gerichtLi).join("");
+  $("gKat").innerHTML = ["Alle"].concat(BM.MAHLZEITEN).map(k2 => '<button type="button" data-k="' + k2 + '" aria-pressed="' + (k2 === gKat) + '">' + k2 + "</button>").join("");
+  $("gListe").innerHTML = BM.GERICHTE.filter(g => gKat === "Alle" || g.m === gKat).map(gerichtLi).join("");
+}
+function addEssen(x) { const t = tagDoc(heute()); t.essen.push(x); put(P_TAG + heute(), t); renderAlles(); }
+$("eAdd").onclick = () => { const n = $("eName").value.trim(); if (!n) return; addEssen({n, kcal: Number($("eKcal").value) || 0, p: Number($("eP").value) || 0}); $("eName").value = $("eKcal").value = $("eP").value = ""; };
+$("eNeu").onclick = () => { seed++; renderEssen(); };
+$("v-essen").addEventListener("click", ev => {
+  const g = ev.target.closest("[data-g]"), d = ev.target.closest("[data-del]"), k = ev.target.closest("#gKat button");
+  if (g) { const x = BM.GERICHTE.find(y => y.id === g.dataset.g); addEssen({n: x.n, kcal: x.kcal, p: x.p}); }
+  if (d) { const t = tagDoc(heute()); t.essen.splice(Number(d.dataset.del), 1); put(P_TAG + heute(), t); renderAlles(); }
+  if (k) { gKat = k.dataset.k; renderEssen(); }
+});
+
+/* ---------- Wasser und Fasten ---------- */
+function renderWasser() {
+  const t = tagDoc(heute()), z = zl(), ml = z ? z.wasserMl : 2500;
+  $("wText").textContent = de(t.wasser / 1000, 2) + " von " + de(ml / 1000, 1) + " l";
+  $("wBar").firstElementChild.style.width = Math.min(100, t.wasser / ml * 100) + "%";
+  renderFasten();
 }
 function renderFasten() {
   const z = fast.ziel || 16;
@@ -190,86 +317,20 @@ function renderFasten() {
     $("fZeit").textContent = hh + " h " + String(mm).padStart(2, "0") + " min";
     $("fBar").firstElementChild.style.width = Math.min(100, s.stunden / z * 100) + "%";
     $("fBar").className = "meter" + (s.geschafft ? " ok" : "");
-    $("fTxt").textContent = s.geschafft ? "Fastenziel erreicht." : "Noch " + s.rest.toFixed(1).replace(".", ",") + " Stunden bis zum Ziel.";
+    $("fTxt").textContent = s.geschafft ? "Fastenziel erreicht." : "Noch " + de(s.rest, 1) + " Stunden bis zum Ziel.";
     $("fStart").textContent = "Fasten beenden";
   } else {
     $("fZeit").textContent = "Nicht aktiv"; $("fBar").firstElementChild.style.width = "0"; $("fBar").className = "meter";
-    $("fTxt").textContent = "Wähle ein Fenster und starte, wenn du die letzte Mahlzeit gegessen hast."; $("fStart").textContent = "Fasten starten";
+    $("fTxt").textContent = "Starte, wenn du die letzte Mahlzeit gegessen hast."; $("fStart").textContent = "Fasten starten";
   }
 }
-setInterval(() => { if (fast.start && !$("view-heute").hidden) renderFasten(); }, 30000);
-
-/* ---------- Profil und Plan ---------- */
-function seg(id, opts, key, num) {
-  const box = $(id); box.innerHTML = "";
-  for (const [v, t] of opts) { const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = t; b.setAttribute("aria-pressed", String(String(prof[key]) === String(v))); box.appendChild(b); }
-  box.onclick = ev => { const b = ev.target.closest("button"); if (!b) return; prof[key] = num ? Number(b.dataset.v) : b.dataset.v; seg(id, opts, key, num); };
-}
-function renderProfil() {
-  $("pKg").value = prof.kg || ""; $("pCm").value = prof.cm || ""; $("pAlter").value = prof.alter || ""; $("pZielKg").value = prof.zielKg || "";
-  $("pStart").value = prof.start || iso(montag(new Date()));
-  seg("pZiel", Object.entries(BM.ZIELE).map(([k, v]) => [k, v.n]), "ziel");
-  seg("pAktiv", Object.entries(BM.AKTIV).map(([k, v]) => [k, v[0]]), "aktiv", true);
-  seg("pLevel", [[1, "Einsteiger"], [2, "Fortgeschritten"], [3, "Profi"]], "level", true);
-  seg("pTage", [[3, "3 Tage"], [4, "4 Tage"], [5, "5 Tage"]], "tage", true);
-}
-function renderPlan() {
-  const box = $("planBox");
-  if (!prof.plan) { box.innerHTML = ""; return; }
-  const z = zl(), w = planWoche(new Date());
-  let h = '<div class="card"><h2>Dein 4-Wochen-Plan</h2><p class="muted small">' + BM.ZIELE[prof.ziel].n + ", " + prof.tage + " Trainingstage pro Woche" + (w ? ", jetzt Woche " + (w.idx + 1) + " (Runde " + w.runde + ")" : "") + ". Woche 4 ist leichter zum Erholen, danach beginnt der Plan von vorn.</p></div>";
-  prof.plan.forEach((wo, i) => {
-    h += '<div class="card"' + (w && w.idx === i ? ' style="border-color:var(--acc)"' : "") + "><h3>Woche " + (i + 1) + '</h3><ul class="liste">';
-    for (const t of wo) { const x = wk(t.id); h += '<li><span><b>' + WD[t.tag] + '</b> · <a href="../workouts/#' + x.id + '">' + esc(x.n) + '</a> <span class="chip">' + x.k + '</span></span><span class="muted small">Stufe ' + t.stufe + ", ca. " + Math.round(WO.dauerSek(x, {stufe: t.stufe}) / 60) + " Min.</span></li>"; }
-    h += "</ul></div>";
-  });
-  box.innerHTML = h;
-}
-function readProfil() {
-  prof.kg = Number($("pKg").value) || 0; prof.cm = Number($("pCm").value) || 0; prof.alter = Number($("pAlter").value) || 0;
-  prof.zielKg = Number($("pZielKg").value) || 0; prof.start = $("pStart").value;
-}
-$("pSave").onclick = () => {
-  readProfil();
-  if (!(prof.kg >= 40 && prof.cm >= 120 && prof.alter >= 16)) { $("pMsg").textContent = "Bitte Gewicht, Größe und Alter ausfüllen."; return; }
-  prof.plan = BM.plan(WO, prof);
-  put(P_PROF, prof); $("pMsg").textContent = "Plan gespeichert.";
-  renderPlan(); renderEssen(); renderHeute();
-};
-
-/* ---------- Essen ---------- */
-function gerichtLi(g, mitKnopf) {
-  return '<li><span><b>' + esc(g.n) + '</b> <span class="chip">' + g.m + '</span><br><span class="muted small">' + esc(g.z) + '</span></span><span style="text-align:right"><b>' + g.kcal + ' kcal</b><br><span class="muted small">' + g.p + ' g Eiweiß</span>' + (mitKnopf ? '<br><button class="btn small" data-g="' + g.id + '">Gegessen</button>' : "") + "</span></li>";
-}
-function renderEssen() {
-  const z = zl(), t = tagDoc(heute());
-  $("zielBox").innerHTML = z ? '<div class="grid2"><div><p class="big">' + z.kcal + ' kcal</p><p class="muted small">Tagesziel (Umsatz ' + z.tdee + ", Grundumsatz " + z.bmr + ')</p></div><div><p class="big">' + z.protein + ' g</p><p class="muted small">Eiweiß</p></div><div><p class="big">' + z.kh + ' g</p><p class="muted small">Kohlenhydrate</p></div><div><p class="big">' + z.fett + ' g</p><p class="muted small">Fett</p></div></div><p class="muted small" style="margin-top:10px">BMI ' + BM.bmi(prof.kg, prof.cm).toString().replace(".", ",") + " (" + BM.bmiText(BM.bmi(prof.kg, prof.cm)) + "), Wasser " + (z.wasserMl / 1000).toFixed(1).replace(".", ",") + " l pro Tag.</p>" : '<p class="muted">Erstelle zuerst im Reiter Plan dein Profil.</p>';
-  const k = t.essen.reduce((a, x) => a + (x.kcal || 0), 0), p = t.essen.reduce((a, x) => a + (x.p || 0), 0);
-  $("eSumme").textContent = k + " kcal, " + p + " g Eiweiß";
-  $("eListe").innerHTML = t.essen.length ? t.essen.map((x, i) => '<li><span>' + esc(x.n) + '</span><span>' + (x.kcal || 0) + ' kcal <button class="btn small" data-del="' + i + '" aria-label="Entfernen">✕</button></span></li>').join("") : '<li class="muted">Noch nichts eingetragen.</li>';
-  const v = BM.tagesvorschlag(z ? z.kcal : 2200, seed + Number(heute().replace(/-/g, "")));
-  $("vSumme").textContent = "Zusammen " + v.kcal + " kcal und " + v.protein + " g Eiweiß.";
-  $("vListe").innerHTML = v.gerichte.map(g => gerichtLi(g, true)).join("");
-  const kats = ["Alle"].concat(BM.MAHLZEITEN);
-  $("gKat").innerHTML = kats.map(k2 => '<button type="button" data-k="' + k2 + '" aria-pressed="' + (k2 === gKat) + '">' + k2 + "</button>").join("");
-  $("gListe").innerHTML = BM.GERICHTE.filter(g => gKat === "Alle" || g.m === gKat).map(g => gerichtLi(g, true)).join("");
-}
-function addEssen(x) { const t = tagDoc(heute()); t.essen.push(x); put(P_TAG + heute(), t); renderEssen(); renderHeute(); }
-$("eAdd").onclick = () => { const n = $("eName").value.trim(); if (!n) return; addEssen({n, kcal: Number($("eKcal").value) || 0, p: Number($("eP").value) || 0}); $("eName").value = $("eKcal").value = $("eP").value = ""; };
-$("eNeu").onclick = () => { seed++; renderEssen(); };
-$("view-essen").addEventListener("click", ev => {
-  const g = ev.target.closest("[data-g]"), d = ev.target.closest("[data-del]"), k = ev.target.closest("#gKat button");
-  if (g) { const x = BM.GERICHTE.find(y => y.id === g.dataset.g); addEssen({n: x.n, kcal: x.kcal, p: x.p}); }
-  if (d) { const t = tagDoc(heute()); t.essen.splice(Number(d.dataset.del), 1); put(P_TAG + heute(), t); renderEssen(); renderHeute(); }
-  if (k) { gKat = k.dataset.k; renderEssen(); }
-});
-$("view-heute").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-w]");
-  if (b) { const t = tagDoc(heute()); t.wasser += Number(b.dataset.w); put(P_TAG + heute(), t); renderHeute(); }
-  if (ev.target.id === "wasserZu") { const t = tagDoc(heute()); t.wasser = Math.max(0, t.wasser - 250); put(P_TAG + heute(), t); renderHeute(); }
-  const f = ev.target.closest("#fZiel button");
-  if (f) { fast.ziel = Number(f.dataset.v); put(P_FAST, fast); renderFasten(); }
-  if (ev.target.id === "fStart") { fast.start = fast.start ? null : Date.now(); put(P_FAST, fast); renderFasten(); }
+setInterval(() => { if (fast.start && $("v-wasser").classList.contains("an")) renderFasten(); }, 30000);
+function wasserPlus(ml) { const t = tagDoc(heute()); t.wasser = Math.max(0, t.wasser + ml); put(P_TAG + heute(), t); renderAlles(); }
+$("app").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-w]"); if (b) wasserPlus(Number(b.dataset.w));
+  if (ev.target.id === "wasserZu") wasserPlus(-250);
+  const f = ev.target.closest("#fZiel button"); if (f) { fast.ziel = Number(f.dataset.v); put(P_FAST, fast); renderWasser(); }
+  if (ev.target.id === "fStart") { fast.start = fast.start ? null : Date.now(); put(P_FAST, fast); renderAlles(); }
 });
 
 /* ---------- Körper ---------- */
@@ -286,16 +347,16 @@ function renderKoerper() {
     $("kChart").innerHTML = s;
   } else $("kChart").innerHTML = '<p class="empty">Trag mindestens zwei Gewichte ein, dann siehst du die Kurve.</p>';
   const last = pts[pts.length - 1];
-  $("kInfo").textContent = last && prof.zielKg ? "Aktuell " + last.kg + " kg, bis zum Ziel " + Math.abs(Math.round((last.kg - prof.zielKg) * 10) / 10).toString().replace(".", ",") + " kg" + (last.kg > prof.zielKg ? " runter." : " rauf.") + (pts.length > 1 ? " Seit Beginn " + (Math.round((last.kg - pts[0].kg) * 10) / 10).toString().replace(".", ",") + " kg." : "") : "Ziel- und Startwerte setzt du im Reiter Plan.";
+  $("kInfo").textContent = last && prof.zielKg ? "Aktuell " + last.kg + " kg, bis zum Ziel " + de(Math.abs(last.kg - prof.zielKg), 1) + " kg" + (last.kg > prof.zielKg ? " runter." : " rauf.") + (pts.length > 1 ? " Seit Beginn " + de(last.kg - pts[0].kg, 1) + " kg." : "") : "";
   $("kListe").innerHTML = ds.length ? ds.slice().reverse().map(d => '<li><span>' + d + '</span><span>' + (gew[d].kg ? gew[d].kg + " kg" : "") + (gew[d].taille ? " · Taille " + gew[d].taille + " cm" : "") + ' <button class="btn small" data-kdel="' + d + '" aria-label="Löschen">✕</button></span></li>').join("") : '<li class="muted">Noch keine Einträge.</li>';
 }
 $("kSave").onclick = () => {
   const d = $("kDatum").value || heute(), kg = Number($("kKg").value) || 0, taille = Number($("kTaille").value) || 0;
   if (!kg && !taille) return;
   gew[d] = Object.assign({}, gew[d], kg ? {kg} : {}, taille ? {taille} : {});
-  put(P_GEW + d, gew[d]); $("kKg").value = $("kTaille").value = ""; renderKoerper();
+  put(P_GEW + d, gew[d]); $("kKg").value = $("kTaille").value = ""; renderAlles();
 };
-$("kListe").onclick = ev => { const b = ev.target.closest("[data-kdel]"); if (!b) return; delete gew[b.dataset.kdel]; Konto.del(P_GEW + b.dataset.kdel); renderKoerper(); };
+$("kListe").onclick = ev => { const b = ev.target.closest("[data-kdel]"); if (!b) return; delete gew[b.dataset.kdel]; Konto.del(P_GEW + b.dataset.kdel); renderAlles(); };
 
 /* ---------- Challenges ---------- */
 function renderChallenges() {
@@ -303,33 +364,37 @@ function renderChallenges() {
   for (const c of BM.CHALLENGES) {
     const st = chal[c.id] || {start: "", tage: {}}, n = Object.keys(st.tage).length;
     const card = document.createElement("div"); card.className = "card";
-    let h = '<div class="between"><h2>' + c.n + '</h2><span class="chip' + (n === 30 ? " ok" : "") + '">' + n + " von 30</span></div><p class=\"muted small\" style=\"margin:4px 0 10px\">" + c.t + " Jeder vierte Tag ist frei.</p><div class=\"meter\"><div style=\"width:" + (n / 30 * 100) + '%"></div></div>';
-    if (!st.start) h += '<div style="margin-top:12px"><button class="btn primary" data-start="' + c.id + '">Challenge starten</button></div>';
+    let h = '<div class="between"><h2>' + c.n + '</h2><span class="chip' + (n === 30 ? " ok" : "") + '">' + n + ' von 30</span></div><p class="muted small" style="margin:4px 0 10px">' + c.t + ' Jeder vierte Tag ist frei.</p><div class="meter"><div style="width:' + (n / 30 * 100) + '%"></div></div>';
+    if (!st.start) h += '<button class="btn primary wide" style="margin-top:12px;min-height:48px" data-start="' + c.id + '">Challenge starten</button>';
     else {
-      const aktuell = Math.min(30, Math.max(1, Math.floor((parse(heute()) - parse(st.start)) / 864e5) + 1));
-      const ct = BM.challengeTag(c, aktuell);
-      h += '<p style="margin:10px 0"><b>Tag ' + aktuell + ":</b> " + (ct.frei ? "Ruhetag." : ct.ziel + " " + c.einheit) + '</p><div class="cgrid">';
+      const aktuell = Math.min(30, Math.max(1, Math.floor((parse(heute()) - parse(st.start)) / 864e5) + 1)), ct = BM.challengeTag(c, aktuell);
+      h += '<p style="margin:10px 0"><b>Heute, Tag ' + aktuell + ":</b> " + (ct.frei ? "Ruhetag." : ct.ziel + " " + c.einheit) + '</p><button class="btn primary wide" style="min-height:48px" data-heute="' + c.id + '" data-n="' + aktuell + '">' + (st.tage[aktuell] ? "✓ Heute geschafft" : "Heute geschafft") + '</button><details><summary style="cursor:pointer;font-weight:700;min-height:44px;margin-top:6px">Alle 30 Tage</summary><div class="cgrid" style="margin-top:8px">';
       for (let i = 1; i <= 30; i++) { const x = BM.challengeTag(c, i); h += '<button type="button" class="' + (x.frei ? "frei" : "") + '" data-ch="' + c.id + '" data-n="' + i + '" aria-pressed="' + !!st.tage[i] + '">' + i + "<small>" + (x.frei ? "frei" : x.ziel) + "</small></button>"; }
-      h += '</div><div style="margin-top:10px"><button class="btn small" data-reset="' + c.id + '">Zurücksetzen</button></div>';
+      h += '</div><button class="btn small" style="margin-top:10px" data-reset="' + c.id + '">Zurücksetzen</button></details>';
     }
     card.innerHTML = h; box.appendChild(card);
   }
 }
 $("chListe").onclick = ev => {
-  const s = ev.target.closest("[data-start]"), c = ev.target.closest("[data-ch]"), r = ev.target.closest("[data-reset]");
-  if (s) { chal[s.dataset.start] = {start: heute(), tage: {}}; put(P_CH + s.dataset.start, chal[s.dataset.start]); renderChallenges(); }
-  if (c) { const st = chal[c.dataset.ch], n = c.dataset.n; if (st.tage[n]) delete st.tage[n]; else st.tage[n] = true; put(P_CH + c.dataset.ch, st); renderChallenges(); }
-  if (r && confirm("Challenge wirklich zurücksetzen?")) { delete chal[r.dataset.reset]; Konto.del(P_CH + r.dataset.reset); renderChallenges(); }
+  const s = ev.target.closest("[data-start]"), c = ev.target.closest("[data-ch],[data-heute]"), r = ev.target.closest("[data-reset]");
+  if (s) { chal[s.dataset.start] = {start: heute(), tage: {}}; put(P_CH + s.dataset.start, chal[s.dataset.start]); renderAlles(); }
+  if (c) { const id = c.dataset.ch || c.dataset.heute, st = chal[id], n = c.dataset.n; if (st.tage[n]) delete st.tage[n]; else st.tage[n] = true; put(P_CH + id, st); renderAlles(); }
+  if (r && confirm("Challenge wirklich zurücksetzen?")) { delete chal[r.dataset.reset]; Konto.del(P_CH + r.dataset.reset); renderAlles(); }
 };
 
-/* ---------- Reiter und Start ---------- */
-const VIEWS = ["heute", "plan", "essen", "koerper", "challenge"];
-function show(v) { for (const x of VIEWS) { $("tab-" + x).setAttribute("aria-selected", String(x === v)); $("view-" + x).hidden = x !== v; } if (v === "heute") renderHeute(); }
-for (const v of VIEWS) $("tab-" + v).addEventListener("click", () => show(v));
+/* ---------- Ansichten und Start ---------- */
+const VIEWS = ["home", "plan", "essen", "wasser", "koerper", "challenge"];
+function route() {
+  let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "home";
+  for (const x of VIEWS) $("v-" + x).classList.toggle("an", x === v);
+  if (v === "plan" && !prof.plan) { editing = true; renderPlan(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
 Konto.onState(s => { $("store").textContent = s === "db" ? "Gespeichert in deinem Konto." : "Konto gerade nicht erreichbar, Stand bleibt im Browser."; $("store").dataset.state = s; });
 $("kDatum").value = heute();
 
-function renderAlles() { renderProfil(); renderPlan(); renderEssen(); renderKoerper(); renderChallenges(); renderHeute(); }
+function renderAlles() { renderHero(); renderQuick(); renderStats(); renderPlan(); renderEssen(); renderWasser(); renderKoerper(); renderChallenges(); }
 (async () => {
   const u = await Konto.init();
   if (!u) { $("gate").hidden = false; return; }
@@ -343,8 +408,8 @@ function renderAlles() { renderProfil(); renderPlan(); renderEssen(); renderKoer
     else if (p.startsWith(P_GEW)) gew[p.slice(P_GEW.length)] = v;
     else if (p.startsWith(P_CH)) chal[p.slice(P_CH.length)] = v;
   }
-  renderAlles();
-  const h = location.hash.slice(1); if (VIEWS.includes(h)) show(h);
+  if (!prof.plan) editing = true;
+  renderAlles(); route();
 })();
 </script>
 </body>
