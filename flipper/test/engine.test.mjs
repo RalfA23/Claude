@@ -9,7 +9,7 @@ function freeBall(g, x, y, vx = 0, vy = 0) {
 }
 
 test("alle Tische sind vollständig beschrieben", () => {
-  assert.deepEqual(F.TABLE_ORDER, ["klassik", "comic", "huberman", "weltraum", "buecher"]);
+  assert.deepEqual(F.TABLE_ORDER, ["weltraum"]);
   for (const id of F.TABLE_ORDER) {
     const t = F.TABLES[id];
     assert.equal(t.id, id);

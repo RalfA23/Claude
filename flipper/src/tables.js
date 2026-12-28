@@ -153,7 +153,7 @@
       theme: {
         dmd: "#39ffb0", bg: "#07061a", rail: "#7a5cff", wall: "#9d86ff", accent: "#ff3df2", accent2: "#21d4fd", light: "#fff1a8", off: "#2a2450",
         flipper: "#eaf6ff", flipperEdge: "#21d4fd", bumper: "#21d4fd", bumperCap: "#0b0a24", ball: "#e9eef6", ramp: "rgba(255,61,242,.18)", rampEdge: "#ff3df2",
-        font: "'Orbitron', 'Eurostile', 'Segoe UI', system-ui, sans-serif", sound: "synth", music: "synthwave"
+        font: "'Orbitron', 'Eurostile', 'Segoe UI', system-ui, sans-serif", sound: "pinball", music: "synthwave"
       }
     },
 
@@ -186,7 +186,7 @@
       }
     }
   };
-  F.TABLE_ORDER = ["klassik", "comic", "huberman", "weltraum", "buecher"];
+  F.TABLE_ORDER = ["weltraum"]; // nur Orbit 9 wird angeboten; die übrigen Definitionen dienen den Tests
 
   // Klassiker der Weltliteratur. ev: welches Ziel die Mission verlangt, passend zum Buch.
   F.CLASSICS = [
