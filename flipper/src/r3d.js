@@ -80,7 +80,7 @@ export function create(canvas, game, theme, opts) {
 
   /* ----- Backglass mit Wächterfigur, Neonleisten, Leuchtsäulen ----- */
   var glassMat = new THREE.MeshBasicMaterial({color: 0x000000, toneMapped: false});
-  var backglass = new THREE.Mesh(new THREE.PlaneGeometry(660, 495), glassMat); backglass.position.set(0, 245, Z(0) - 30); backglass.rotation.x = -0.08; scene.add(backglass);
+  var backglass = new THREE.Mesh(new THREE.PlaneGeometry(560, 420), glassMat); backglass.position.set(0, 215, Z(0) - 30); backglass.rotation.x = -0.08; scene.add(backglass);
   var gimg = new Image();
   gimg.onload = function () { var tx = new THREE.Texture(gimg); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; glassMat.map = tx; glassMat.color.set(0xffffff); glassMat.needsUpdate = true; };
   gimg.src = "art/orbit9-wachter.jpg";
@@ -93,6 +93,37 @@ export function create(canvas, game, theme, opts) {
     var m = new THREE.Mesh(new THREE.ConeGeometry(9, 46, 5), sd < 0 ? neonL : neonR); m.position.set(sd * 312, 110, zz); scene.add(m); pylons.push(m);
   }); });
   T.neon = [neonL, neonR];
+
+  /* ----- Wächter-Figuren auf den Seitenwänden (Roboter mit Visier, schauen der Kugel nach) ----- */
+  var guards = [];
+  function guard(x, z, flip) {
+    var g = new THREE.Group(), body = new THREE.MeshStandardMaterial({color: 0x7f8fb0, metalness: 0.9, roughness: 0.3}), visor = glow(flip ? 0xff3df2 : 0x21d4fd, 2.4);
+    var legs = [-5, 5].map(function (dx) { var l = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4, 22, 10), body); l.position.set(dx, 11, 0); g.add(l); return l; });
+    var torso = new THREE.Mesh(new THREE.CapsuleGeometry(9, 14, 4, 12), body); torso.position.y = 34; g.add(torso);
+    var core = new THREE.Mesh(new THREE.SphereGeometry(3.4, 10, 8), visor); core.position.set(0, 36, 8); g.add(core);
+    var pack = new THREE.Mesh(new THREE.BoxGeometry(12, 18, 6), dark); pack.position.set(0, 36, -9); g.add(pack);
+    var head = new THREE.Group(), hd = new THREE.Mesh(new THREE.SphereGeometry(7.5, 16, 12), body); head.add(hd);
+    var vs = new THREE.Mesh(new THREE.SphereGeometry(5.4, 12, 8, -1.1, 2.2, 0.9, 1.1), visor); vs.position.set(0, 0.5, 3.4); head.add(vs);
+    head.position.y = 54; g.add(head);
+    var arms = [-1, 1].map(function (sd) { var a = new THREE.Mesh(new THREE.CapsuleGeometry(3, 16, 4, 8), body); a.position.set(sd * 13, 36, 0); a.rotation.z = sd * 0.35; g.add(a); return a; });
+    var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 14, 6), chrome); ant.position.set(5, 66, 0); g.add(ant);
+    var tip = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 6), visor); tip.position.set(5, 74, 0); g.add(tip);
+    g.position.set(x, 84, z); g.scale.setScalar(1.9); scene.add(g); guards.push({g: g, head: head, arms: arms, core: core, flip: flip, ph: Math.random() * 6});
+  }
+  [-300, 80].forEach(function (zz) { guard(-290, zz, false); guard(290, zz, true); });
+
+  /* ----- Leuchtende Pfeile und Ringe in der Spielfeldmitte ----- */
+  var chev = [];
+  [[280, 660], [280, 700], [280, 740]].forEach(function (p, i) {
+    var sh = new THREE.Shape(); sh.moveTo(-26, 0); sh.lineTo(0, 14); sh.lineTo(26, 0); sh.lineTo(26, -8); sh.lineTo(0, 6); sh.lineTo(-26, -8); sh.closePath();
+    var gg = new THREE.ExtrudeGeometry(sh, {depth: 1.2, bevelEnabled: false}); gg.rotateX(-Math.PI / 2);
+    var m = new THREE.Mesh(gg, glow(0xfff1a8, 1)); m.position.set(X(p[0]), 0.9, Z(p[1])); m.rotation.y = Math.PI; scene.add(m); chev.push(m);
+  });
+  var rings = [];
+  [[140, 600, 0x21d4fd], [420, 600, 0xff3df2], [280, 560, 0x39ffb0]].forEach(function (p) {
+    var rg = new THREE.Mesh(new THREE.TorusGeometry(22, 1.8, 8, 40), glow(p[2], 1.2)); rg.rotation.x = Math.PI / 2; rg.position.set(X(p[0]), 1.6, Z(p[1])); scene.add(rg); rings.push(rg);
+    var dsk = new THREE.Mesh(new THREE.CircleGeometry(19, 28), new THREE.MeshBasicMaterial({color: p[2], transparent: true, opacity: 0.14})); dsk.rotation.x = -Math.PI / 2; dsk.position.set(X(p[0]), 1.2, Z(p[1])); scene.add(dsk);
+  });
 
   /* ----- Feste Wände (zusammengefasst) ----- */
   var wallGeos = [], railGeos = [];
@@ -254,7 +285,7 @@ export function create(canvas, game, theme, opts) {
   function fitCamera() {
     // Kamera schräg über der Spielfeldmitte; Abstand so wählen, dass das ganze Feld sichtbar ist
     var tilt = camState.tilt * Math.PI / 180, target = new THREE.Vector3(0, 50, -40), d = 900, i;
-    var corners = [[-285, 0, -300], [285, 0, -300], [-285, 0, 555], [285, 0, 555], [-300, 300, -580], [300, 300, -580], [-285, 40, 555], [285, 40, 555]].map(function (c) { return new THREE.Vector3(c[0], c[1], c[2]); });
+    var corners = [[-285, 0, -300], [285, 0, -300], [-285, 0, 555], [285, 0, 555], [-280, 420, -580], [280, 420, -580], [-285, 40, 555], [285, 40, 555]].map(function (c) { return new THREE.Vector3(c[0], c[1], c[2]); });
     for (i = 0; i < 40; i++) {
       camera.position.set(0, target.y + Math.sin(tilt) * d, target.z + Math.cos(tilt) * d); camera.lookAt(target); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       var fit = true; corners.forEach(function (c) { var p = c.clone().project(camera); if (Math.abs(p.x) > 0.985 || p.y < -0.985 || p.y > 0.985) fit = false; });
@@ -277,6 +308,15 @@ export function create(canvas, game, theme, opts) {
     camera.lookAt(T.target);
     var fl2 = extra.flash || 0; fieldMat.emissiveIntensity = 1 + fl2 * 1.5; T.neon[0].emissiveIntensity = T.neon[1].emissiveIntensity = 1.6 + fl2 * 4 + Math.sin(t * 4) * 0.4;
     pylons.forEach(function (p, i) { p.rotation.y = t * 0.8; p.scale.y = 1 + 0.12 * Math.sin(t * 3 + i); });
+    var seq = Math.floor(t * 3) % 4;
+    chev.forEach(function (m, i) { m.material.emissiveIntensity = (seq === 2 - i) ? 3 : 0.35; });
+    rings.forEach(function (r, i) { r.material.emissiveIntensity = 1 + 0.8 * Math.sin(t * 3 + i * 2) + fl2 * 3; });
+    var bx = 0, bz = 0; if (g.balls.length) { bx = X(g.balls[0].x); bz = Z(g.balls[0].y); }
+    guards.forEach(function (o) {
+      var dx = bx - o.g.position.x, dz = bz - o.g.position.z; o.head.rotation.y = Math.atan2(dx, dz) * (o.flip ? 1 : 1) * 0.6; o.g.position.y = 84 + Math.sin(t * 2 + o.ph) * 1.2;
+      o.arms[0].rotation.z = -0.35 - 0.25 * Math.max(0, Math.sin(t * 2.4 + o.ph)) - fl2; o.arms[1].rotation.z = 0.35 + 0.25 * Math.max(0, Math.sin(t * 2.4 + o.ph + 1.5)) + fl2;
+      o.core.material.emissiveIntensity = 1.6 + fl2 * 4 + Math.sin(t * 5 + o.ph);
+    });
     // Flipper
     flips.forEach(function (o) { o.grp.rotation.y = -o.f.ang; });
     // Bumper federn und leuchten
