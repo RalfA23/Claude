@@ -79,6 +79,7 @@ label.chk input{width:auto;margin-top:4px}
 .tile.img .meter{flex:none;margin:6px 0}
 .fm-btn{bottom:calc(76px + env(safe-area-inset-bottom)) !important}
 @media (min-width:900px){.fm-btn{bottom:max(12px,env(safe-area-inset-bottom)) !important}}
+.tile.img.cd{cursor:default}.tile.img.cd .big{font-size:2.6rem;font-weight:800;color:#fff;line-height:1}.tile.img.cd input{max-width:100%}
 .tile.img p.txt{display:none}
 .tile.img.big p.txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tile.img p:not(.txt){color:#ffd58a;font-weight:700}
@@ -306,9 +307,7 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
     links: {group: "Werkzeuge", icon: "🔗", title: "Schnellzugriff", desc: "Deine wichtigsten Links als Liste.", w: 1, h: 2, multi: true, render: renderLinks},
     countdown: {group: "Werkzeuge", icon: "⏳", title: "Countdown", desc: "Tage bis zu einem Termin, etwa Urlaub, Prüfung oder Turnier.", w: 2, h: 1, multi: true, render: renderCountdown},
     entspannung: {group: "Werkzeuge", icon: "🌿", title: "Entspannungsecke", desc: "Geführte Box-Atmung 4-4-4-4 zum kurzen Runterkommen.", w: 1, h: 2, render: renderBreath},
-    kleinanzeigen: {group: "Projekte", icon: "🏷️", title: "Kleinanzeigen-Verkaufsassistent", desc: "Artikel, Zustand und Preis eingeben und einen fertigen Anzeigentext kopieren.", w: 2, h: 3, multi: true, noAdmin: true, render: renderAd},
-    // admin: nur für Konten in app_admins (Ralf), für alle anderen weder in der Galerie noch auf dem Dashboard.
-    istr: {group: "Projekte", icon: "⚖️", title: "IStR-Vortrag", desc: "Vortragstermin mit Countdown und Checkliste der Punkte und BFH-Entscheidungen.", w: 2, h: 2, admin: true, render: renderIstr}
+    kleinanzeigen: {group: "Projekte", icon: "🏷️", title: "Kleinanzeigen-Verkaufsassistent", desc: "Artikel, Zustand und Preis eingeben und einen fertigen Anzeigentext kopieren.", w: 2, h: 3, multi: true, noAdmin: true, render: renderAd}
   };
   function courseList() { return COURSES.filter(function (c) { return (!c.admin || isAdmin) && allowed(c.id); }); }
   function courseOf(type) { var id = type.slice(5); return courseList().filter(function (c) { return c.id === id; })[0] || null; }
@@ -326,7 +325,7 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
   function lkey() { return "portal-dash-" + user.id; }
   // Feste Reihenfolge der Startseite. Was hier steht und für das Konto sichtbar ist, taucht immer auf (auch wenn ein altes Layout es nicht kennt),
   // außer das Konto hat die Kachel selbst ausgeblendet. Neue Bereiche hier eintragen.
-  var DEFAULT_ORDER = ["hinweis", "heute", "kurs:lernen", "kurs:spiele", "kurs:gesundheit", "kurs:entspannung", "kurs:gewohnheiten", "kurs:weltkarte", "kurs:flugradar", "todo", "notiz", "kurs:gevt", "kurs:betterme", "kurs:neustart", "istr"];
+  var DEFAULT_ORDER = ["hinweis", "heute", "kurs:lernen", "kurs:spiele", "kurs:gesundheit", "kurs:entspannung", "kurs:gewohnheiten", "kurs:weltkarte", "kurs:flugradar", "todo", "notiz", "kurs:gevt", "kurs:betterme", "kurs:neustart"];
   function defaultLayout() {
     var t = DEFAULT_ORDER.filter(function (k) { return typeOf(k); }).map(function (k) { return {type: k}; });
     return {v: 2, ts: 0, tiles: t.map(newTile)};
@@ -337,6 +336,7 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
     var changed = false;
     // Einmalig: die alten Kacheln „Aktuelle Lektion“ und „Entspannungsecke“ ersetzt die Heute-Karte bzw. die Bildkachel Entspannung.
     if (!layout.mig2) { layout.tiles = layout.tiles.filter(function (t) { return t.type !== "lektion" && t.type !== "entspannung"; }); layout.mig2 = 1; changed = true; }
+    if (!layout.mig3) { layout.tiles = layout.tiles.filter(function (t) { return t.type !== "istr"; }); layout.mig3 = 1; changed = true; }
     DEFAULT_ORDER.forEach(function (k, i) {
       if (!typeOf(k) || layout.tiles.some(function (t) { return t.type === k; })) return;
       var at = 0;
@@ -779,23 +779,12 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
       el("button", {type: "button", class: "sm", text: "✎", "aria-label": "Termin ändern", onclick: function () { t.cfg.editDate = true; refresh(t); }})
     ]));
   }
-  function renderCountdown(b, t) {
+  function renderCountdown(b, t, d) {
     t.cfg = t.cfg || {};
-    b.appendChild(el("div", {class: "lbl", text: "⏳ " + (t.cfg.title || "Countdown")}));
+    d.classList.add("img", "cd"); d.style.backgroundImage = "url(bild/countdown.jpg)";
+    b.appendChild(el("h3", {text: "⏳ " + (t.cfg.title || "Countdown")}));
     if (!t.cfg.date || t.cfg.editDate) { b.appendChild(dateEditor(t)); return; }
     countdownLine(b, t);
-  }
-  function renderIstr(b, t) {
-    t.cfg = t.cfg || {};
-    b.appendChild(el("div", {class: "lbl", text: "⚖️ IStR-Vortrag" + (t.cfg.title ? " · " + t.cfg.title : "")}));
-    if (!t.cfg.date || t.cfg.editDate) { b.appendChild(el("p", {text: "Trag Thema und Termin deines Vortrags ein."})); b.appendChild(dateEditor(t)); }
-    else countdownLine(b, t);
-    var items = t.cfg.items || [], done = items.filter(function (i) { return i.s >= 1; }).length;
-    if (items.length) b.appendChild(el("div", {class: "meter"}, [el("i", {style: "width:" + Math.round(done / items.length * 100) + "%;background:var(--good)"})]));
-    b.appendChild(addRow(t, "Punkt oder BFH-Entscheidung", 2));
-    var col = el("div", {class: "col"}, [el("div", {class: "lbl", text: done + " von " + items.length + " fertig"})]);
-    items.forEach(function (i) { col.appendChild(itemEl(t, i, 2)); });
-    b.appendChild(col);
   }
   function renderBreath(b) {
     b.appendChild(el("div", {class: "lbl", text: "🌿 Entspannungsecke"}));
