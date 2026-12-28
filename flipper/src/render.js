@@ -188,12 +188,31 @@
     this.dmdCache = {key: null}; this.dmdDots = null;
   }
   var RP = Renderer.prototype;
-  RP.setGame = function (game) { if (LIVE.indexOf(this) < 0) LIVE.push(this); this.g = game; this.def = game.def; this.th = game.def.theme; this.fx = []; this.pops = []; this.msgs = []; this.bg = null; this.resize(); };
+  RP.setGame = function (game) {
+    if (LIVE.indexOf(this) < 0) LIVE.push(this); this.g = game; this.def = game.def; this.th = game.def.theme; this.fx = []; this.pops = []; this.msgs = []; this.bg = null;
+    this.init3d(game); this.resize();
+  };
+  // 3D-Tisch (three.js) für Orbit 9, wenn WebGL da ist; sonst bleibt die 2D-Ansicht
+  RP.init3d = function (game) {
+    var gl = document.getElementById("gl");
+    if (this.T3) { try { this.T3.dispose(); } catch (e) {} this.T3 = null; }
+    if (gl) gl.hidden = true;
+    if (!gl || !root.Flipper3D || this.cv.id !== "cv" || /[?&]2d\b/.test(location.search)) return;
+    try {
+      gl.hidden = false;
+      var T = root.Flipper3D.create(gl, game, this.th, {lowPower: /Android|iPhone|iPad/i.test(navigator.userAgent) && (root.devicePixelRatio || 1) > 2.5});
+      this.T3 = T;
+    } catch (e) { gl.hidden = true; this.T3 = null; if (root.console) console.warn("3D nicht verfügbar", e); }
+  };
   RP.resize = function () {
     var r = this.cv.getBoundingClientRect(), dpr = Math.min(2, root.devicePixelRatio || 1);
     this.cw = r.width; this.ch = r.height; this.dpr = dpr;
     this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
     this.s = Math.min(r.width / W, r.height / TOTAL); this.ox = (r.width - W * this.s) / 2; this.oy = (r.height - TOTAL * this.s) / 2;
+    if (this.T3) {
+      this.s = Math.min(r.width / W, r.height / 1000); this.ox = (r.width - W * this.s) / 2; this.oy = 0;
+      this.T3.resize(r.width, r.height, Math.round(DMDH * this.s) + 4); return;
+    }
     if (this.def) this.prerender();
   };
   RP.toWorld = function (cx) { return (cx - this.ox) / this.s; };
@@ -543,7 +562,35 @@
     if (this.def.id === "weltraum") { c.strokeStyle = "rgba(33,212,253,.6)"; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, r + 2, 0, TAU); c.stroke(); }
   };
 
+  // 3D: Punktedisplay und Texte als 2D-Schicht, der Tisch kommt aus three.js
+  RP.draw3d = function (dt) {
+    var c = this.c, g = this.g, T = this.T3, th = this.th, t = (this.t += dt), self = this;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
+    var k = this.s * this.dpr, sh = this.shake > 0 ? this.shake : 0; if (sh) this.shake = Math.max(0, this.shake - dt * 40);
+    c.setTransform(k, 0, 0, k, this.ox * this.dpr, (this.oy + DMDH * this.s) * this.dpr);
+    this.drawDMD(c);
+    T.render(dt, t, g, {shake: sh, missionTarget: g.tilted ? null : this.missionTarget()});
+    // Partikel und Texte: Weltkoordinaten in den Bildschirm projizieren
+    var d = this.dpr; c.setTransform(d, 0, 0, d, 0, 0);
+    var sc = this.s;
+    this.fx = this.fx.filter(function (p) { p.t += dt; return p.t < p.life; });
+    this.fx.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) { p.vy += 900 * dt; p.vx *= 0.99; } else { p.vx *= 0.96; p.vy *= 0.96; } var q = T.project(p.x, p.y, 24); c.globalAlpha = 1 - p.t / p.life; c.fillStyle = p.c; var z = p.s * sc * 1.4; c.fillRect(q.x - z / 2, q.y - z / 2, z, z); });
+    c.globalAlpha = 1;
+    this.pops = this.pops.filter(function (p) { p.t += dt; return p.t < p.life; });
+    this.pops.forEach(function (p) {
+      var a = 1 - Math.max(0, (p.t - p.life * 0.6) / (p.life * 0.4)), q = T.project(p.x, p.y - (p.float ? p.t * 40 : 0), 50);
+      c.save(); c.globalAlpha = a; c.translate(q.x, q.y); c.textAlign = "center"; c.textBaseline = "middle";
+      c.font = "700 " + Math.round(p.size * sc * 1.1) + "px " + th.font; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.65)"; c.strokeText(p.text, 0, 0); c.fillStyle = p.color || "#fff"; c.fillText(p.text, 0, 0); c.restore();
+    });
+    if (this.flashT > 0) { this.flashT -= dt; c.fillStyle = rgba(th.light, Math.max(0, this.flashT) * 0.45); c.fillRect(0, 0, this.cw, this.ch); }
+    if (g.tilted) { c.fillStyle = "rgba(0,0,0,.4)"; c.fillRect(0, 0, this.cw, this.ch); c.fillStyle = "#ff3b30"; c.font = "900 " + Math.round(90 * sc) + "px " + th.font; c.textAlign = "center"; c.fillText("TILT", this.cw / 2, this.ch / 2); }
+    if (this.lightning > 0) this.lightning -= dt;
+    if (this.bolts) this.bolts = [];
+    if (this.msgs.length) { this.msgs[0].t -= dt; if (this.msgs[0].t <= 0) this.msgs.shift(); }
+  };
+
   RP.draw = function (dt) {
+    if (this.T3) return this.draw3d(dt);
     var c = this.c, g = this.g, w = g.w, th = this.th, def = this.def, t = (this.t += dt);
     if (!this.bg) return;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);

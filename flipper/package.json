@@ -3,6 +3,11 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
+    "bundle": "node bundle.mjs",
     "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
   }
 }

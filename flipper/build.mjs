@@ -8,7 +8,7 @@ const dist = join(root, "dist");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const src = (f) => readFileSync(join(root, "src", f), "utf8").replaceAll("</script", "<\\/script");
-const parts = { ENGINE: "engine.js", TABLES: "tables.js", SOUND: "sound.js", RENDER: "render.js" };
+const parts = { ENGINE: "engine.js", TABLES: "tables.js", SOUND: "sound.js", RENDER: "render.js", R3D: "r3d.bundle.js" };
 let page = readFileSync(join(root, "src/index.html"), "utf8");
 for (const [k, f] of Object.entries(parts)) page = page.replace("/*__" + k + "__*/", () => src(f));
 if (/\/\*__[A-Z]+__\*\//.test(page)) throw new Error("Platzhalter nicht ersetzt");
