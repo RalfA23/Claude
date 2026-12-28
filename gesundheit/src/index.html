@@ -193,7 +193,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
     </article>
     <article class="tile wide" style="background-image:url(bild/training.jpg)">
       <div class="in"><h3>Training</h3><p class="txt">12-Wochen-Plan, geführte Workouts und Langhantel-Programm.</p>
-        <div class="chips"><a href="kraft/">Krafttraining</a><a href="workouts/">Workouts</a><a href="starting-strength/">Starting Strength</a><a href="betterme/" id="bmCard" hidden>Männer-Plan</a></div></div>
+        <div class="chips"><a href="kraft/">Krafttraining</a><a href="workouts/">Workouts</a><a href="starting-strength/">Starting Strength</a><a href="betterme/" id="bmCard" hidden>Fit-Plan</a></div></div>
     </article>
     <article class="tile" style="background-image:url(bild/gesundheit-wissen.jpg)">
       <a class="stretch" href="wissen/" aria-label="Wissen"></a>
@@ -221,7 +221,7 @@ if (location.hash === "#training") location.replace("kraft/#training");
     user = s.data.session ? s.data.session.user : null;
   } catch (e) { user = null; }
   if (!user) { $("gate").hidden = false; $("hSt").textContent = ""; return; }
-  /* Männer-Plan nur für Admins sichtbar (Sperre im Browser, kein Serverschutz). */
+  /* Fit-Plan nur für Admins sichtbar (Sperre im Browser, kein Serverschutz). */
   sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(r => { if (!r.error && r.data) $("bmCard").hidden = false; }, () => {});
   /* Huberman: heutiger Stand (nur lesen). */
   try {

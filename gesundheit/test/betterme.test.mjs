@@ -16,6 +16,13 @@ test("Kalorienziel: Mifflin-St Jeor, Untergrenze, Makros", () => {
   assert.equal(klein.kcal, 1800);
 });
 
+test("Frauen: anderer Grundumsatz und niedrigere Untergrenze", () => {
+  assert.equal(BM.grundumsatz(80, 180, 40, "w"), 1730 - 166);
+  assert.equal(BM.grundumsatz(80, 180, 40), 1730);
+  const z = BM.ziele({kg: 60, cm: 165, alter: 70, aktiv: 1, ziel: "abnehmen", geschlecht: "w"});
+  assert.equal(z.kcal, 1500);
+});
+
 test("Plan: vier Wochen, Tage passen, nur bekannte Workouts", () => {
   for (const ziel of Object.keys(BM.ZIELE)) for (const tage of [3, 4, 5]) for (const level of [1, 2, 3]) {
     const pl = BM.plan(WO, {ziel, tage, level});
@@ -25,6 +32,9 @@ test("Plan: vier Wochen, Tage passen, nur bekannte Workouts", () => {
       for (const t of w) { assert.ok(WO.WORKOUTS.find(x => x.id === t.id)); assert.ok(t.stufe >= 1 && t.stufe <= 3); assert.ok(t.tag >= 0 && t.tag <= 6); }
     }
   }
+  for (const k of WO.KATEGORIEN) for (const l of [1, 2, 3]) assert.ok(WO.WORKOUTS.some(w => w.k === k && w.l <= l && BM.ohneGeraet(w)), k + " " + l);
+  for (const ziel of Object.keys(BM.ZIELE)) for (const tage of [3, 4, 5]) for (const level of [1, 2, 3])
+    for (const w of BM.plan(WO, {ziel, tage, level})) for (const t of w) assert.ok(BM.ohneGeraet(WO.WORKOUTS.find(x => x.id === t.id)), t.id);
   const e = BM.plan(WO, {ziel: "muskeln", tage: 3, level: 1});
   for (const w of e) for (const t of w) assert.equal(WO.WORKOUTS.find(x => x.id === t.id).l, 1);
 });

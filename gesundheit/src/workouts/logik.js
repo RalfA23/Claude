@@ -92,7 +92,19 @@
     {id: "plantenunblomen", n: "Planten un Blomen", k: "Mobilität", l: 1, typ: "intervall", runden: 1, arbeit: 45, ruhe: 10, rundenpause: 0, t: "Beweglichkeit für Hüfte, Rücken und Schultern. Gut an Ruhetagen oder nach dem Krafttraining.",
       ue: [["katzekuh"], ["raupe"], ["weltdehnung"], ["hueftbeuger"], ["oberschenkel"], ["vorbeuge"], ["kindhaltung"]]},
     {id: "morgenrunde", n: "Morgenrunde", k: "Mobilität", l: 1, typ: "intervall", runden: 1, arbeit: 40, ruhe: 5, rundenpause: 0, t: "Fünf Minuten zum Wachwerden.",
-      ue: [["armkreisen"], ["katzekuh"], ["beinpendel"], ["weltdehnung"], ["kniebeuge"]]}
+      ue: [["armkreisen"], ["katzekuh"], ["beinpendel"], ["weltdehnung"], ["kniebeuge"]]},
+    {id: "rathaus", n: "Rathaus", k: "Oberkörper", l: 1, typ: "runden", runden: 3, pause: 60, t: "Oberkörper ohne Geräte: Liegestütze auf den Knien, Rücken und Schultern.",
+      ue: [["knieliegestuetz", 8], ["superman", 12], ["schulterklopf", 16], ["plank", {z: 20}]]},
+    {id: "michaelis", n: "Michaelis", k: "Oberkörper", l: 2, typ: "runden", runden: 4, pause: 45, t: "Brust, Schultern und Trizeps nur mit dem eigenen Körper.",
+      ue: [["liegestuetz", 10], ["diamant", 8], ["schulterlieg", 8], ["superman", 15], ["schulterklopf", 20]]},
+    {id: "fernsehturm", n: "Fernsehturm", k: "Oberkörper", l: 3, typ: "runden", runden: 5, pause: 30, t: "Harter Oberkörper ohne Geräte, kurze Pausen.",
+      ue: [["liegestuetz", 20], ["diamant", 12], ["schulterlieg", 12], ["schulterklopf", 30], ["plank", {z: 45}]]},
+    {id: "wandsbek", n: "Wandsbek", k: "Beine", l: 1, typ: "runden", runden: 3, pause: 60, t: "Kräftige Beine ohne Hilfsmittel und ohne Sprünge.",
+      ue: [["kniebeuge", 12], ["ausfallschritt", 10], ["beckenheben", 12], ["wadenheben", 15]]},
+    {id: "hammerbrook", n: "Hammerbrook", k: "Beine", l: 3, typ: "runden", runden: 5, pause: 0, t: "Sprungkraft und Ausdauer, alles ohne Geräte.",
+      ue: [["hockstreck", 20], ["ausfallsprung", 20], ["kniebeuge", 25], ["wandsitzen", {z: 45}]]},
+    {id: "rothenbaum", n: "Rothenbaum", k: "Cardio", l: 1, typ: "intervall", runden: 3, arbeit: 30, ruhe: 30, rundenpause: 30, t: "Lockeres Cardio ohne Seil und ohne Geräte.",
+      ue: [["hampelmann"], ["kniehebe"], ["bergsteiger"]]}
   ];
 
   const AUFWAERMEN = [["hampelmann", 30], ["armkreisen", 30], ["beinpendel", 30], ["kniebeuge", 30], ["weltdehnung", 30]];
