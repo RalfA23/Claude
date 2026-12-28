@@ -3,9 +3,9 @@ name: Trainer veröffentlichen (Lesetraining und Schachtraining)
 on:
   push:
     branches: [main]
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   pull_request:
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "murmelbahn/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -49,9 +49,6 @@ jobs:
         run: node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Build Wortwürfel
         working-directory: wortwuerfel
-        run: node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
-      - name: Build Murmelbahn
-        working-directory: murmelbahn
         run: node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
       - name: Check Portal script parses
         run: node -e "const s=require('fs').readFileSync('portal/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
@@ -139,7 +136,6 @@ jobs:
           cp -r gevt-wissen/dist site/gevt
           cp -r goetterquiz/dist site/quiz
           cp -r wortwuerfel/dist site/wortwuerfel
-          cp -r murmelbahn/dist site/murmelbahn
           cp -r vestaboard/dist site/vestaboard
           cp -r flugradar/dist site/flugradar
           cp -r poker/dist site/poker
@@ -168,6 +164,9 @@ jobs:
           cp -r sprachen/dist site/sprachen
           cp site/lesen/config.js site/schach/config.js
           cp portal/index.html site/index.html
+          cp -r portal/bild site/bild
+          # Die Murmelbahn gibt es nicht mehr: alte Links gehen zu den Spielen.
+          mkdir -p site/murmelbahn && cp portal/murmelbahn-weiter.html site/murmelbahn/index.html
           cp site/lesen/config.js site/config.js
           cp speedreading-trainer/public/impressum.html speedreading-trainer/public/datenschutz.html site/
           cp portal/redirect.html site/portal/index.html

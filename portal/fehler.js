@@ -14,7 +14,6 @@
     ["schach", "Schachtraining"],
     ["quiz", "Götterquiz"],
     ["wortwuerfel", "Wortwürfel"],
-    ["murmelbahn", "Murmelbahn"],
     ["spiele", "Spiele"],
     ["flipper", "Flipper"],
     ["pfeile", "Pfeile"],

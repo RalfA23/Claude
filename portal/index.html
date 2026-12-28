@@ -60,20 +60,48 @@ label.chk input{width:auto;margin-top:4px}
 .big{font-size:2.4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .meter{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:var(--accent)}
 
-/* Bearbeiten: ziehen, Größe ändern, ausblenden, entfernen */
-.tools{display:none;position:absolute;top:6px;right:6px;gap:4px;z-index:2}
-.tools button,.tools .mv{padding:4px 8px;font-size:.85rem;line-height:1.2;font-weight:500}
-.tools .mv{border:1px solid var(--line);border-radius:8px;background:var(--surface);touch-action:none;cursor:grab;padding:4px 12px}
-.grip{display:none;position:absolute;right:0;bottom:0;width:34px;height:34px;cursor:nwse-resize;touch-action:none;z-index:2}
-.grip::after{content:"";position:absolute;right:7px;bottom:7px;width:14px;height:14px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);border-radius:0 0 4px 0}
-.editing .tile{cursor:grab;user-select:none;-webkit-user-select:none;outline:2px dashed var(--line);outline-offset:-2px}
+/* Bearbeiten: Pfeile, ausblenden, entfernen (große Tippflächen für den Daumen) */
+.tools{display:none;position:absolute;top:8px;right:8px;gap:6px;z-index:3}
+.tools button{min-width:44px;min-height:44px;padding:4px 8px;font-size:1rem;line-height:1.2;font-weight:600;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.editing .tile{outline:2px dashed var(--line);outline-offset:-2px}
 .editing .tile .body{pointer-events:none;opacity:.75}
-.editing .tile .tools{display:flex}.editing .tile .grip{display:block}
-.editing .tile .badge{display:none}
-.tile.dragging{opacity:.35}
-.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,.25);opacity:.95;transform:rotate(1.5deg)}
-.tile .size{display:none;position:absolute;left:10px;bottom:8px;font-size:.75rem;color:var(--muted);z-index:2}
-.editing .tile .size{display:block}
+.editing .tile .tools{display:flex}
+.editing .tile .badge,.editing .tile .nur{display:none}
+
+/* Bildkacheln: Bild, dunkler Verlauf unten, Titel und Stand in Weiß und Gelb */
+.tile.img{background:#14232b center/cover no-repeat;color:#fff;border-color:transparent;padding:0;isolation:isolate;cursor:pointer}
+.tile.img::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,18,.05) 0%,rgba(8,14,18,.55) 55%,rgba(8,14,18,.9) 100%);z-index:-1}
+.tile.img .body{justify-content:flex-end;padding:12px 14px 14px;overflow:hidden;gap:2px}
+.tile.img h3{color:#fff;font-size:1.2rem}
+.tile.img.big h3{font-size:1.45rem}
+.tile.img p{color:#e3ecef;font-size:.88rem}
+.tile.img p.txt{display:none}
+.tile.img.big p.txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile.img p:not(.txt){color:#ffd58a;font-weight:700}
+.tile.img .meter{background:rgba(255,255,255,.25)}
+.tile.img .row:empty{display:none}
+.tile.img:hover,.tile.img:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tile.img .badge{top:10px;right:10px}
+.nur{position:absolute;top:10px;right:10px;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(0,0,0,.55);color:#ffd58a;border:1px solid rgba(255,213,138,.5);border-radius:999px;padding:3px 9px;z-index:1}
+@media (min-width:900px){.tile.img p.txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
+
+/* Heute */
+.heute{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.heute a{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-radius:10px;background:var(--soft);color:var(--ink);text-decoration:none}
+.heute .ic2{font-size:1.3rem;line-height:1}
+.heute b{font-weight:600}
+.heute small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}
+.heute .go{color:var(--muted);font-size:1.3rem}
+
+/* Untere Leiste: Daumen-Navigation auf dem Handy */
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+#tabbar a,#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;padding:4px 2px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:.72rem;font-weight:600;text-decoration:none;cursor:pointer}
+#tabbar .t{font-size:1.4rem;line-height:1.1}
+#tabbar a.on{color:var(--ink)}
+#more .gal{grid-template-columns:1fr}
+#more a.gi{color:var(--ink);text-decoration:none;align-items:center;min-height:56px}
+@media (min-width:900px){#tabbar{display:none}body{padding-bottom:env(safe-area-inset-bottom)}}
 .hidden-list{margin-top:14px}
 .hidden-list .chips{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -123,25 +151,30 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <body>
 <div class="wrap" id="app" hidden>
   <header>
-    <h1>Lebensplattform<small>Dein Dashboard, so wie du es willst</small></h1>
+    <h1>Lebensplattform<small id="sub"></small></h1>
     <div class="acct"><span id="who"></span> <button class="sm" id="out" type="button">Abmelden</button></div>
   </header>
   <div id="einladungen"></div>
   <div class="news" id="news" hidden><span id="newsTxt"></span> <button class="sm" id="newsAdd" type="button">Aufs Dashboard</button> <button class="sm" id="newsOk" type="button">Verstanden</button></div>
   <div class="bar">
     <button type="button" id="edit">✎ Anpassen</button>
-    <button type="button" id="addTile" class="primary">＋ Kachel</button>
+    <button type="button" id="addTile" class="primary" hidden>＋ Kachel</button>
     <button type="button" id="reset" class="sm" hidden>Zurücksetzen</button>
     <button type="button" id="admin" class="sm" hidden>👥 Freigaben</button>
     <button type="button" id="fmAdmin" class="sm" hidden>🐞 Meldungen</button>
     <span class="grow"></span>
     <span class="st" id="saveSt"></span>
   </div>
-  <p class="hintedit" id="hintEdit" hidden>Kachel am Griff ⠿ ziehen zum Verschieben (mit der Maus geht die ganze Kachel), an der Ecke unten rechts ziehen für die Größe. 👁 blendet aus, ✕ entfernt.</p>
+  <p class="hintedit" id="hintEdit" hidden>Mit ▲ und ▼ schiebst du eine Kachel nach oben oder unten, 👁 blendet sie aus. Neue Kacheln der Plattform tauchen von selbst auf.</p>
   <div class="dash" id="dash"></div>
   <div class="hidden-list" id="hiddenList" hidden><h2>Ausgeblendet</h2><div class="chips" id="hiddenChips"></div></div>
+  <nav id="tabbar" aria-label="Hauptmenü"></nav>
   <footer><a href="#" id="fmLink">🐞 Fehler melden</a> · <a href="sprachen/hilfe/">Kein Ton in den Sprachen?</a> · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></footer>
 </div>
+<dialog id="more">
+  <div class="gal-head"><h2>Mehr</h2><button type="button" class="sm" id="moreClose">Schließen</button></div>
+  <div class="gal-body"><div class="gal" id="moreBody"></div></div>
+</dialog>
 <dialog id="gallery">
   <div class="gal-head"><h2>Kachel-Galerie</h2><button type="button" class="sm" id="galClose">Schließen</button></div>
   <div class="gal-body" id="galBody"></div>
@@ -171,33 +204,33 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <script>
 // Kursliste: neue Kurse hier eintragen. Der Pfad ist relativ zum Portal. Jeder Kurs wird automatisch zu einer Kachel in der Galerie.
 var COURSES = [
-  // Die Portal-Kacheln sind Überpunkte: Lernen, Spiele, Gesundheit, Entspannung, Gewohnheiten, Weltkarte. Unterkurse liegen auf der jeweiligen Seite.
-  // Lernen (lernen/) bündelt Lesetraining, Lesetraining Fortgeschritten, Bücher, Fünf Minuten, Geschichte, Produktivität, Jahresrückblick, Sprachen, Schachtraining und Klavier. Die Kurse behalten ihre Adressen.
-  // Früher hatte jeder Kurs eine eigene Kachel: alte Freigaben (lesen, schach, sprachen, …) und Dashboard-Kacheln werden zu „lernen“.
-  {id: "lernen", icon: "🎓", title: "Lernen", text: "Lesetraining, Bücher und Kurzfassungen, Fünf Minuten, Geschichte, Sprachen, Schach, Klavier, Produktivität und Jahresrückblick an einer Stelle.", href: "lernen/"},
-  // Spiele (spiele/) bündelt Hundeleben, Denktest, Flipper, Götterquiz, Wortwürfel, Poker, Murmelbahn und Vestaboard. Die Spiele behalten ihre Adressen.
-  // Früher hatte jedes Spiel eine eigene Kachel: alte Freigaben (quiz, wortwuerfel, …) und Dashboard-Kacheln werden zu „spiele“.
-  {id: "spiele", icon: "🕹️", title: "Spiele", text: "Hundeleben mit deinem Hund in 3D, Flipper mit fünf Tischen, Götterquiz, Wortwürfel, Poker und Denktest zum Spielen, Murmelbahn und Vestaboard zum Abschalten.", href: "spiele/"},
-  // Gesundheit (gesundheit/) bündelt die Huberman-Checkliste (huberman/, Häkchen weiter unter huberman/tag.<datum>), die Trainingswoche und das Wissen.
-  // Die Kachel zeigt den heutigen Huberman-Stand. Früher hieß die Kachel „huberman“, alte Freigaben und Dashboard-Kacheln werden übernommen.
-  // Schrittweise um die Welt (schritte/): Schritt- und Lauf-Routen, verlinkt von der Gesundheit-Seite. Daten nur im Browser (localStorage schritte.v1).
-  {id: "gesundheit", icon: "🫀", title: "Gesundheit", text: "Huberman-Checkliste, Trainingswoche mit dem 12-Wochen-Plan, Schrittweise um die Welt (Schritt-Routen mit Postkarten) und dein Wissen zu Schlaf, Licht, Bewegung, Ernährung und Stress an einer Stelle.", href: "gesundheit/"},
-  // Entspannung (entspannung/): Boxatmung und gesprochene Meditationen. Die Kachel zeigt die Meditation des Tages und den heutigen Stand (schach_docs, Pfade entspannung/tag.<datum>).
-  {id: "entspannung", icon: "🧘", title: "Entspannung", text: "Boxatmung im Quadrat und gesprochene Meditationen von 3 bis 10 Minuten: Body-Scan, Atem, Dankbarkeit, Schlaf, Fokus, Stress lösen. Jeden Tag eine Meditation des Tages.", href: "entspannung/"},
-  // Jedes Konto hat seine eigene Karte (weltkarte/, Orte in schach_docs unter weltkarte/ort.<id>). Die Kachel zeigt, wie viele Orte besucht und geplant sind.
-  // Gewohnheiten (gewohnheiten/): jeden Tag ein Punkt, Monats- und Jahresraster. Jedes Konto trägt seine eigenen Gewohnheiten ein (schach_docs gewohnheiten/liste, gewohnheiten/jahr.<jahr>).
-  {id: "gewohnheiten", icon: "🗓️", title: "Gewohnheiten", text: "Jeden Tag ein Punkt für das, was du geschafft hast. Deine eigenen Gewohnheiten im Monatskalender und im Jahresraster, mit Serien. Neu: Heldenmodus, die 66-Tage-Challenge als Spiel mit Stufen und XP.", href: "gewohnheiten/"},
-  {id: "weltkarte", icon: "🗺️", title: "Weltkarte", text: "Alle Orte, an denen du warst und wo du noch hin willst, als Pins auf einer großen Weltkarte. Mit Datum, Notizen und Bildern als Andenken.", href: "weltkarte/"},
-  // Flugradar (flugradar/): LED-Tafel und 13 weitere Ansichten für die Flugzeuge in der Nähe, eigene Kachel auf der Startseite.
-  {id: "flugradar", icon: "✈️", title: "Flugradar", text: "Welche Flugzeuge fliegen gerade über dir? LED-Tafel, Radar, Karte, Cockpit und mehr, live mit Airline, Route, Typ, Höhe und Tempo. Du kannst auch einen Flug per Flugnummer verfolgen.", href: "flugradar/"}
+  // Die Portal-Kacheln sind Überpunkte mit Bild: Lernen, Spiele, Gesundheit, Entspannung, Gewohnheiten, Weltkarte, Flugradar. Unterkurse liegen auf der jeweiligen Seite.
+  // Bilder liegen in bild/ (portal/bild/). nur: nur für Admin (Ralf), big: große Kachel über die ganze Breite auf dem Handy.
+  // Lernen (lernen/) bündelt Lesetraining, Bücher, Fünf Minuten, Geschichte, Sprachen, Schach, Klavier, Produktivität und Jahresrückblick. Früher hatte jeder Kurs eine eigene Kachel: alte Freigaben werden zu „lernen“.
+  {id: "lernen", icon: "🎓", title: "Lernen", img: "bild/lernen.jpg", big: true, text: "Lesetraining, Bücher und Kurzfassungen, Fünf Minuten, Geschichte, Sprachen, Schach, Klavier, Produktivität und Jahresrückblick an einer Stelle.", href: "lernen/"},
+  // Spiele (spiele/) bündelt Hundeleben, Krimi, Finde es, Flipper, Götterquiz, Poker, Wortwürfel, Denktest, Pfeile und Vestaboard.
+  {id: "spiele", icon: "🕹️", title: "Spiele", img: "bild/spiele.jpg", text: "Hundeleben in 3D, Krimi, Finde es, Flipper, Götterquiz, Poker, Wortwürfel, Denktest, Pfeile und Vestaboard zum Abschalten.", href: "spiele/"},
+  // Gesundheit (gesundheit/) bündelt die Huberman-Checkliste (huberman/, Häkchen unter huberman/tag.<datum>), Training, Wissen, Bewegungsanalyse und Schrittweise um die Welt. Die Kachel zeigt den heutigen Huberman-Stand.
+  {id: "gesundheit", icon: "🫀", title: "Gesundheit", img: "bild/gesundheit.jpg", text: "Huberman-Checkliste, Training mit dem 12-Wochen-Plan, Schrittweise um die Welt und dein Wissen zu Schlaf, Licht, Bewegung und Ernährung.", href: "gesundheit/"},
+  // Entspannung (entspannung/): Boxatmung und gesprochene Meditationen. Die Kachel zeigt den heutigen Stand (schach_docs, Pfade entspannung/tag.<datum>).
+  {id: "entspannung", icon: "🧘", title: "Entspannung", img: "bild/meditation.jpg", text: "Boxatmung im Quadrat und gesprochene Meditationen von 3 bis 10 Minuten. Jeden Tag eine Meditation des Tages.", href: "entspannung/"},
+  // Gewohnheiten (gewohnheiten/): jeden Tag ein Punkt, Monats- und Jahresraster (schach_docs gewohnheiten/liste, gewohnheiten/jahr.<jahr>). Darf jedes Konto nutzen.
+  {id: "gewohnheiten", icon: "🗓️", title: "Gewohnheiten", img: "gewohnheiten/bild/heute.jpg", text: "Jeden Tag ein Punkt für das, was du geschafft hast: Monatskalender, Jahresraster, Serien und der Heldenmodus mit 66 Tagen.", href: "gewohnheiten/"},
+  // Jedes Konto hat seine eigene Karte (weltkarte/, Orte in schach_docs unter weltkarte/ort.<id>).
+  {id: "weltkarte", icon: "🗺️", title: "Weltkarte", img: "bild/weltkarte.jpg", text: "Alle Orte, an denen du warst und wo du noch hin willst, als Pins auf einer großen Weltkarte, mit Notizen und Bildern.", href: "weltkarte/"},
+  // Flugradar (flugradar/): LED-Tafel und weitere Ansichten für die Flugzeuge in der Nähe.
+  {id: "flugradar", icon: "✈️", title: "Flugradar", img: "bild/flugradar.jpg", text: "Welche Flugzeuge fliegen gerade über dir? LED-Tafel, Radar, Karte und Cockpit, live mit Airline, Route und Höhe.", href: "flugradar/"},
+  // Nur für Admin (Ralf, Tabelle app_admins): Männer-Plan und Neustart. GE.VT kommt über gevt_members dazu (GEVT unten).
+  {id: "betterme", icon: "💪", title: "Männer-Plan", img: "gewohnheiten/bild/heute.jpg", admin: true, nur: true, text: "4-Wochen-Plan, Essen, Wasser, Fasten, Gewicht und Challenges.", href: "gesundheit/betterme/"},
+  {id: "neustart", icon: "🔄", title: "Neustart", img: "gewohnheiten/bild/neustart.jpg", admin: true, nur: true, text: "66 Tage: Fragen, persönlicher Plan, Tagesquests und Schutztage.", href: "gewohnheiten/reset/"}
 ];
 // Spiele mit eigener Freigabe-Kennung (wie früher ihre Kachel). Jede davon zeigt die Kachel Spiele, die Spiele-Seite blendet die übrigen aus.
-var GAME_IDS = ["hund", "flipper", "quiz", "wortwuerfel", "poker", "murmelbahn", "vestaboard", "iqtest", "pfeile", "krimi", "wimmelbild"];
+var GAME_IDS = ["hund", "flipper", "quiz", "wortwuerfel", "poker", "vestaboard", "iqtest", "pfeile", "krimi", "wimmelbild"];
 // Lernkurse mit eigener Freigabe-Kennung, dazu sprachen:<ordner>. Jede davon zeigt die Kachel Lernen, die Lernen-Seite blendet die übrigen aus.
 var LERN_IDS = ["lesen", "lesen-fortgeschritten", "schach", "sprachen", "buecher", "klavier", "essenz", "fuenfminuten", "geschichte", "rueckblick"];
 function courseId(x) { return x === "huberman" ? "gesundheit" : GAME_IDS.indexOf(x) >= 0 ? "spiele" : LERN_IDS.indexOf(x) >= 0 || x.indexOf("sprachen:") === 0 ? "lernen" : x; }
 // Nur für einzeln freigeschaltete Konten sichtbar (Zeile in gevt_members). Ohne Freigabe taucht die Kachel nicht auf.
-var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.", href: "gevt/"};
+var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "Ving Tsun Wissen", text: "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.", href: "gevt/"};
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -224,7 +257,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
       lessonsDone = lessonKeys ? lessonKeys.length : null;
     } catch (e) {}
     $("admin").hidden = !isAdmin; $("fmAdmin").hidden = !isAdmin;
-    if (isAdmin && layout) renderDash(); else { refreshType(/^kurs:/); refreshType(/^lektion$/); }
+    if (isAdmin && layout) renderDash(); else { refreshType(/^kurs:/); refreshType(/^(lektion|heute)$/); }
   }
 
   // Freigaben (Tabelle module_access, siehe portal/supabase/0001_module_access.sql): ohne Zeile sieht ein Konto alles,
@@ -250,7 +283,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
 
   // Kurse, die der Nutzer schon kennt. Ein Kurs, der hier fehlt, zeigt „Neu“. Erster Besuch eines neuen Kontos: alles gilt als bekannt.
   function seen() { var x = user && user.user_metadata && user.user_metadata.seen; return Array.isArray(x) ? x : null; }
-  function isNew(c) { var x = seen(); return !!x && x.indexOf(c.id) < 0; }
+  function isNew(c) { var x = seen(); return !c.nur && !!x && x.indexOf(c.id) < 0; }
   async function setSeen(list) { var r = await sb.auth.updateUser({data: {seen: list}}); if (!r.error) { user = r.data.user; renderNews(); refreshType(/^(kurs:|hinweis$)/); } }
   function allIds() { return courseList().map(function (k) { return k.id; }); }
   function mine() { var c = (user && user.user_metadata && user.user_metadata.courses) || []; return Array.isArray(c) ? c.map(courseId).filter(function (x, i, a) { return a.indexOf(x) === i && COURSES.some(function (k) { return k.id === x; }); }) : []; }
@@ -258,8 +291,8 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
   /* ---------- Kachel-Typen ---------- */
   // w/h: Startgröße in Spalten und Zeilen. multi: darf mehrmals aufs Dashboard.
   var TYPES = {
-    uhr: {group: "Info", icon: "🕰️", title: "Uhr und Datum", desc: "Uhrzeit, Wochentag, Datum und Kalenderwoche.", w: 2, h: 1, render: renderClock},
-    hinweis: {group: "Info", icon: "📣", title: "Hinweisleiste", desc: "Neue Kurse und wichtige Hinweise der Plattform an einer Stelle.", w: 2, h: 1, render: renderHint},
+    heute: {group: "Info", icon: "☀️", title: "Heute", desc: "Gewohnheiten, Meditation des Tages und nächste Lektion auf einen Blick.", w: 4, h: 2, render: renderHeute},
+    hinweis: {group: "Info", icon: "📣", title: "Hinweisleiste", desc: "Neue Kurse und wichtige Hinweise der Plattform an einer Stelle.", w: 4, h: 1, render: renderHint},
     // module: nur sichtbar, wenn dieser Kurs für das Konto freigegeben ist.
     lektion: {group: "Info", icon: "📈", title: "Aktuelle Lektion", desc: "Wo du im Lesetraining stehst, mit direktem Sprung zur nächsten Lektion.", w: 2, h: 1, module: "lesen", render: renderLesson},
     elo: {group: "Info", icon: "♟️", title: "Schach-Wertung", desc: "Deine aktuelle Elo von Lichess oder chess.com und der Abstand zum Ziel.", w: 2, h: 1, module: "schach", render: renderElo},
@@ -268,15 +301,15 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     notiz: {group: "Werkzeuge", icon: "📝", title: "Notizzettel", desc: "Freier Text, wird automatisch gespeichert.", w: 1, h: 2, multi: true, noAdmin: true, render: renderNote},
     links: {group: "Werkzeuge", icon: "🔗", title: "Schnellzugriff", desc: "Deine wichtigsten Links als Liste.", w: 1, h: 2, multi: true, render: renderLinks},
     countdown: {group: "Werkzeuge", icon: "⏳", title: "Countdown", desc: "Tage bis zu einem Termin, etwa Urlaub, Prüfung oder Turnier.", w: 2, h: 1, multi: true, render: renderCountdown},
-    entspannung: {group: "Werkzeuge", icon: "🌿", title: "Entspannungsecke", desc: "Geführte Box-Atmung 4-4-4-4 zum kurzen Runterkommen, dazu die Murmelbahn.", w: 1, h: 2, render: renderBreath},
+    entspannung: {group: "Werkzeuge", icon: "🌿", title: "Entspannungsecke", desc: "Geführte Box-Atmung 4-4-4-4 zum kurzen Runterkommen.", w: 1, h: 2, render: renderBreath},
     kleinanzeigen: {group: "Projekte", icon: "🏷️", title: "Kleinanzeigen-Verkaufsassistent", desc: "Artikel, Zustand und Preis eingeben und einen fertigen Anzeigentext kopieren.", w: 2, h: 3, multi: true, noAdmin: true, render: renderAd},
     // admin: nur für Konten in app_admins (Ralf), für alle anderen weder in der Galerie noch auf dem Dashboard.
     istr: {group: "Projekte", icon: "⚖️", title: "IStR-Vortrag", desc: "Vortragstermin mit Countdown und Checkliste der Punkte und BFH-Entscheidungen.", w: 2, h: 2, admin: true, render: renderIstr}
   };
-  function courseList() { return COURSES.filter(function (c) { return allowed(c.id); }); }
+  function courseList() { return COURSES.filter(function (c) { return (!c.admin || isAdmin) && allowed(c.id); }); }
   function courseOf(type) { var id = type.slice(5); return courseList().filter(function (c) { return c.id === id; })[0] || null; }
   function typeOf(type) {
-    if (type.slice(0, 5) === "kurs:") { var c = courseOf(type); return c ? {group: "Bereiche", icon: c.icon, title: c.title, desc: c.text, w: 1, h: 2, course: c, render: renderCourse} : null; }
+    if (type.slice(0, 5) === "kurs:") { var c = courseOf(type); return c ? {group: "Bereiche", icon: c.icon, title: c.title, desc: c.text, w: c.big ? 2 : 1, h: 2, course: c, render: renderCourse} : null; }
     var ty = TYPES[type] || null;
     if (ty && ty.module && !allowed(ty.module)) return null;
     if (ty && ty.noAdmin && isAdmin) return null; // noAdmin: für Admin-Konto (Ralf) ausgeblendet, für alle anderen unverändert
@@ -287,12 +320,25 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
   var layout = null, editing = false, remoteOk = null, saveTimer = 0;
   var DOC = "portal/dashboard";
   function lkey() { return "portal-dash-" + user.id; }
+  // Feste Reihenfolge der Startseite. Was hier steht und für das Konto sichtbar ist, taucht immer auf (auch wenn ein altes Layout es nicht kennt),
+  // außer das Konto hat die Kachel selbst ausgeblendet. Neue Bereiche hier eintragen.
+  var DEFAULT_ORDER = ["hinweis", "heute", "kurs:lernen", "kurs:spiele", "kurs:gesundheit", "kurs:entspannung", "kurs:gewohnheiten", "kurs:weltkarte", "kurs:flugradar", "todo", "notiz", "kurs:gevt", "kurs:betterme", "kurs:neustart", "istr"];
   function defaultLayout() {
-    var m = mine(); if (!m.length) m = courseList().filter(function (c) { return !c.needs; }).map(function (c) { return c.id; });
-    var t = [{type: "uhr"}, {type: "hinweis"}, {type: "lektion"}, {type: "elo"}]
-      .concat(m.map(function (id) { return {type: "kurs:" + id}; }))
-      .concat([{type: "todo"}, {type: "entspannung"}, {type: "notiz"}]);
-    return {v: 1, ts: 0, tiles: t.map(newTile)};
+    var t = DEFAULT_ORDER.filter(function (k) { return typeOf(k); }).map(function (k) { return {type: k}; });
+    return {v: 2, ts: 0, tiles: t.map(newTile)};
+  }
+  // Fehlende Standardkacheln an der richtigen Stelle ergänzen. Gibt true zurück, wenn etwas dazukam.
+  function reconcile() {
+    if (!layout) return false;
+    var changed = false;
+    DEFAULT_ORDER.forEach(function (k, i) {
+      if (!typeOf(k) || layout.tiles.some(function (t) { return t.type === k; })) return;
+      var at = 0;
+      for (var j = i - 1; j >= 0; j--) { var f = layout.tiles.map(function (t) { return t.type; }).lastIndexOf(DEFAULT_ORDER[j]); if (f >= 0) { at = f + 1; break; } }
+      layout.tiles.splice(at, 0, newTile({type: k})); changed = true;
+    });
+    if (changed) save(true);
+    return changed;
   }
   function newTile(t) { var ty = typeOf(t.type) || {w: 1, h: 1}; return {id: uid(), type: t.type, w: ty.w, h: ty.h, cfg: {}}; }
   function valid(l) { if (!l || !Array.isArray(l.tiles)) return false; l.tiles = l.tiles.filter(function (t) { return t && typeof t.type === "string"; }); l.tiles.forEach(function (t) { if (t.type.slice(0, 5) === "kurs:") t.type = "kurs:" + courseId(t.type.slice(5)); });
@@ -336,17 +382,37 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     document.documentElement.style.setProperty("--rowh", (w < 600 ? 108 : 118) + "px");
     if (c !== cols) { cols = c; document.documentElement.style.setProperty("--cols", c); applySizes(); }
   }
-  function span(t) { return {w: Math.max(1, Math.min(t.w || 1, cols)), h: Math.max(1, Math.min(t.h || 1, 5))}; }
+  function span(t) { var ty = typeOf(t.type) || t; return {w: Math.max(1, Math.min(ty.w || 1, cols)), h: Math.max(1, Math.min(ty.h || 1, 5))}; }
   function sizeTile(d, t) { var s = span(t); d.style.gridColumn = "span " + s.w; d.style.gridRow = "span " + s.h; var z = d.querySelector(".size"); if (z) z.textContent = s.w + " × " + s.h; }
   function applySizes() { if (!layout) return; layout.tiles.forEach(function (t) { var d = nodes[t.id]; if (d) { sizeTile(d, t); if (t.type === "todo") refresh(t); } }); }
 
   var nodes = {};
   function visibleTiles() { return layout.tiles.filter(function (t) { return !t.hidden && typeOf(t.type); }); }
+  // Untere Leiste: Start, drei Hauptbereiche (nur was das Konto sehen darf) und Mehr mit dem Rest.
+  function renderTabbar() {
+    var bar = $("tabbar"); bar.replaceChildren();
+    function tab(icon, label, href) { return el("a", {href: href}, [el("span", {class: "t", text: icon}), label]); }
+    var home = tab("🏠", "Start", "#"); home.classList.add("on"); home.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({top: 0, behavior: "smooth"}); });
+    bar.appendChild(home);
+    ["lernen", "spiele", "gesundheit"].forEach(function (id) { var c = courseList().filter(function (k) { return k.id === id; })[0]; if (c) bar.appendChild(tab(c.icon, c.title, c.href)); });
+    var rest = courseList().filter(function (c) { return ["lernen", "spiele", "gesundheit"].indexOf(c.id) < 0; });
+    var more = el("button", {type: "button", onclick: function () {
+      var body = $("moreBody"); body.replaceChildren();
+      rest.forEach(function (c) { body.appendChild(el("a", {class: "gi", href: c.href}, [el("span", {class: "ic", text: c.icon}), el("div", null, [el("b", {text: c.title})])])); });
+      body.appendChild(el("a", {class: "gi", href: "sprachen/hilfe/"}, [el("span", {class: "ic", text: "🔊"}), el("div", null, [el("b", {text: "Kein Ton in den Sprachen?"})])]));
+      $("more").showModal();
+    }}, [el("span", {class: "t", text: "⋯"}), "Mehr"]);
+    bar.appendChild(more);
+  }
+  $("moreClose").addEventListener("click", function () { $("more").close(); });
+  $("more").addEventListener("click", function (e) { if (e.target === $("more")) $("more").close(); });
   function renderDash() {
+    reconcile();
+    renderTabbar();
     var dash = $("dash"); dash.replaceChildren(); nodes = {};
     dash.classList.toggle("editing", editing);
     visibleTiles().forEach(function (t) { dash.appendChild(tileEl(t)); });
-    if (!dash.children.length) dash.appendChild(el("p", {class: "empty", text: "Dein Dashboard ist leer. Über „＋ Kachel“ wählst du aus der Galerie."}));
+    if (!dash.children.length) dash.appendChild(el("p", {class: "empty", text: "Hier ist noch nichts. Tippe auf „Anpassen“ und dann auf „＋ Kachel“."}));
     var hid = layout.tiles.filter(function (t) { return t.hidden && typeOf(t.type); });
     $("hiddenList").hidden = !hid.length || !editing;
     $("hiddenChips").replaceChildren.apply($("hiddenChips"), hid.map(function (t) {
@@ -362,76 +428,26 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     try { ty.render(body, t, d); } catch (e) { body.appendChild(el("p", {text: "Diese Kachel konnte nicht geladen werden."})); }
     d.appendChild(body);
     d.appendChild(el("div", {class: "tools"}, [
-      el("span", {class: "mv", title: "Ziehen zum Verschieben", text: "⠿"}),
-      el("button", {type: "button", title: "Ausblenden", "aria-label": "Ausblenden", text: "👁", onclick: function () { t.hidden = true; save(); renderDash(); }}),
-      el("button", {type: "button", title: "Entfernen", "aria-label": "Entfernen", text: "✕", onclick: function () { layout.tiles = layout.tiles.filter(function (x) { return x !== t; }); save(); renderDash(); }})
+      el("button", {type: "button", title: "Nach oben", "aria-label": "Nach oben", text: "▲", onclick: function (e) { e.stopPropagation(); moveTile(t, -1); }}),
+      el("button", {type: "button", title: "Nach unten", "aria-label": "Nach unten", text: "▼", onclick: function (e) { e.stopPropagation(); moveTile(t, 1); }}),
+      el("button", {type: "button", title: "Ausblenden", "aria-label": "Ausblenden", text: "👁", onclick: function (e) { e.stopPropagation(); t.hidden = true; save(); renderDash(); }}),
+      ty.multi ? el("button", {type: "button", title: "Entfernen", "aria-label": "Entfernen", text: "✕", onclick: function (e) { e.stopPropagation(); layout.tiles = layout.tiles.filter(function (x) { return x !== t; }); save(); renderDash(); }}) : null
     ]));
-    d.appendChild(el("span", {class: "size"}));
-    var g = el("div", {class: "grip", title: "Größe ändern"}); d.appendChild(g);
     sizeTile(d, t);
-    d.addEventListener("pointerdown", function (e) { if (editing) startDrag(e, t, d); });
-    g.addEventListener("pointerdown", function (e) { if (editing) { e.stopPropagation(); startResize(e, t, d); } });
     nodes[t.id] = d;
     return d;
   }
   function refresh(t) { var old = nodes[t.id]; if (old && old.isConnected) { var n = tileEl(t); old.replaceWith(n); } }
   function refreshType(re) { if (!layout) return; visibleTiles().forEach(function (t) { if (re.test(t.type)) refresh(t); }); }
 
-  /* ---------- Ziehen zum Verschieben (Maus und Finger) ---------- */
-  function startDrag(e, t, d) {
-    // Mit dem Finger nur am Griff, damit man im Bearbeiten-Modus weiter scrollen kann.
-    var onGrip = !!e.target.closest(".mv");
-    if (e.button > 0 || e.target.closest(".grip") || (e.target.closest(".tools") && !onGrip) || (e.pointerType !== "mouse" && !onGrip)) return;
-    e.preventDefault();
-    var r = d.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top, moved = false, ghost = null, lastY = e.clientY, raf = 0;
-    function place(x, y) { ghost.style.left = (x - ox) + "px"; ghost.style.top = (y - oy) + "px"; }
-    function move(ev) {
-      if (!moved) {
-        if (Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 6) return;
-        moved = true; ghost = d.cloneNode(true); ghost.classList.add("ghost"); ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px";
-        document.body.appendChild(ghost); d.classList.add("dragging");
-      }
-      lastY = ev.clientY; place(ev.clientX, ev.clientY);
-      var over = document.elementFromPoint(ev.clientX, ev.clientY), tg = over && over.closest(".tile");
-      if (tg && tg !== d && tg.parentNode === d.parentNode && !tg.classList.contains("ghost")) {
-        var tr = tg.getBoundingClientRect();
-        var after = ev.clientY > tr.bottom - tr.height / 3 || (ev.clientY > tr.top + tr.height / 3 && ev.clientX > tr.left + tr.width / 2);
-        var ref = after ? tg.nextSibling : tg;
-        if (ref !== d && d.nextSibling !== ref) d.parentNode.insertBefore(d, ref);
-      }
-      if (!raf) raf = requestAnimationFrame(scroll);
-    }
-    // Am Bildschirmrand weiterscrollen, damit man auch auf dem Handy weit ziehen kann.
-    function scroll() { raf = 0; if (!moved) return; var h = window.innerHeight, v = lastY < 70 ? -12 : lastY > h - 70 ? 12 : 0; if (v) { window.scrollBy(0, v); raf = requestAnimationFrame(scroll); } }
-    function up() {
-      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
-      if (ghost) ghost.remove(); d.classList.remove("dragging"); cancelAnimationFrame(raf); raf = 0;
-      if (!moved) return;
-      var order = Array.prototype.map.call($("dash").children, function (n) { return n.getAttribute("data-id"); });
-      var vis = order.map(function (id) { return layout.tiles.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
-      layout.tiles = vis.concat(layout.tiles.filter(function (x) { return vis.indexOf(x) < 0; }));
-      save();
-    }
-    // Am Fenster lauschen: das Umsetzen im DOM beendet die Pointer-Erfassung der Kachel.
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
-  }
-
-  /* ---------- Ecke ziehen zum Ändern der Größe ---------- */
-  function startResize(e, t, d) {
-    e.preventDefault();
-    var g = e.currentTarget, dash = $("dash"), gap = parseFloat(getComputedStyle(dash).columnGap) || 12;
-    var colW = (dash.clientWidth - gap * (cols - 1)) / cols + gap, rowH = parseFloat(getComputedStyle(dash).gridAutoRows) + gap;
-    var s0 = span(t), changed = false;
-    function move(ev) {
-      var w = Math.max(1, Math.min(cols, s0.w + Math.round((ev.clientX - e.clientX) / colW)));
-      var h = Math.max(1, Math.min(5, s0.h + Math.round((ev.clientY - e.clientY) / rowH)));
-      if (w !== span(t).w || h !== span(t).h) { t.w = w; t.h = h; changed = true; sizeTile(d, t); }
-    }
-    function up() {
-      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
-      if (changed) { save(); refresh(t); }
-    }
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  /* ---------- Reihenfolge: Pfeile statt Ziehen (geht mit dem Daumen, ohne Scrollen zu stören) ---------- */
+  function moveTile(t, dir) {
+    var vis = visibleTiles(), i = vis.indexOf(t), o = vis[i + dir];
+    if (!o) return;
+    var a = layout.tiles.indexOf(t), b = layout.tiles.indexOf(o);
+    layout.tiles[a] = o; layout.tiles[b] = t;
+    save(); renderDash();
+    var n = nodes[t.id]; if (n) n.scrollIntoView({block: "nearest"});
   }
 
   /* ---------- Galerie ---------- */
@@ -465,7 +481,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
   $("gallery").addEventListener("click", function (e) { if (e.target === $("gallery")) $("gallery").close(); });
   $("edit").addEventListener("click", function () {
     editing = !editing; $("edit").textContent = editing ? "✓ Fertig" : "✎ Anpassen";
-    $("reset").hidden = !editing; $("hintEdit").hidden = !editing; renderDash();
+    $("reset").hidden = !editing; $("addTile").hidden = !editing; $("hintEdit").hidden = !editing; renderDash();
   });
   var resetArmed = 0;
   $("reset").addEventListener("click", function () {
@@ -491,9 +507,12 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
   /* ---------- Kacheln ---------- */
   function renderCourse(b, t, d) {
     var c = typeOf(t.type).course;
+    d.classList.add("img"); if (c.big) d.classList.add("big");
+    if (c.img) d.style.backgroundImage = "url(" + c.img + ")";
     if (isNew(c)) d.appendChild(el("span", {class: "badge", text: "Neu"}));
-    b.appendChild(el("div", {class: "ic", text: c.icon})); b.appendChild(el("h3", {text: c.title}));
-    var s = span(t); var p = el("p", {class: s.h > 2 || s.w > 1 ? "" : "clamp", text: c.text}); b.appendChild(p);
+    if (c.nur) d.appendChild(el("span", {class: "nur", text: "Nur für dich"}));
+    b.appendChild(el("h3", {text: c.title}));
+    b.appendChild(el("p", {class: "txt", text: c.text}));
     var row = el("div", {class: "row"}); b.appendChild(row);
     if (!unlocked(c)) {
       d.classList.add("locked");
@@ -505,7 +524,35 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     if (c.id === "lernen") { if (allowed("sprachen")) sprachenStand(b, row); if (allowed("buecher")) buecherStand(b, row); }
     if (c.id === "weltkarte") weltkarteStand(b, row);
     if (c.id === "entspannung") entspannungStand(b, row);
-    row.appendChild(el("a", {class: "btn primary", href: c.href, text: "Öffnen", onclick: function () { if (isNew(c)) setSeen((seen() || []).concat([c.id])); }}));
+    // Die ganze Kachel ist der Link, das ist auf dem Handy der größere Treffer.
+    d.setAttribute("role", "link"); d.setAttribute("tabindex", "0"); d.setAttribute("aria-label", c.title);
+    function go() { if (editing) return; if (isNew(c)) setSeen((seen() || []).concat([c.id])); location.href = c.href; }
+    d.addEventListener("click", function (e) { if (!e.target.closest("button,a")) go(); });
+    d.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target === d) { e.preventDefault(); go(); } });
+  }
+  // Heute: drei Zeilen zum Antippen (Gewohnheiten, Meditation des Tages, nächste Lektion)
+  function renderHeute(b) {
+    b.appendChild(el("div", {class: "lbl", text: "Heute"}));
+    var list = el("div", {class: "heute"}); b.appendChild(list);
+    function line(icon, label, href) {
+      var small = el("small", {text: ""}), a = el("a", {href: href}, [el("span", {class: "ic2", text: icon}), el("b", {text: label}), small, el("span", {class: "go", text: "›"})]);
+      list.appendChild(a); return small;
+    }
+    var g = line("🗓️", "Gewohnheiten", "gewohnheiten/tracker/?a=heute");
+    var n = new Date(), y = n.getFullYear(), key = String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    sb.from("schach_docs").select("path,data").eq("user_id", user.id).in("path", ["gewohnheiten/liste", "gewohnheiten/jahr." + y]).then(function (r) {
+      if (r.error || !r.data) return;
+      var liste = [], year = {};
+      r.data.forEach(function (x) { if (x.path === "gewohnheiten/liste") liste = ((x.data || {}).liste || []).filter(function (h) { return h.id !== "training"; }); else year = x.data || {}; });
+      if (!liste.length) { g.textContent = "Noch leer"; return; }
+      var k = liste.filter(function (h) { return year[h.id] && year[h.id][key]; }).length;
+      g.textContent = k + " von " + liste.length + (k === liste.length ? " ✓" : "");
+    }, function () {});
+    if (allowed("entspannung")) line("🧘", "Meditation des Tages", "entspannung/").textContent = "Starten";
+    if (allowed("lesen") && lessonsDone !== null) {
+      var done = lessonsDone >= 48, l = line("📈", done ? "Lesetraining Fortgeschritten" : "Lesetraining", "lesen/" + (done ? "?kurs=fortgeschritten" : ""));
+      l.textContent = done ? "Weiter mit der nächsten Lektion" : "Lektion " + (lessonsDone + 1);
+    }
   }
   // Heutiger Stand der Huberman-Checkliste (schach_docs, Pfad huberman/tag.JJJJ-MM-TT)
   function hubermanToday(b, row) {
@@ -572,15 +619,6 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
   setInterval(function () { ticks = ticks.filter(function (f) { return f.n.isConnected; }); ticks.forEach(function (f) { f.fn(); }); }, 1000);
   function tick(n, fn) { fn(); ticks.push({n: n, fn: fn}); }
   function isoWeek(d) { var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); var day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); }
-  function renderClock(b) {
-    var tm = el("div", {class: "big"}), dt = el("p");
-    b.appendChild(tm); b.appendChild(dt);
-    tick(tm, function () {
-      var n = new Date();
-      tm.textContent = n.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
-      dt.textContent = n.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) + " · KW " + isoWeek(n);
-    });
-  }
   function renderHint(b) {
     b.appendChild(el("div", {class: "lbl", text: "📣 Hinweise"}));
     var nw = newCourses();
@@ -763,7 +801,7 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
       if (timer) { clearInterval(timer); timer = 0; orb.classList.remove("in"); txt.textContent = "Gut gemacht."; go.textContent = "Starten"; return; }
       step = 0; next(); timer = setInterval(next, 4000); go.textContent = "Stopp";
     });
-    b.appendChild(el("div", {class: "breath"}, [orb, txt, el("div", {class: "row"}, [go, el("a", {class: "btn sm", href: "murmelbahn/", text: "🔮 Murmelbahn"})])]));
+    b.appendChild(el("div", {class: "breath"}, [orb, txt, el("div", {class: "row"}, [go])]));
   }
   // Verkaufsassistent: baut aus wenigen Angaben einen sauberen Anzeigentext zum Kopieren.
   function renderAd(b, t) {
@@ -822,14 +860,13 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     {id: "quiz", icon: "⚡", title: "Nur Götterquiz"},
     {id: "wortwuerfel", icon: "🎲", title: "Nur Wortwürfel"},
     {id: "poker", icon: "♠️", title: "Nur Poker"},
-    {id: "murmelbahn", icon: "🔮", title: "Nur Murmelbahn"},
     {id: "vestaboard", icon: "🪧", title: "Nur Vestaboard"},
     {id: "iqtest", icon: "🧠", title: "Nur Denktest"},
     {id: "pfeile", icon: "🏹", title: "Nur Pfeile"},
     {id: "krimi", icon: "🕵️", title: "Nur Krimi"},
     {id: "wimmelbild", icon: "🔍", title: "Nur Finde es"}
   ];
-  function modList() { return COURSES.filter(function (c) { return c.id !== "gevt"; }).concat(SUBMODS); }
+  function modList() { return COURSES.filter(function (c) { return c.id !== "gevt" && !c.admin; }).concat(SUBMODS); }
   function modBoxes(sel, disabled, onchange) {
     var box = el("div", {class: "mods"});
     modList().forEach(function (c) {
@@ -933,19 +970,12 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
 
   /* ---------- Start ---------- */
   window.addEventListener("resize", measure);
-  // GE.VT einmalig ganz nach vorn auf das Dashboard legen (nur Rolle admin). Wer die Kachel danach entfernt oder verschiebt, behält das.
   var gevtAdm = false;
-  function pinGevt() {
-    if (!gevtAdm || !layout || !user || remoteOk === null) return;
-    var k = "portal-gevt-pin-" + user.id;
-    try { if (localStorage.getItem(k) === "1") return; } catch (e) {}
-    if (!layout.tiles.some(function (t) { return t.type === "kurs:gevt"; })) { layout.tiles.unshift(newTile({type: "kurs:gevt"})); save(true); renderDash(); }
-    try { localStorage.setItem(k, "1"); } catch (e) {}
-  }
   async function enter(u) {
     user = u; $("login").hidden = true; $("app").hidden = false;
     $("who").textContent = user.email || "";
-    measure(); await loadAccess(); loadLayout().then(pinGevt, function () {}); checkUnlock();
+    $("sub").textContent = new Date().toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
+    measure(); await loadAccess(); loadLayout().catch(function () {}); checkUnlock();
     if (window.krimiEinladungen) krimiEinladungen(sb, user.id, $("einladungen"), "krimi/").catch(function () {});
     // Konten von vor dieser Funktion: was sie schon gewählt hatten, gilt als bekannt, der Rest ist neu. Neue Konten kennen alles.
     if (!seen()) setSeen(mine().length ? mine() : allIds());
@@ -959,13 +989,14 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
       // Ralf (Rolle admin) bekommt GE.VT als Sammelkachel mit Training und Wissen, andere Mitglieder behalten das Wissen.
       var adm = ok && r.data[0].role === "admin";
       gevtAdm = adm;
-      GEVT.title = adm ? "GE.VT" : "Ving Tsun Wissen";
+      GEVT.title = adm ? "GE.VT" : "Ving Tsun Wissen"; GEVT.nur = adm;
+      GEVT.img = adm ? "gewohnheiten/bild/vt.jpg" : "gewohnheiten/bild/vt-wissen.jpg";
       GEVT.href = adm ? "gewohnheiten/ge-vt/" : "gevt/";
       GEVT.text = adm ? "Ving Tsun an einem Ort: Tagesaufgaben mit Zählung und deine Wissensdatenbank." : "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.";
       try { if (ok) localStorage.setItem(gk, "1"); else localStorage.removeItem(gk); } catch (e) {}
       if (ok && i < 0) COURSES.push(GEVT);
       if (!ok && i >= 0) COURSES.splice(i, 1);
-      if (layout) { renderDash(); pinGevt(); }
+      if (layout) renderDash();
     });
   }
   $("out").addEventListener("click", async function () { await sb.auth.signOut(); location.reload(); });
