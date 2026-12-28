@@ -75,6 +75,10 @@ label.chk input{width:auto;margin-top:4px}
 .tile.img h3{color:#fff;font-size:1.2rem}
 .tile.img.big h3{font-size:1.45rem}
 .tile.img p{color:#e3ecef;font-size:.88rem}
+.tile.img p{line-height:1.35}
+.tile.img .meter{flex:none;margin:6px 0}
+.fm-btn{bottom:calc(76px + env(safe-area-inset-bottom)) !important}
+@media (min-width:900px){.fm-btn{bottom:max(12px,env(safe-area-inset-bottom)) !important}}
 .tile.img p.txt{display:none}
 .tile.img.big p.txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tile.img p:not(.txt){color:#ffd58a;font-weight:700}
@@ -331,6 +335,8 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
   function reconcile() {
     if (!layout) return false;
     var changed = false;
+    // Einmalig: die alten Kacheln „Aktuelle Lektion“ und „Entspannungsecke“ ersetzt die Heute-Karte bzw. die Bildkachel Entspannung.
+    if (!layout.mig2) { layout.tiles = layout.tiles.filter(function (t) { return t.type !== "lektion" && t.type !== "entspannung"; }); layout.mig2 = 1; changed = true; }
     DEFAULT_ORDER.forEach(function (k, i) {
       if (!typeOf(k) || layout.tiles.some(function (t) { return t.type === k; })) return;
       var at = 0;
