@@ -109,11 +109,24 @@
       // Gehäuse dunkel, der Himmel wird pro Bild nach Tageszeit gezeichnet (sky)
       c.fillStyle = "#0e1622"; c.fillRect(0, 0, W, H);
       c.save(); fieldPath(c); c.clip(); c.clearRect(0, 0, W, H);
-      // Hügel unten
-      c.fillStyle = "rgba(10,22,34,.55)";
-      c.beginPath(); c.moveTo(20, 760); c.bezierCurveTo(140, 670, 220, 720, 300, 690); c.bezierCurveTo(380, 660, 460, 700, 540, 680); c.lineTo(540, H); c.lineTo(20, H); c.fill();
-      c.fillStyle = "rgba(10,22,34,.75)";
-      c.beginPath(); c.moveTo(20, 800); c.bezierCurveTo(160, 740, 260, 790, 360, 760); c.bezierCurveTo(440, 740, 500, 770, 540, 760); c.lineTo(540, H); c.lineTo(20, H); c.fill();
+      // Gebirge in drei Schichten mit Dunst, Schneekappen und See
+      var rnd = seeded(77);
+      function ridge(base, amp, col, step, snow) {
+        var pts = [], x; for (x = 20; x <= 580; x += step) pts.push([x, base - amp * (0.4 + 0.6 * Math.abs(Math.sin(x * 0.021 + base))) - rnd() * amp * 0.5]);
+        c.fillStyle = col; c.beginPath(); c.moveTo(20, H); pts.forEach(function (q) { c.lineTo(q[0], q[1]); }); c.lineTo(580, H); c.closePath(); c.fill();
+        if (snow) { c.fillStyle = "rgba(255,255,255,.75)"; pts.forEach(function (q) { if (q[1] < base - amp * 0.75) { c.beginPath(); c.moveTo(q[0] - 9, q[1] + 12); c.lineTo(q[0], q[1]); c.lineTo(q[0] + 9, q[1] + 12); c.closePath(); c.fill(); } }); }
+      }
+      ridge(700, 120, "rgba(60,80,120,.65)", 28, true);
+      var haze = c.createLinearGradient(0, 600, 0, 800); haze.addColorStop(0, "rgba(255,220,170,0)"); haze.addColorStop(1, "rgba(255,220,170,.28)"); c.fillStyle = haze; c.fillRect(0, 600, W, 200);
+      ridge(770, 90, "rgba(28,48,70,.85)", 22, false);
+      ridge(850, 70, "rgba(12,26,40,.95)", 18, false);
+      var lake = c.createLinearGradient(0, 900, 0, H); lake.addColorStop(0, "rgba(20,60,90,.0)"); lake.addColorStop(1, "rgba(10,30,50,.75)"); c.fillStyle = lake; c.fillRect(20, 900, 560, H - 900);
+      // Kiefern am Rand
+      c.fillStyle = "rgba(6,16,24,.95)";
+      for (var side = 0; side < 2; side++) for (var t = 0; t < 7; t++) {
+        var tx = side ? 560 - t * 7 : 40 + t * 7, ty = 840 + (t % 3) * 22, th2 = 60 + (t % 4) * 14;
+        c.beginPath(); c.moveTo(tx - 11, ty); c.lineTo(tx, ty - th2); c.lineTo(tx + 11, ty); c.closePath(); c.fill();
+      }
       // Tagesbogen mit Uhrzeiten
       c.strokeStyle = "rgba(255,255,255,.25)"; c.setLineDash([3, 9]); c.lineWidth = 2;
       c.beginPath(); c.arc(280, 690, 230, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); c.setLineDash([]);
@@ -125,6 +138,7 @@
       // Schneeflocken an der Kältebad-Rampe
       c.strokeStyle = "rgba(200,240,255,.7)"; c.lineWidth = 2;
       [[60, 480], [180, 470], [70, 560]].forEach(function (p) { for (var k = 0; k < 3; k++) { var a = k * Math.PI / 3; c.beginPath(); c.moveTo(p[0] - Math.cos(a) * 9, p[1] - Math.sin(a) * 9); c.lineTo(p[0] + Math.cos(a) * 9, p[1] + Math.sin(a) * 9); c.stroke(); } });
+      gloss(c, 0.8);
       c.restore();
     },
     buecher: function (c, def, th) {
@@ -181,6 +195,26 @@
     }
   };
 
+  // Titel über dem gemalten Bild
+  var titles = {
+    klassik: function (c, th) {
+      c.textAlign = "center"; c.fillStyle = "#f3d27a"; c.font = "700 46px " + th.font; c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 12;
+      c.fillText("Goldene Ära", 280, 712); c.shadowBlur = 0; c.font = "italic 18px " + th.font; c.fillStyle = "#f2e2b0"; c.fillText("★  seit 1976  ★", 280, 740);
+    },
+    comic: function (c, th) {
+      c.strokeStyle = "#111"; c.lineWidth = 5; c.fillStyle = "#e6007e"; star(c, 280, 690, 120, 70, 14, 0.2); c.fill(); c.stroke();
+      c.textAlign = "center"; c.lineJoin = "round"; c.save(); c.translate(280, 700); c.rotate(-0.08);
+      c.font = "64px " + th.font; c.lineWidth = 10; c.strokeText("KAPOW", 0, 0); c.fillStyle = "#fff36b"; c.fillText("KAPOW", 0, 0);
+      c.font = "30px " + th.font; c.lineWidth = 7; c.strokeText("CITY", 0, 34); c.fillStyle = "#fff"; c.fillText("CITY", 0, 34); c.restore();
+    },
+    buecher: function (c, th) {
+      var lib = (F.LIBRARY || []).filter(function (b) { return b && b.title; });
+      c.fillStyle = "rgba(10,25,15,.55)"; c.fillRect(150, 655, 260, 96); c.strokeStyle = "rgba(232,198,106,.8)"; c.lineWidth = 2; c.strokeRect(150, 655, 260, 96); c.strokeRect(156, 661, 248, 84);
+      c.textAlign = "center"; c.fillStyle = "#e8c66a"; c.font = "700 40px " + th.font; c.shadowColor = "rgba(0,0,0,.7)"; c.shadowBlur = 6; c.fillText("Bibliothek", 280, 705); c.shadowBlur = 0;
+      c.font = "italic 15px " + th.font; c.fillStyle = "#e8d9b0"; c.fillText("Weltliteratur · " + (lib.length ? lib.length + " deiner Bücher" : "deine Bücher"), 280, 730);
+    }
+  };
+
   /* ---------- Renderer ---------- */
   function Renderer(canvas) {
     this.cv = canvas; this.c = canvas.getContext("2d");
@@ -200,8 +234,17 @@
   RP.prerender = function () {
     var k = this.s * this.dpr, def = this.def, th = this.th, w = this.g.w;
     var bg = mk(W * k, H * k), c = bg.getContext("2d"); c.scale(k, k);
+    var PICS = {klassik: "goldene-aera", comic: "kapow-city", buecher: "bibliothek"}, pic = PICS[def.id] && artImage(PICS[def.id]);
+    if (pic) {
+      c.fillStyle = "#111"; c.fillRect(0, 0, W, H); c.save(); fieldPath(c); c.clip();
+      coverField(c, pic);
+      var calm = c.createRadialGradient(300, 560, 40, 300, 560, 380); calm.addColorStop(0, "rgba(0,0,0," + (def.id === "comic" ? 0.18 : 0.4) + ")"); calm.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = calm; c.fillRect(0, 0, W, H);
+      gloss(c, def.id === "comic" ? 0.6 : 1); titles[def.id](c, th); c.restore();
+    } else {
     art[def.id](c, def, th);
     if (def.id !== "weltraum" && def.id !== "huberman") { c.save(); fieldPath(c); c.clip(); gloss(c, def.id === "comic" ? 0.5 : 0.8); c.restore(); }
+    }
     // Feste Teile: Wände, Führungen, Pfosten, Slingshots
     c.lineCap = "round"; c.lineJoin = "round";
     w.segs.forEach(function (s) {
