@@ -933,10 +933,19 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
 
   /* ---------- Start ---------- */
   window.addEventListener("resize", measure);
+  // GE.VT einmalig ganz nach vorn auf das Dashboard legen (nur Rolle admin). Wer die Kachel danach entfernt oder verschiebt, behält das.
+  var gevtAdm = false;
+  function pinGevt() {
+    if (!gevtAdm || !layout || !user || remoteOk === null) return;
+    var k = "portal-gevt-pin-" + user.id;
+    try { if (localStorage.getItem(k) === "1") return; } catch (e) {}
+    if (!layout.tiles.some(function (t) { return t.type === "kurs:gevt"; })) { layout.tiles.unshift(newTile({type: "kurs:gevt"})); save(true); renderDash(); }
+    try { localStorage.setItem(k, "1"); } catch (e) {}
+  }
   async function enter(u) {
     user = u; $("login").hidden = true; $("app").hidden = false;
     $("who").textContent = user.email || "";
-    measure(); await loadAccess(); loadLayout(); checkUnlock();
+    measure(); await loadAccess(); loadLayout().then(pinGevt, function () {}); checkUnlock();
     if (window.krimiEinladungen) krimiEinladungen(sb, user.id, $("einladungen"), "krimi/").catch(function () {});
     // Konten von vor dieser Funktion: was sie schon gewählt hatten, gilt als bekannt, der Rest ist neu. Neue Konten kennen alles.
     if (!seen()) setSeen(mine().length ? mine() : allIds());
@@ -949,13 +958,14 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
       var ok = !!(r.data && r.data.length), i = COURSES.indexOf(GEVT);
       // Ralf (Rolle admin) bekommt GE.VT als Sammelkachel mit Training und Wissen, andere Mitglieder behalten das Wissen.
       var adm = ok && r.data[0].role === "admin";
+      gevtAdm = adm;
       GEVT.title = adm ? "GE.VT" : "Ving Tsun Wissen";
       GEVT.href = adm ? "gewohnheiten/ge-vt/" : "gevt/";
       GEVT.text = adm ? "Ving Tsun an einem Ort: Tagesaufgaben mit Zählung und deine Wissensdatenbank." : "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.";
       try { if (ok) localStorage.setItem(gk, "1"); else localStorage.removeItem(gk); } catch (e) {}
       if (ok && i < 0) COURSES.push(GEVT);
       if (!ok && i >= 0) COURSES.splice(i, 1);
-      if (layout) renderDash();
+      if (layout) { renderDash(); pinGevt(); }
     });
   }
   $("out").addEventListener("click", async function () { await sb.auth.signOut(); location.reload(); });
