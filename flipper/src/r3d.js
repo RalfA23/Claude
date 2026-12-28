@@ -37,7 +37,7 @@ export function create(canvas, game, theme, opts) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   var scene = new THREE.Scene();
   var env = envTexture(), pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture; env.dispose(); pm.dispose();
-  var camera = new THREE.PerspectiveCamera(30, 1, 10, 4000);
+  var camera = new THREE.PerspectiveCamera(40, 1, 10, 4000);
 
   var w = game.w, def = game.def;
   var T = {renderer: renderer, scene: scene, camera: camera, dyn: {}, w: w};
@@ -73,10 +73,26 @@ export function create(canvas, game, theme, opts) {
   /* ----- Gehäuse: Seitenwände und Rückwand ----- */
   var sidemetal = new THREE.MeshStandardMaterial({color: 0x1c1640, metalness: 0.8, roughness: 0.45});
   function box(w, h, d, mat, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; }
-  box(20, 44, H + 60, dark, X(20) - 10, 6, 0); box(20, 44, H + 60, dark, X(580) + 10, 6, 0);
-  box(22, 4, H + 60, sidemetal, X(20) - 10, 29, 0); box(22, 4, H + 60, sidemetal, X(580) + 10, 29, 0);
+  box(20, 100, H + 60, dark, X(20) - 10, 30, 0); box(20, 100, H + 60, dark, X(580) + 10, 30, 0);
+  box(22, 4, H + 60, sidemetal, X(20) - 10, 82, 0); box(22, 4, H + 60, sidemetal, X(580) + 10, 82, 0);
   // Boden unter dem Tisch als dunkle Fläche, damit nie der Hintergrund durchscheint
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(2400, 3000), new THREE.MeshBasicMaterial({color: 0x04030a})); floor.rotation.x = -Math.PI / 2; floor.position.y = -40; scene.add(floor);
+
+  /* ----- Backglass mit Wächterfigur, Neonleisten, Leuchtsäulen ----- */
+  var glassMat = new THREE.MeshBasicMaterial({color: 0x000000, toneMapped: false});
+  var backglass = new THREE.Mesh(new THREE.PlaneGeometry(660, 495), glassMat); backglass.position.set(0, 245, Z(0) - 30); backglass.rotation.x = -0.08; scene.add(backglass);
+  var gimg = new Image();
+  gimg.onload = function () { var tx = new THREE.Texture(gimg); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; glassMat.map = tx; glassMat.color.set(0xffffff); glassMat.needsUpdate = true; };
+  gimg.src = "art/orbit9-wachter.jpg";
+  var neonL = new THREE.MeshStandardMaterial({color: 0x21d4fd, emissive: 0x21d4fd, emissiveIntensity: 2, roughness: 0.3});
+  var neonR = new THREE.MeshStandardMaterial({color: 0xff3df2, emissive: 0xff3df2, emissiveIntensity: 2, roughness: 0.3});
+  box(3, 4, H + 40, neonL, X(20) - 1, 70, 0); box(3, 4, H + 40, neonR, X(580) + 1, 70, 0);
+  box(3, 3, H + 40, neonL, X(20) - 1, 40, 0); box(3, 3, H + 40, neonR, X(580) + 1, 40, 0);
+  var pylons = [];
+  [-380, -120, 140, 400].forEach(function (zz, i) { [-1, 1].forEach(function (sd) {
+    var m = new THREE.Mesh(new THREE.ConeGeometry(9, 46, 5), sd < 0 ? neonL : neonR); m.position.set(sd * 312, 110, zz); scene.add(m); pylons.push(m);
+  }); });
+  T.neon = [neonL, neonR];
 
   /* ----- Feste Wände (zusammengefasst) ----- */
   var wallGeos = [], railGeos = [];
@@ -227,7 +243,7 @@ export function create(canvas, game, theme, opts) {
   bumpers.forEach(function (b) { var s = new THREE.Mesh(new THREE.PlaneGeometry(b.o.r * 3.2, b.o.r * 3.2), shadowMat); s.rotation.x = -Math.PI / 2; s.position.set(X(b.o.x) + 6, 0.6, Z(b.o.y) + 9); scene.add(s); });
 
   /* ----- Kamera ----- */
-  var camState = {tilt: 66, shake: 0};
+  var camState = {tilt: 54, shake: 0};
   T.resize = function (cw, ch, topPx) {
     // Zeichenfläche unter dem Punktedisplay
     var vh = Math.max(50, ch - topPx);
@@ -237,8 +253,8 @@ export function create(canvas, game, theme, opts) {
   };
   function fitCamera() {
     // Kamera schräg über der Spielfeldmitte; Abstand so wählen, dass das ganze Feld sichtbar ist
-    var tilt = camState.tilt * Math.PI / 180, target = new THREE.Vector3(0, 0, 70), d = 900, i;
-    var corners = [[-285, 0, -300], [285, 0, -300], [-285, 0, 555], [285, 0, 555], [0, 0, -550], [-285, 40, 555], [285, 40, 555]].map(function (c) { return new THREE.Vector3(c[0], c[1], c[2]); });
+    var tilt = camState.tilt * Math.PI / 180, target = new THREE.Vector3(0, 50, -40), d = 900, i;
+    var corners = [[-285, 0, -300], [285, 0, -300], [-285, 0, 555], [285, 0, 555], [-300, 300, -580], [300, 300, -580], [-285, 40, 555], [285, 40, 555]].map(function (c) { return new THREE.Vector3(c[0], c[1], c[2]); });
     for (i = 0; i < 40; i++) {
       camera.position.set(0, target.y + Math.sin(tilt) * d, target.z + Math.cos(tilt) * d); camera.lookAt(target); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       var fit = true; corners.forEach(function (c) { var p = c.clone().project(camera); if (Math.abs(p.x) > 0.985 || p.y < -0.985 || p.y > 0.985) fit = false; });
@@ -259,6 +275,8 @@ export function create(canvas, game, theme, opts) {
     var sh = extra.shake || 0;
     camera.position.set(T.base.x + (sh ? (Math.random() - 0.5) * sh * 0.8 : 0), T.base.y + (sh ? (Math.random() - 0.5) * sh * 0.8 : 0), T.base.z);
     camera.lookAt(T.target);
+    var fl2 = extra.flash || 0; fieldMat.emissiveIntensity = 1 + fl2 * 1.5; T.neon[0].emissiveIntensity = T.neon[1].emissiveIntensity = 1.6 + fl2 * 4 + Math.sin(t * 4) * 0.4;
+    pylons.forEach(function (p, i) { p.rotation.y = t * 0.8; p.scale.y = 1 + 0.12 * Math.sin(t * 3 + i); });
     // Flipper
     flips.forEach(function (o) { o.grp.rotation.y = -o.f.ang; });
     // Bumper federn und leuchten
