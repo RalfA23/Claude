@@ -947,6 +947,11 @@ var GEVT = {id: "gevt", icon: "🥋", title: "Ving Tsun Wissen", text: "Frag dei
     sb.from("gevt_members").select("role").limit(1).then(function (r) {
       if (r.error) return;
       var ok = !!(r.data && r.data.length), i = COURSES.indexOf(GEVT);
+      // Ralf (Rolle admin) bekommt GE.VT als Sammelkachel mit Training und Wissen, andere Mitglieder behalten das Wissen.
+      var adm = ok && r.data[0].role === "admin";
+      GEVT.title = adm ? "GE.VT" : "Ving Tsun Wissen";
+      GEVT.href = adm ? "gewohnheiten/ge-vt/" : "gevt/";
+      GEVT.text = adm ? "Ving Tsun an einem Ort: Tagesaufgaben mit Zählung und deine Wissensdatenbank." : "Frag deine GEVT-Wissensdatenbank: Göksels Lehre und deine Notizen getrennt, mit Grad und Quellen.";
       try { if (ok) localStorage.setItem(gk, "1"); else localStorage.removeItem(gk); } catch (e) {}
       if (ok && i < 0) COURSES.push(GEVT);
       if (!ok && i >= 0) COURSES.splice(i, 1);
