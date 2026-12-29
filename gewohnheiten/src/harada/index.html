@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14232b">
+<title>Harada-Methode</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<script src="../../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../konto.js"></script>
+<script src="../logik.js"></script>
+<script src="logik.js"></script>
+<style>
+:root{--bg:#14232b;--card:#1b2f3a;--card2:#223a47;--line:#34505f;--fg:#eaf3f1;--muted:#9fb6b8;--acc:#f0b86e;--ok:#6fd0a0;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}
+.back{color:var(--muted);text-decoration:none;font-size:.9rem;display:inline-block;padding:6px 0}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15}
+h1{font-size:1.8rem}h2{font-size:1.2rem;margin:20px 0 8px}
+.muted{color:var(--muted)}.lede{color:var(--muted);margin:6px 0 14px}
+.tabs{display:flex;gap:6px;margin:12px 0;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
+.tab{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#2a1a05}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#2a1a05}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+input[type=text],input[type=date],textarea,select{width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+label.k{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+/* 3x3-Übersicht */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zelle{min-height:104px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;overflow:hidden}
+.zelle .ic{font-size:1.5rem}.zelle b{font-size:.85rem;line-height:1.2;overflow-wrap:anywhere}.zelle small{color:var(--muted)}
+.zelle.fertig{border-color:var(--ok);background:#1d3a33}
+.mitte{background:var(--acc);color:#2a1a05;border-color:var(--acc);cursor:default;justify-content:center;text-align:center;font-weight:700}
+.mitte b{font-size:.9rem}
+.bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}
+/* 9x9 */
+.g9{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin-top:8px}
+.c9{aspect-ratio:1;border-radius:4px;background:var(--card);border:1px solid var(--line);font-size:.5rem;line-height:1.1;padding:2px;overflow:hidden;color:var(--fg);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.c9.teil{background:var(--card2);font-weight:700}.c9.ziel{background:var(--acc);color:#2a1a05;font-weight:700}.c9.ok{background:#245a45;border-color:var(--ok)}.c9.leer{opacity:.45}
+.aufg{display:flex;gap:10px;align-items:center;margin:8px 0}
+.aufg input[type=checkbox]{width:28px;height:28px;flex:none;accent-color:#6fd0a0}
+.aufg .nr{width:1.4em;color:var(--muted);flex:none}
+.hab{display:flex;gap:12px;align-items:center;min-height:56px;width:100%;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:8px 14px;margin:8px 0;text-align:left;cursor:pointer}
+.hab[aria-pressed=true]{background:#1d3a33;border-color:var(--ok)}.hab .box{font-size:1.5rem}
+.info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:.92rem}
+.st{color:var(--muted);font-size:.85rem;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Gewohnheiten</a>
+  <h1>Harada-Methode</h1>
+  <p class="lede">Ein großes Ziel, acht Teilziele, je acht Aufgaben. Dazu feste Routinen für jeden Tag und ein kurzes Tagebuch.</p>
+  <div class="info" id="gate" hidden>Du bist nicht angemeldet. Das Blatt bleibt nur auf diesem Gerät. Melde dich im <a href="../../">Portal</a> an, dann liegt es in deinem Konto.</div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-blatt" aria-selected="true">Blatt</button>
+    <button class="tab" role="tab" id="t-heute" aria-selected="false">Heute</button>
+    <button class="tab" role="tab" id="t-ziel" aria-selected="false">Ziel</button>
+  </div>
+
+  <section id="v-blatt">
+    <div id="uebersicht">
+      <div class="g3" id="g3"></div>
+      <p class="muted" id="gesamt" style="margin-top:12px"></p>
+      <div class="bar"><i id="barGes" style="width:0"></i></div>
+      <div class="row"><button class="btn" id="bGanz">Ganzes Blatt (9×9)</button></div>
+      <div id="ganz" hidden><div class="g9" id="g9"></div><p class="muted" style="font-size:.85rem">Tippe ein Feld, um den Bereich zu öffnen.</p></div>
+    </div>
+    <div id="detail" hidden>
+      <div class="row"><button class="btn" id="bZurueck">← Übersicht</button></div>
+      <h2 id="dTitel"></h2>
+      <label class="k" for="dName">Name des Teilziels</label><input type="text" id="dName" maxlength="60">
+      <label class="k" for="dZiel">Was soll hier erreicht sein?</label><input type="text" id="dZiel" maxlength="120" placeholder="z. B. 75 kg, 10 km in unter 55 Minuten">
+      <h2>Acht Aufgaben</h2>
+      <p class="muted" style="font-size:.9rem">Konkrete Handlungen, die du selbst in der Hand hast. Haken, wenn die Aufgabe zur festen Gewohnheit oder erledigt ist.</p>
+      <div id="dAufg"></div>
+    </div>
+  </section>
+
+  <section id="v-heute" hidden>
+    <h2 id="hDatum"></h2>
+    <p class="muted" id="hEin">Deine Routinen für heute. Sie zählen auch im Gewohnheiten-Tracker.</p>
+    <div id="hRoutinen"></div>
+    <div class="row"><input type="text" id="hNeu" maxlength="40" placeholder="Neue Routine, z. B. 20 Minuten Laufen" style="flex:1"><button class="btn pri" id="hAdd">Neu</button></div>
+    <div id="hVorh"></div>
+    <h2>Tagebuch</h2>
+    <label class="k" for="tGut">Was ist heute gut gelaufen?</label><textarea id="tGut"></textarea>
+    <label class="k" for="tLern">Was habe ich gelernt, was war schwer?</label><textarea id="tLern"></textarea>
+    <label class="k" for="tMorgen">Was mache ich morgen besser?</label><textarea id="tMorgen"></textarea>
+    <p class="st" id="tSt"></p>
+  </section>
+
+  <section id="v-ziel" hidden>
+    <label class="k" for="zZiel">Mein Hauptziel</label><textarea id="zZiel" placeholder="Ein Satz, der dich antreibt"></textarea>
+    <label class="k" for="zBis">Bis wann?</label><input type="date" id="zBis">
+    <div class="row"><button class="btn" id="bRb">Aus Jahresrückblick übernehmen</button></div>
+    <div class="info" id="zInfo"></div>
+    <div class="info">So geht die Harada-Methode: Das Hauptziel steht in der Mitte. Darum legst du acht Teilziele, die es tragen. Zu jedem Teilziel gehören acht Aufgaben, zusammen 64. Aus den Aufgaben werden Routinen, die du jeden Tag abhakst, und abends schreibst du kurz auf, was war.</div>
+  </section>
+  <p class="st" id="store"></p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), H = window.HARADA, GW = window.GW;
+const DOC = "gewohnheiten/harada", LISTE = "gewohnheiten/liste", JAHR = "gewohnheiten/jahr.", TAG = "gewohnheiten/harada.tag.";
+let d = H.leer(), liste = [], marks = {}, aktiv = -1, heute = H.tagKey(new Date()), tag = {}, timer = null, timerT = null;
+
+const save = () => Konto.put(DOC, d);
+const saveLater = () => { clearTimeout(timer); timer = setTimeout(save, 600); };
+const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const saveListe = () => Konto.put(LISTE, {liste});
+const mark = id => { const m = marks[heute.slice(0, 4)] || {}; return !!(m[id] && m[id][heute.slice(5)]); };
+
+function show(v) {
+  for (const x of ["blatt", "heute", "ziel"]) { $("t-" + x).setAttribute("aria-selected", x === v ? "true" : "false"); $("v-" + x).hidden = x !== v; }
+  render();
+}
+function render() { renderBlatt(); renderHeute(); renderZiel(); }
+
+function renderBlatt() {
+  const st = H.stand(d);
+  $("uebersicht").hidden = aktiv >= 0; $("detail").hidden = aktiv < 0;
+  $("gesamt").textContent = st.aufg ? st.ok + " von " + st.aufg + " Aufgaben erledigt (" + st.prozent + " %), " + st.aufg + " von 64 geschrieben" : "Noch keine Aufgabe geschrieben. Tippe ein Teilziel an.";
+  $("barGes").style.width = st.prozent + "%";
+  const g3 = $("g3"); g3.textContent = "";
+  const feld = k => {
+    const b = d.bereiche[k], s = H.bereichStand(b), e = document.createElement("button");
+    e.className = "zelle" + (s.fertig ? " fertig" : ""); e.type = "button";
+    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = b.i;
+    const t = document.createElement("b"); t.textContent = cut(b.z || b.n, 40);
+    const sm = document.createElement("small"); sm.textContent = (b.z ? b.n + " · " : "") + s.ok + "/" + s.aufg;
+    e.append(ic, t, sm); e.addEventListener("click", () => { aktiv = k; render(); window.scrollTo(0, 0); });
+    return e;
+  };
+  [0, 1, 2, 3, "m", 4, 5, 6, 7].forEach(k => {
+    if (k === "m") {
+      const m = document.createElement("div"); m.className = "zelle mitte"; const b = document.createElement("b");
+      b.textContent = d.ziel ? cut(d.ziel, 90) : "Hauptziel eintragen (Reiter Ziel)"; m.append(b); g3.append(m);
+    } else g3.append(feld(k));
+  });
+  if (!$("ganz").hidden) {
+    const g9 = $("g9"); g9.textContent = "";
+    H.raster(d).forEach(zeile => zeile.forEach(c => {
+      const e = document.createElement("button"); e.type = "button";
+      e.className = "c9 " + c.art + (c.art === "aufg" ? (c.t ? (c.ok ? " ok" : "") : " leer") : "");
+      e.textContent = c.art === "aufg" && c.t && c.ok ? "✓ " + cut(c.t, 14) : cut(c.t || "", 14);
+      if (c.art === "ziel") e.disabled = true; else e.addEventListener("click", () => { aktiv = c.k; render(); window.scrollTo(0, 0); });
+      e.setAttribute("aria-label", c.art === "aufg" ? "Aufgabe: " + (c.t || "leer") : c.art === "ziel" ? "Hauptziel" : "Teilziel: " + c.t);
+      g9.append(e);
+    }));
+  }
+  if (aktiv >= 0) {
+    const b = d.bereiche[aktiv];
+    $("dTitel").textContent = b.i + " " + b.n;
+    if (document.activeElement !== $("dName")) $("dName").value = b.n;
+    if (document.activeElement !== $("dZiel")) $("dZiel").value = b.z;
+    const box = $("dAufg");
+    if (box.dataset.k !== String(aktiv)) {
+      box.dataset.k = String(aktiv); box.textContent = "";
+      b.a.forEach((x, j) => {
+        const r = document.createElement("div"); r.className = "aufg";
+        const nr = document.createElement("span"); nr.className = "nr"; nr.textContent = (j + 1) + ".";
+        const t = document.createElement("input"); t.type = "text"; t.maxLength = 100; t.value = x.t; t.setAttribute("aria-label", "Aufgabe " + (j + 1));
+        const c = document.createElement("input"); c.type = "checkbox"; c.checked = x.ok; c.setAttribute("aria-label", "Aufgabe " + (j + 1) + " erledigt");
+        t.addEventListener("input", () => { d.bereiche[aktiv].a[j].t = t.value.trim(); saveLater(); });
+        c.addEventListener("change", () => { d.bereiche[aktiv].a[j].ok = c.checked; save(); renderBlatt(); });
+        r.append(nr, t, c); box.append(r);
+      });
+    }
+  } else $("dAufg").dataset.k = "";
+}
+
+function renderHeute() {
+  const dt = new Date(); $("hDatum").textContent = dt.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
+  const box = $("hRoutinen"); box.textContent = "";
+  const hab = d.routinen.map(id => liste.find(h => h.id === id)).filter(Boolean);
+  if (!hab.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "Noch keine Routine. Lege unten eine an, am besten aus einer deiner Aufgaben."; box.append(p); }
+  hab.forEach(h => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "hab"; b.setAttribute("aria-pressed", String(mark(h.id)));
+    const bx = document.createElement("span"); bx.className = "box"; bx.textContent = mark(h.id) ? "✅" : "⬜";
+    const t = document.createElement("span"); t.textContent = h.i + " " + h.n;
+    b.append(bx, t); b.addEventListener("click", () => toggle(h.id)); box.append(b);
+  });
+  const v = $("hVorh"); v.textContent = "";
+  const frei = liste.filter(h => !d.routinen.includes(h.id) && h.id !== "training");
+  if (frei.length) {
+    const s = document.createElement("select"); s.setAttribute("aria-label", "Vorhandene Gewohnheit aufnehmen");
+    s.append(new Option("Vorhandene Gewohnheit aufnehmen …", ""));
+    frei.forEach(h => s.append(new Option(h.i + " " + h.n, h.id)));
+    s.addEventListener("change", () => { if (s.value) { d.routinen.push(s.value); save(); renderHeute(); } });
+    v.append(s);
+  }
+  if (d.routinen.length) {
+    const r = document.createElement("div"); r.className = "row";
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Routine entfernen …";
+    b.addEventListener("click", () => {
+      r.textContent = "";
+      hab.forEach(h => { const x = document.createElement("button"); x.className = "btn"; x.type = "button"; x.textContent = "✕ " + h.n; x.addEventListener("click", () => { d.routinen = d.routinen.filter(i => i !== h.id); save(); renderHeute(); }); r.append(x); });
+    });
+    r.append(b); v.append(r);
+  }
+}
+function toggle(id) {
+  const y = heute.slice(0, 4); const m = marks[y] || (marks[y] = {}); const h = m[id] || (m[id] = {}); const k = heute.slice(5);
+  if (h[k]) delete h[k]; else h[k] = 1;
+  Konto.put(JAHR + y, m); renderHeute();
+}
+function neueRoutine() {
+  const n = $("hNeu").value.trim(); if (!n) { $("hNeu").focus(); return; }
+  const id = GW.neueId(n, liste.map(x => x.id));
+  liste.push({id, n, i: "🎯", f: GW.FARBEN[liste.length % GW.FARBEN.length]});
+  d.routinen.push(id); $("hNeu").value = ""; saveListe(); save(); renderHeute();
+}
+
+function renderZiel() {
+  if (document.activeElement !== $("zZiel")) $("zZiel").value = d.ziel;
+  if (document.activeElement !== $("zBis")) $("zBis").value = d.bis;
+  const st = H.stand(d);
+  $("zInfo").textContent = "Gespeichert: " + st.aufg + " von 64 Aufgaben. Die Übernahme aus dem Jahresrückblick setzt Bereiche, Wünsche je Bereich und das erste Ziel ein und überschreibt deine Teilziel-Texte, nicht deine Aufgaben.";
+}
+function ausRueckblick() {
+  Konto.list("rueckblick/").then(docs => {
+    const rb = docs["rueckblick/2026"];
+    if (!rb) { $("zInfo").textContent = "Im Jahresrückblick steht noch nichts. Fülle dort zuerst das Lebensrad und die Ziele aus."; return; }
+    const v = H.ausRueckblick(rb);
+    d.ziel = v.ziel || d.ziel; d.bis = v.bis || d.bis;
+    v.bereiche.forEach((b, k) => { d.bereiche[k].n = b.n; d.bereiche[k].i = b.i; if (b.z) d.bereiche[k].z = b.z; });
+    save(); aktiv = -1; $("dAufg").dataset.k = ""; render(); $("zInfo").textContent = "Übernommen aus dem Jahresrückblick.";
+  });
+}
+
+function saveTag() {
+  clearTimeout(timerT);
+  timerT = setTimeout(() => { tag = {gut: $("tGut").value, lern: $("tLern").value, morgen: $("tMorgen").value}; Konto.put(TAG + heute, tag).then(ok => { $("tSt").textContent = ok ? "Gespeichert." : "Nur auf diesem Gerät gespeichert."; }); }, 700);
+}
+
+$("t-blatt").addEventListener("click", () => show("blatt"));
+$("t-heute").addEventListener("click", () => show("heute"));
+$("t-ziel").addEventListener("click", () => show("ziel"));
+$("bZurueck").addEventListener("click", () => { aktiv = -1; render(); });
+$("bGanz").addEventListener("click", () => { $("ganz").hidden = !$("ganz").hidden; $("bGanz").textContent = $("ganz").hidden ? "Ganzes Blatt (9×9)" : "Ganzes Blatt zuklappen"; renderBlatt(); });
+$("dName").addEventListener("input", () => { if (aktiv >= 0) { d.bereiche[aktiv].n = $("dName").value.trim() || H.VORSCHLAG[aktiv].n; saveLater(); } });
+$("dZiel").addEventListener("input", () => { if (aktiv >= 0) { d.bereiche[aktiv].z = $("dZiel").value.trim(); saveLater(); } });
+$("zZiel").addEventListener("input", () => { d.ziel = $("zZiel").value.trim(); saveLater(); });
+$("zBis").addEventListener("change", () => { d.bis = $("zBis").value; save(); });
+$("bRb").addEventListener("click", ausRueckblick);
+$("hAdd").addEventListener("click", neueRoutine);
+$("hNeu").addEventListener("keydown", e => { if (e.key === "Enter") neueRoutine(); });
+["tGut", "tLern", "tMorgen"].forEach(i => $(i).addEventListener("input", saveTag));
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(timer); save(); } });
+
+(async () => {
+  const u = await Konto.init();
+  if (!u) $("gate").hidden = false;
+  const docs = await Konto.list("gewohnheiten/");
+  d = H.norm(docs[DOC]);
+  liste = docs[LISTE] && Array.isArray(docs[LISTE].liste) ? docs[LISTE].liste : [];
+  for (const [p, v] of Object.entries(docs)) if (p.startsWith(JAHR) && /^\d{4}$/.test(p.slice(JAHR.length))) marks[p.slice(JAHR.length)] = v || {};
+  tag = docs[TAG + heute] || {};
+  $("tGut").value = tag.gut || ""; $("tLern").value = tag.lern || ""; $("tMorgen").value = tag.morgen || "";
+  render();
+  if (location.hash === "#heute") show("heute"); else if (location.hash === "#ziel") show("ziel");
+})();
+</script>
+</body>
+</html>

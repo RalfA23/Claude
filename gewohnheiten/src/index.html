@@ -52,6 +52,11 @@
     <a class="tile" href="tracker/?a=uhr" style="background-image:url(bild/uhr.jpg)"><div class="in"><h2>Apple Watch</h2><p>Mit einem Tipp auf der Uhr abhaken, Anleitung und Schlüssel.</p></div></a>
   </div>
 
+  <h2 class="sect">Ziele</h2>
+  <div class="tiles">
+    <a class="tile gross" href="harada/" style="background-image:url(bild/verlauf.jpg)"><div class="in"><h2>Harada-Methode</h2><p>Ein Ziel, acht Teilziele, 64 Aufgaben. Mit Routinen für jeden Tag und Tagebuch. Passt zu deinem Jahresrückblick.</p><span class="st" id="stHarada"></span></div></a>
+  </div>
+
   <h2 class="sect">66-Tage-Programme</h2>
   <div class="tiles">
     <a class="tile dunkel" href="held/" style="background-image:url(bild/held.jpg)"><div class="in"><h2>Heldenmodus</h2><p>Challenge mit Stufen, XP, Flamme und Trophäen.</p></div></a>
@@ -89,6 +94,8 @@ const pad = n => String(n).padStart(2, "0");
     const docs = await Konto.list("gewohnheiten/");
     const liste = ((docs["gewohnheiten/liste"] || {}).liste || []).filter(h => h.id !== "training");
     const m = docs["gewohnheiten/jahr." + y] || {};
+    const hd = docs["gewohnheiten/harada"];
+    if (hd && Array.isArray(hd.bereiche)) { const n = hd.bereiche.reduce((s, b) => s + ((b && b.a) || []).filter(x => x && x.t).length, 0); if (n || hd.ziel) $("stHarada").textContent = n + " von 64 Aufgaben geschrieben"; }
     if (!liste.length) $("stHeute").textContent = "Noch keine Gewohnheit angelegt";
     else {
       const k = liste.filter(h => m[h.id] && m[h.id][key]).length;

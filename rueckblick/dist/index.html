@@ -400,6 +400,7 @@ select{width:100%;font:inherit;color:var(--fg);background:var(--surface2);border
     wrap.appendChild(b); wrap.appendChild(info);
     if (d.siegel) { var u = el("button", {class: "btn", type: "button", text: "Siegel lösen"}); u.onclick = function () { d.siegel = ""; changed(); render(); }; wrap.appendChild(el("div", {class: "row", style: "justify-content:center"}, [u])); }
     wrap.appendChild(el("p", {class: "intro", text: "Weiter geht es oben mit „5 Umsetzen“: erste Schritte, Wenn-dann und der Brief."}));
+    wrap.appendChild(el("p", {class: "intro"}, [el("a", {href: "../gewohnheiten/harada/", text: "🎯 Ziele in ein Harada-Blatt umsetzen: ein Ziel, acht Teilziele, 64 Aufgaben und tägliche Routinen"})]));
   }
   function viewEtappe(id) {
     var wrap = el("div", {}, kopf(id));
