@@ -201,7 +201,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
     </article>
     <article class="tile" style="background-image:url(bild/bewegung.jpg)">
       <div class="in"><h3>Messen und unterwegs</h3>
-        <div class="chips"><a href="../bewegung/">Bewegungsanalyse</a><a href="../schritte/">Schrittweise um die Welt</a></div></div>
+        <div class="chips"><a href="../bewegung/">Bewegungsanalyse</a><a href="../schritte/">Schrittweise um die Welt</a><a href="../supplement/" id="suppCard" hidden>Supplement-Plan</a></div></div>
     </article>
   </div>
 </div>
@@ -222,7 +222,7 @@ if (location.hash === "#training") location.replace("kraft/#training");
   } catch (e) { user = null; }
   if (!user) { $("gate").hidden = false; $("hSt").textContent = ""; return; }
   /* Fit-Plan nur für Admins sichtbar (Sperre im Browser, kein Serverschutz). */
-  sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(r => { if (!r.error && r.data) $("bmCard").hidden = false; }, () => {});
+  sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(r => { if (!r.error && r.data) { $("bmCard").hidden = false; $("suppCard").hidden = false; } }, () => {});
   /* Huberman: heutiger Stand (nur lesen). */
   try {
     const d = iso(new Date());

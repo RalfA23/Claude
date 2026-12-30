@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#fffaf0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Supplement-Plan</title>
+<style>
+:root{
+  --bg:#fffaf0;--surface:#fff;--surface2:#f4efe3;--fg:#1d2433;--muted:#5d6678;--line:#ddd5c3;
+  --accent:#1f3a6b;--accent-fg:#fff;--ok:#1f7a4d;--warn:#a8590a;--bad:#b3261e;
+  --fruehstueck:#f6c945;--fruehstueck-fg:#3d2f00;--mittag:#ef7f6a;--mittag-fg:#4a1208;--abend:#1f3a6b;--abend-fg:#fff;--ohne:#8a93a6;--ohne-fg:#fff;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1522;--surface:#18202f;--surface2:#222c40;--fg:#e8edf6;--muted:#a1adc2;--line:#2c3850;
+  --accent:#9cb8f2;--accent-fg:#0f1522;--ok:#6fd3a0;--warn:#f0b36a;--bad:#ff938b;
+  --abend:#3a5fa8;
+}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 var(--sans);-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left,0px)) 24px max(14px,env(safe-area-inset-right,0px))}
+h1,h2,h3{line-height:1.25;margin:0}
+h1{font-size:1.55rem}h2{font-size:1.2rem;margin-top:22px}h3{font-size:1.05rem}
+p{margin:0}
+a{color:var(--accent)}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:.9rem;padding:8px 0}
+.muted{color:var(--muted);font-size:.93rem}
+.stack>*+*{margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{min-height:48px;padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--fg)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+.btn.small{min-height:44px;padding:6px 14px;font-size:.93rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700;background:var(--surface2);border:1px solid var(--line)}
+.chip.sinnvoll{background:var(--ok);color:#fff;border-color:var(--ok)}
+.chip.moeglich{background:var(--warn);color:#fff;border-color:var(--warn)}
+.chip.unnoetig{background:var(--surface2)}
+.chip.nicht{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hint{font-size:.9rem;border-radius:10px;padding:6px 10px;background:var(--surface2)}
+.hint.knapp,.hint.bald{border-left:4px solid var(--warn)}
+.hint.abgelaufen,.hint.leer{border-left:4px solid var(--bad)}
+.warn{border-left:4px solid var(--warn);background:var(--surface2);border-radius:10px;padding:8px 12px;font-size:.93rem}
+.err{border-left:4px solid var(--bad);background:var(--surface2);border-radius:10px;padding:8px 12px;font-size:.93rem;color:var(--bad)}
+.okbox{border-left:4px solid var(--ok);background:var(--surface2);border-radius:10px;padding:8px 12px;font-size:.93rem}
+/* Tage */
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:700;padding:2px;cursor:pointer;line-height:1.15}
+.days button small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}
+.days button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.days button[aria-pressed=true] small{color:inherit}
+.days button.heute{box-shadow:inset 0 0 0 2px var(--accent)}
+/* Mahlzeiten */
+.slot{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.slot>h3{padding:8px 14px;font-size:1rem}
+.slot.breakfast>h3{background:var(--fruehstueck);color:var(--fruehstueck-fg)}
+.slot.lunch>h3{background:var(--mittag);color:var(--mittag-fg)}
+.slot.dinner>h3{background:var(--abend);color:var(--abend-fg)}
+.slot.none>h3{background:var(--ohne);color:var(--ohne-fg)}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;min-height:60px}
+.slot>h3+.item{border-top:0}
+.item input[type=checkbox]{width:30px;height:30px;flex:none;margin:2px 0 0;accent-color:var(--ok)}
+.item .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.item.taken .name{text-decoration:line-through;color:var(--muted)}
+.item.wait{opacity:.7;cursor:default}
+.name{font-weight:700}
+.sum{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.sum:first-child{border-top:0}
+.tag{font-size:.78rem;color:var(--muted)}
+/* Formulare */
+label.f{display:block;font-weight:700;font-size:.93rem}
+label.f>span.l{display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=month],select,textarea{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:400}
+textarea{min-height:80px}
+.checks{display:flex;gap:6px;flex-wrap:wrap}
+.checks label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:700;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--accent)}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;font-weight:700}
+.opts input{width:22px;height:22px;accent-color:var(--accent)}
+.opts label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ing{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;align-items:end;margin-top:6px}
+@media (max-width:480px){.ing{grid-template-columns:1fr 1fr}.ing .grow{grid-column:1/-1}}
+dialog{max-width:min(640px,calc(100vw - 20px));width:100%;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--bg);color:var(--fg);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+/* Navigation */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav.tabs button{min-height:60px;border:0;background:none;font-size:.78rem;font-weight:700;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0}
+nav.tabs button .i{font-size:1.35rem;line-height:1}
+nav.tabs button[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.disc{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:20px}
+@media print{nav.tabs,.back,.btn{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="nav" aria-label="Bereiche"></nav>
+<script src="regeln.js"></script>
+<script src="logik.js"></script>
+<script>
+"use strict";
+/* Supplement-Plan. Alles bleibt auf diesem Gerät (localStorage), nichts wird übertragen: kein Konto, kein Tracking, keine externen Schriften. */
+var KEYS = { plan: "supplement-plan", antworten: "supplement-antworten", checks: "supplement-checks", prep: "supplement-vorbereitet", ok: "supplement-einwilligung" };
+var speicherOk = true;
+function lade(k, fb) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
+function speichere(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { speicherOk = false; return false; } }
+function pruefeSpeicher() { try { localStorage.setItem("supplement-test", "1"); localStorage.removeItem("supplement-test"); } catch (e) { speicherOk = false; } }
+pruefeSpeicher();
+
+var S = {
+  plan: (function () { var p = lade(KEYS.plan, null); var v = p && validatePlan(p); return v && v.ok ? v.plan : emptyPlan(); })(),
+  antworten: lade(KEYS.antworten, {}) || {},
+  checks: lade(KEYS.checks, {}) || {},
+  prep: lade(KEYS.prep, {}) || {},
+  einwilligung: lade(KEYS.ok, null),
+  view: "heute", heute: localToday(), datum: null, woche: null, frage: null, bearbeiten: false
+};
+S.datum = S.heute;
+S.woche = planWeekStart(S.heute);
+/* Remaining-Werte stecken im Plan; ids stabil halten. */
+function sichern() { speichere(KEYS.plan, S.plan); speichere(KEYS.checks, S.checks); speichere(KEYS.prep, S.prep); speichere(KEYS.antworten, S.antworten); }
+function neueId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+var TAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+var MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/* ---------- kleine DOM-Helfer (nur textContent, nie innerHTML) ---------- */
+function h(tag, props) {
+  var el = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2);
+  Object.keys(props || {}).forEach(function (k) {
+    var v = props[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === "class") el.className = v;
+    else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), v);
+    else if (k === "value" || k === "checked" || k === "disabled" || k === "selected") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  });
+  (function add(list) { list.forEach(function (c) { if (Array.isArray(c)) add(c); else if (c === null || c === undefined || c === false) return; else el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); }); })(kids);
+  return el;
+}
+function datumLang(d) { var w = weekday(d); return TAGE_LANG[w - 1] + ", " + (+d.slice(8, 10)) + ". " + MONATE[+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
+function kurz(d) { return d.slice(8, 10) + "." + d.slice(5, 7) + "."; }
+function zahl(s) { s = String(s == null ? "" : s).trim().replace(",", "."); if (s === "") return null; var n = Number(s); return isFinite(n) ? n : NaN; }
+function zeigeZahl(n) { return n == null || n === "" ? "" : String(n).replace(".", ","); }
+
+/* Dialoge mit <dialog>, damit nichts den Browser blockiert. */
+function dialog(inhalt) {
+  var d = h("dialog", {}, inhalt);
+  d.addEventListener("close", function () { d.remove(); });
+  document.body.appendChild(d);
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  return d;
+}
+function frage(text, okText, gefahr) {
+  return new Promise(function (res) {
+    var d;
+    var zu = function (v) { return function () { res(v); d.close(); }; };
+    d = dialog(h("div", { class: "stack" }, h("p", {}, text), h("div", { class: "row" },
+      h("button", { class: "btn" + (gefahr ? " danger" : " primary"), onclick: zu(true) }, okText),
+      h("button", { class: "btn", onclick: zu(false) }, "Abbrechen"))));
+    d.addEventListener("close", function () { res(false); });
+  });
+}
+function info(titel, kids) { var d; d = dialog(h("div", { class: "stack" }, h("h2", { style: "margin-top:0" }, titel), kids, h("button", { class: "btn primary", onclick: function () { d.close(); } }, "Okay"))); return d; }
+
+/* ---------- Rahmen ---------- */
+var NAV = [["heute", "📅", "Heute"], ["woche", "🗓️", "Woche"], ["produkte", "💊", "Produkte"], ["vorschlaege", "💡", "Vorschläge"], ["mehr", "⚙️", "Mehr"]];
+function render() {
+  var app = document.getElementById("app");
+  app.textContent = "";
+  var kopf = h("div", {}, h("a", { class: "back", href: "../gesundheit/" }, "← Gesundheit"), h("h1", {}, "Supplement-Plan"));
+  app.appendChild(kopf);
+  if (!speicherOk) app.appendChild(h("p", { class: "err", style: "margin-top:10px" }, "Dein Browser erlaubt kein Speichern (privater Modus?). Alles, was du einträgst, geht beim Schließen verloren. Exportiere deinen Plan unter „Mehr“."));
+  var v = { heute: viewHeute, woche: viewWoche, produkte: viewProdukte, vorschlaege: viewVorschlaege, mehr: viewMehr }[S.view];
+  app.appendChild(h("div", { class: "stack", style: "margin-top:12px" }, v()));
+  var nav = document.getElementById("nav");
+  nav.textContent = "";
+  NAV.forEach(function (n) {
+    nav.appendChild(h("button", { "aria-current": S.view === n[0] ? "page" : null, onclick: function () { S.view = n[0]; render(); window.scrollTo(0, 0); } }, h("span", { class: "i", "aria-hidden": "true" }, n[1]), n[2]));
+  });
+}
+function leerPlan() {
+  return h("div", { class: "card stack" }, h("h3", {}, "Noch kein Plan"),
+    h("p", {}, "Trag deine Produkte selbst ein, oder lass dir mit dem Fragebogen Vorschläge zeigen. Du kannst auch einen exportierten Plan importieren."),
+    h("div", { class: "row" }, h("button", { class: "btn primary", onclick: function () { S.view = "produkte"; neuesProdukt(); } }, "Produkt eintragen"),
+      h("button", { class: "btn", onclick: function () { S.view = "vorschlaege"; render(); } }, "Zum Fragebogen")));
+}
+function dosis(p, menge) { return dosisText(p, menge); }
+function hinweisListe(hs) { return hs.map(function (x) { return h("p", { class: "hint " + x.art }, x.text); }); }
+
+/* ---------- Heute ---------- */
+function viewHeute() {
+  var out = [];
+  if (!S.plan.products.length) return [leerPlan()];
+  var mo = mondayOf(S.datum);
+  out.push(h("div", { class: "row", style: "justify-content:space-between" },
+    h("button", { class: "btn small", "aria-label": "Vorherige Woche", onclick: function () { S.datum = addDays(S.datum, -7); render(); } }, "‹ Woche"),
+    h("button", { class: "btn small", onclick: function () { S.datum = S.heute; render(); } }, "Heute"),
+    h("button", { class: "btn small", "aria-label": "Nächste Woche", onclick: function () { S.datum = addDays(S.datum, 7); render(); } }, "Woche ›")));
+  out.push(h("div", { class: "days", role: "group", "aria-label": "Wochentag wählen" }, weekDates(mo).map(function (d, i) {
+    return h("button", { "aria-pressed": d === S.datum ? "true" : "false", class: d === S.heute ? "heute" : "", "aria-label": TAGE_LANG[i] + " " + fmtDeutsch(d), onclick: function () { S.datum = d; render(); } }, TAGE[i], h("small", {}, kurz(d)));
+  })));
+  out.push(h("h2", { style: "margin-top:4px" }, S.datum === S.heute ? "Heute, " + datumLang(S.datum) : datumLang(S.datum)));
+  var items = tagesEinnahmen(S.plan, S.datum, S.checks);
+  var genommen = items.filter(function (i) { return i.taken; }).length;
+  out.push(h("p", { class: "muted" }, items.length ? genommen + " von " + items.length + " genommen" : "Heute steht nichts an."));
+  var hints = [];
+  S.plan.products.forEach(function (p) { vorratHinweise(p, S.heute).forEach(function (x) { hints.push(h("p", { class: "hint " + x.art }, p.name + ": " + x.text)); }); });
+  if (hints.length) out.push(h("details", {}, h("summary", { style: "cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700" }, "Hinweise zu Vorrat und Haltbarkeit (" + hints.length + ")"), h("div", { class: "stack" }, hints)));
+  ["breakfast", "lunch", "dinner", "none"].forEach(function (s) {
+    var im = items.filter(function (i) { return i.slot === s; });
+    if (!im.length) return;
+    out.push(h("section", { class: "slot " + s }, h("h3", {}, SLOT_NAMES[s]), im.map(itemZeile)));
+  });
+  if (S.plan.products.some(function (p) { return p.status === "paused"; })) out.push(h("p", { class: "muted" }, "Pausierte Produkte erscheinen hier nicht. Du findest sie unter „Produkte“."));
+  return out;
+}
+function itemZeile(it) {
+  var p = it.product, wait = !!it.wartetBis;
+  var cb = h("input", { type: "checkbox", checked: it.taken, disabled: wait, "aria-label": p.name + ": " + dosis(p) + " genommen", onchange: function (e) { S.checks = abhaken(S.plan, S.checks, S.datum, p.id, e.target.checked); sichern(); render(); } });
+  var hs = vorratHinweise(p, S.datum);
+  return h("label", { class: "item" + (it.taken ? " taken" : "") + (wait ? " wait" : "") }, cb,
+    h("span", { class: "t" },
+      h("span", { class: "name" }, p.name), p.optional ? h("span", { class: "tag" }, " · bei Bedarf") : null, h("br"),
+      h("span", {}, dosis(p, it.amount)),
+      p.note ? h("span", { class: "muted" }, " · " + p.note) : null,
+      wait ? h("span", { class: "muted" }, h("br"), "Erst wieder am " + fmtDeutsch(it.wartetBis) + " (Mindestabstand " + p.minIntervalDays + " Tage).") : null,
+      hs.length ? h("span", {}, hinweisListe(hs)) : null,
+      p.group ? h("span", { class: "row", style: "margin-top:6px" }, h("button", { class: "btn small", type: "button", onclick: function (e) { e.preventDefault(); aufgebraucht(p); } }, "Aufgebraucht, nächste Alternative")) : null));
+}
+function aufgebraucht(p) {
+  frage("„" + p.name + "“ als aufgebraucht markieren? Ab jetzt gilt die nächste Alternative aus derselben Gruppe.", "Aufgebraucht").then(function (ja) {
+    if (!ja) return; p.depleted = true; p.remaining = 0; sichern(); render();
+  });
+}
+
+/* ---------- Woche ---------- */
+function viewWoche() {
+  if (!S.plan.products.length) return [leerPlan()];
+  var out = [], w = wochenPlan(S.plan, S.woche, S.checks), ende = addDays(S.woche, 6);
+  var naechste = S.woche > mondayOf(S.heute);
+  out.push(h("div", { class: "row", style: "justify-content:space-between" },
+    h("button", { class: "btn small", "aria-label": "Vorherige Woche", onclick: function () { S.woche = addDays(S.woche, -7); render(); } }, "‹"),
+    h("div", { style: "text-align:center" }, h("strong", {}, kurz(S.woche) + " – " + kurz(ende) + ende.slice(0, 4)), h("div", { class: "muted" }, S.woche === mondayOf(S.heute) ? "Diese Woche" : naechste ? (S.woche === planWeekStart(S.heute) && weekday(S.heute) >= 6 ? "Kommende Woche (ab Samstag)" : "Kommende Woche") : "Frühere Woche")),
+    h("button", { class: "btn small", "aria-label": "Nächste Woche", onclick: function () { S.woche = addDays(S.woche, 7); render(); } }, "›")));
+  out.push(h("div", { class: "card" }, h("h3", { style: "margin-bottom:6px" }, "Zum Bereitlegen"),
+    w.summen.length ? w.summen.map(function (s) { return h("div", { class: "sum" }, h("span", {}, s.product.name), h("strong", {}, fmtNum(s.menge) + " " + s.product.unit)); }) : h("p", { class: "muted" }, "Diese Woche steht nichts an.")));
+  w.tage.forEach(function (t, i) {
+    var vorb = !!S.prep[t.datum];
+    out.push(h("div", { class: "card" },
+      h("div", { class: "row", style: "justify-content:space-between" }, h("h3", {}, TAGE_LANG[i] + " " + kurz(t.datum)),
+        h("div", { class: "checks" }, h("label", {}, h("input", { type: "checkbox", checked: vorb, onchange: function (e) { if (e.target.checked) S.prep[t.datum] = 1; else delete S.prep[t.datum]; sichern(); render(); } }), "vorbereitet"))),
+      t.items.length ? ["breakfast", "lunch", "dinner", "none"].map(function (s) {
+        var im = t.items.filter(function (x) { return x.slot === s; });
+        return im.length ? h("div", { style: "margin-top:6px" }, h("span", { class: "tag" }, SLOT_NAMES[s]), im.map(function (x) { return h("div", {}, x.product.name + ": " + dosis(x.product, x.amount)); })) : null;
+      }) : h("p", { class: "muted" }, "Nichts geplant.")));
+  });
+  var mc = mengenCheck(S.plan, S.woche, S.checks);
+  out.push(h("h2", {}, "Mengencheck"));
+  out.push(mengenAnzeige(mc));
+  out.push(h("p", { class: "disc" }, DISCLAIMER));
+  return out;
+}
+function mengenAnzeige(mc) {
+  var out = [];
+  if (!mc.stoffe.length && !mc.unbekannt.length) return h("p", { class: "muted" }, "Für den Mengencheck brauche ich die Inhaltsstoffe pro Stück laut Etikett. Trag sie beim Produkt ein.");
+  mc.stoffe.forEach(function (s) {
+    var tag = s.peakDay >= 0 ? TAGE_LANG[s.peakDay] : "";
+    var kopf = s.limit.name + ": höchstens " + fmtNum(s.peak) + " " + s.limit.unit + " an einem Tag (erlaubt: " + fmtNum(s.limit.max) + " " + s.limit.unit + ")";
+    var teile = h("ul", { style: "margin:6px 0 0;padding-left:20px" }, s.teile.map(function (t) { return h("li", {}, t.text); }));
+    var avg = Math.abs(s.avg - s.peak) > 1e-9 ? h("p", { class: "muted" }, "Im Wochendurchschnitt " + fmtNum(s.avg) + " " + s.limit.unit + " pro Tag. Geprüft wird trotzdem der Tag mit der höchsten Einnahme (" + tag + ").") : null;
+    out.push(h("div", { class: s.over ? "err" : s.nah ? "warn" : "okbox" }, h("strong", {}, (s.over ? "Zu viel: " : s.nah ? "Knapp: " : "In Ordnung: ") + kopf), teile, avg, s.limit.hinweis ? h("p", { class: "muted" }, s.limit.hinweis) : null));
+  });
+  mc.unbekannt.forEach(function (u) { out.push(h("p", { class: "warn" }, "Einheit unbekannt, nicht mitgerechnet: " + u + ". Nutze µg, mg, g (bei Vitamin D auch I.E.).")); });
+  return h("div", { class: "stack" }, out);
+}
+
+/* ---------- Produkte ---------- */
+function viewProdukte() {
+  var out = [h("div", { class: "row" }, h("button", { class: "btn primary", onclick: function () { neuesProdukt(); } }, "+ Produkt eintragen"))];
+  if (!S.plan.products.length) { out.push(leerPlan()); return out; }
+  S.plan.products.forEach(function (p) { out.push(produktKarte(p)); });
+  return out;
+}
+function wochentage(p) { return p.weekdays.length === 7 ? "täglich" : p.weekdays.slice().sort().map(function (d) { return TAGE[d - 1]; }).join(", "); }
+function produktKarte(p) {
+  var st = { active: "aktiv", paused: "pausiert", excluded: "bleibt weg" }[p.status];
+  var hs = vorratHinweise(p, S.heute);
+  return h("div", { class: "card stack" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("h3", {}, p.name), h("span", { class: "chip" }, st)),
+    h("p", {}, dosis(p) + " · " + SLOT_NAMES[p.slot || "none"] + " · " + wochentage(p)),
+    p.group ? h("p", { class: "muted" }, "Alternative in Gruppe „" + p.group + "“" + (p.groupOrder != null ? " (Reihenfolge " + p.groupOrder + ")" : "")) : null,
+    isNum(p.remaining) ? h("p", { class: "muted" }, "Vorrat: " + fmtNum(p.remaining) + " " + p.unit) : null,
+    p.note ? h("p", { class: "muted" }, p.note) : null,
+    hinweisListe(hs),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: function () { editor(p); } }, "Bearbeiten"),
+      p.status !== "excluded" ? h("button", { class: "btn small", onclick: function () { p.status = p.status === "active" ? "paused" : "active"; sichern(); render(); } }, p.status === "active" ? "Pausieren" : "Fortsetzen") : h("button", { class: "btn small", onclick: function () { p.status = "active"; sichern(); render(); } }, "Wieder aufnehmen"),
+      p.status !== "excluded" ? h("button", { class: "btn small", onclick: function () { weg(p); } }, "Bleibt weg") : null,
+      p.depleted ? h("button", { class: "btn small", onclick: function () { p.depleted = false; sichern(); render(); } }, "Wieder verfügbar") : (p.group || isNum(p.remaining) ? h("button", { class: "btn small", onclick: function () { aufgebraucht(p); } }, "Aufgebraucht") : null),
+      h("button", { class: "btn small danger", onclick: function () { loeschen(p); } }, "Löschen")));
+}
+function loeschen(p) {
+  frage("„" + p.name + "“ wirklich löschen? Das lässt sich nicht rückgängig machen.", "Löschen", true).then(function (ja) {
+    if (!ja) return;
+    S.plan.products = S.plan.products.filter(function (x) { return x.id !== p.id; });
+    Object.keys(S.checks).forEach(function (d) { delete S.checks[d][p.id]; if (!Object.keys(S.checks[d]).length) delete S.checks[d]; });
+    sichern(); render();
+  });
+}
+function weg(p) {
+  var d, grund = h("textarea", { "aria-label": "Begründung", placeholder: "Warum nicht? Zum Beispiel: zu hoch dosiert, Praxis rät ab, vertrage ich nicht." });
+  d = dialog(h("div", { class: "stack" }, h("h2", { style: "margin-top:0" }, "„" + p.name + "“ bleibt weg"), h("label", { class: "f" }, h("span", { class: "l" }, "Begründung"), grund),
+    h("div", { class: "row" }, h("button", { class: "btn primary", onclick: function () { p.status = "excluded"; p.note = grund.value.trim() || p.note || ""; sichern(); d.close(); render(); } }, "Speichern"), h("button", { class: "btn", onclick: function () { d.close(); } }, "Abbrechen"))));
+}
+function neuesProdukt(vorlage) {
+  editor(Object.assign({ id: neueId(), name: "", amount: 1, unit: "Kapsel", slot: "breakfast", weekdays: [1, 2, 3, 4, 5, 6, 7], status: "active", ingredients: [] }, vorlage || {}), true);
+}
+
+/* Editor als Dialog. Gespeichert wird nur, wenn keine Fehler übrig sind. */
+function editor(orig, istNeu) {
+  var d = JSON.parse(JSON.stringify(orig));
+  d.ingredients = d.ingredients || [];
+  var box = h("div", { class: "stack" }), meldung = h("div", { class: "stack" }), zeitHinweis = h("p", { class: "muted" });
+  var dlg;
+  var f = function (label, el, hint) { return h("label", { class: "f" }, h("span", { class: "l" }, label), el, hint ? h("span", { class: "muted", style: "font-weight:400;display:block;margin-top:2px" }, hint) : null); };
+  var txt = function (key, opt) { return h("input", { type: "text", value: d[key] == null ? "" : String(d[key]), oninput: function (e) { d[key] = e.target.value; } }); };
+  var num = function (key) { return h("input", { type: "text", inputmode: "decimal", value: zeigeZahl(d[key]), oninput: function (e) { var n = zahl(e.target.value); d[key] = n; if (n === null) delete d[key]; } }); };
+  var slot = h("select", { onchange: function (e) { d.slot = e.target.value || null; } }, h("option", { value: "" }, "Keine feste Zeit"), SLOTS.map(function (s) { return h("option", { value: s, selected: d.slot === s }, SLOT_NAMES[s]); }));
+  var tage = h("div", { class: "checks", role: "group", "aria-label": "Wochentage" }, TAGE.map(function (t, i) {
+    return h("label", {}, h("input", { type: "checkbox", checked: d.weekdays.indexOf(i + 1) >= 0, onchange: function (e) { var s = d.weekdays.filter(function (x) { return x !== i + 1; }); if (e.target.checked) s.push(i + 1); d.weekdays = s.sort(); } }), t);
+  }));
+  var ingBox = h("div", {});
+  function zeichneIng() {
+    ingBox.textContent = "";
+    d.ingredients.forEach(function (g, i) {
+      ingBox.appendChild(h("div", { class: "ing" },
+        h("label", { class: "f grow" }, h("span", { class: "l" }, "Stoff"), h("input", { type: "text", value: g.stoff, placeholder: "z. B. Magnesium", oninput: function (e) { g.stoff = e.target.value; } })),
+        h("label", { class: "f" }, h("span", { class: "l" }, "Menge pro Stück"), h("input", { type: "text", inputmode: "decimal", value: g.amount == null ? "" : zeigeZahl(g.amount), oninput: function (e) { var n = zahl(e.target.value); g.amount = n === null ? "" : n; } })),
+        h("label", { class: "f" }, h("span", { class: "l" }, "Einheit"), h("input", { type: "text", value: g.unit, placeholder: "mg", oninput: function (e) { g.unit = e.target.value; } })),
+        h("button", { class: "btn small danger", type: "button", "aria-label": "Stoff entfernen", onclick: function () { d.ingredients.splice(i, 1); zeichneIng(); } }, "✕")));
+    });
+  }
+  zeichneIng();
+  function pruefe() {
+    var c = bereinige(d), v = validateProduct(c), warn = [];
+    var test = { version: 1, title: "", notes: [], products: S.plan.products.filter(function (p) { return p.id !== c.id; }).concat(c.status === "active" ? [c] : []) };
+    var mc = mengenCheck(test, planWeekStart(S.heute), {});
+    mc.ueber.forEach(function (s) { warn.push(s.limit.name + ": mit diesem Produkt kommst du auf " + fmtNum(s.peak) + " " + s.limit.unit + " pro Tag, die Höchstmenge aus Nahrungsergänzung liegt bei " + fmtNum(s.limit.max) + " " + s.limit.unit + "."); });
+    meldung.textContent = "";
+    v.errors.forEach(function (e) { meldung.appendChild(h("p", { class: "err", role: "alert" }, e)); });
+    warn.forEach(function (e) { meldung.appendChild(h("p", { class: "warn" }, e)); });
+    return v.errors.length ? null : c;
+  }
+  box.appendChild(h("h2", { style: "margin-top:0" }, istNeu ? "Produkt eintragen" : "Produkt bearbeiten"));
+  box.appendChild(f("Name", txt("name")));
+  box.appendChild(h("div", { class: "grid2" }, f("Menge pro Einnahme", num("amount")), f("Einheit", txt("unit"), "z. B. Kapsel, Tablette, Tropfen")));
+  box.appendChild(f("Stärke laut Etikett (freiwillig)", txt("strength"), "z. B. 500 mg pro Kapsel"));
+  box.appendChild(f("Tageszeit", h("div", { class: "row" }, h("div", { style: "flex:1;min-width:150px" }, slot), h("button", { class: "btn small", type: "button", onclick: function () { var c = bereinige(d), v = tageszeitVorschlag(c); d.slot = v.slot; slot.value = v.slot; zeitHinweis.textContent = v.grund; } }, "Zeit vorschlagen"))));
+  box.appendChild(zeitHinweis);
+  box.appendChild(h("div", { class: "f" }, h("span", { class: "l", style: "font-weight:700;font-size:.93rem;display:block;margin-bottom:4px" }, "Wochentage"), tage));
+  box.appendChild(h("div", { class: "checks" }, h("label", {}, h("input", { type: "checkbox", checked: !!d.withFat, onchange: function (e) { d.withFat = e.target.checked; } }), "Mit fetthaltiger Mahlzeit nehmen")));
+  box.appendChild(h("div", { class: "f" }, h("span", { class: "l", style: "font-weight:700;font-size:.93rem;display:block" }, "Inhaltsstoffe pro Stück (für den Mengencheck)"), ingBox,
+    h("button", { class: "btn small", type: "button", style: "margin-top:8px", onclick: function () { d.ingredients.push({ stoff: "", amount: "", unit: "mg" }); zeichneIng(); } }, "+ Stoff hinzufügen")));
+  box.appendChild(h("details", {}, h("summary", { style: "cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700" }, "Weitere Angaben"),
+    h("div", { class: "stack" },
+      f("Hinweis", txt("note")),
+      h("div", { class: "grid2" }, f("Gruppe (Alternativen)", txt("group"), "Gleiche Gruppe: pro Tag nur eines"), f("Reihenfolge in der Gruppe", num("groupOrder"), "Kleinste Zahl zuerst")),
+      h("div", { class: "grid2" }, f("Höchstens pro Tag", num("maxPerDay"), "in " + (d.unit || "Stück")), f("Mindestabstand in Tagen", num("minIntervalDays"))),
+      h("div", { class: "grid2" }, f("Packungsgröße (Stück)", num("packSize")), f("Restmenge (Stück)", num("remaining"))),
+      h("div", { class: "grid2" }, f("Haltbar bis", h("input", { type: "month", value: d.bestBefore || "", onchange: function (e) { if (e.target.value) d.bestBefore = e.target.value; else delete d.bestBefore; } })), f("Lagerung", txt("storage"))),
+      h("div", { class: "checks" }, h("label", {}, h("input", { type: "checkbox", checked: !!d.strictExpiry, onchange: function (e) { d.strictExpiry = e.target.checked; } }), "Nach Ablauf nicht mehr anzeigen"), h("label", {}, h("input", { type: "checkbox", checked: !!d.optional, onchange: function (e) { d.optional = e.target.checked; } }), "Nur bei Bedarf")))));
+  box.appendChild(meldung);
+  box.appendChild(h("div", { class: "row" },
+    h("button", { class: "btn primary", type: "button", onclick: function () {
+      var c = pruefe(); if (!c) return;
+      var i = S.plan.products.findIndex(function (p) { return p.id === c.id; });
+      if (i >= 0) S.plan.products[i] = c; else S.plan.products.push(c);
+      sichern(); dlg.close(); render();
+    } }, "Speichern"),
+    h("button", { class: "btn", type: "button", onclick: function () { pruefe(); } }, "Prüfen"),
+    h("button", { class: "btn", type: "button", onclick: function () { dlg.close(); } }, "Abbrechen")));
+  dlg = dialog(box);
+}
+/* Räumt den Entwurf auf: leere Felder weg, Zahlen als Zahlen. */
+function bereinige(d) {
+  var c = JSON.parse(JSON.stringify(d));
+  ["strength", "note", "group", "storage"].forEach(function (k) { if (typeof c[k] === "string") { c[k] = c[k].trim(); if (!c[k]) delete c[k]; } });
+  c.name = (c.name || "").trim(); c.unit = (c.unit || "").trim();
+  if (c.slot === "" || c.slot === undefined) c.slot = null;
+  if (!c.withFat) delete c.withFat; if (!c.strictExpiry) delete c.strictExpiry; if (!c.optional) delete c.optional; if (!c.depleted) delete c.depleted;
+  ["groupOrder", "maxPerDay", "minIntervalDays", "packSize", "remaining", "amount"].forEach(function (k) { if (c[k] === undefined || c[k] === null || (typeof c[k] === "number" && isNaN(c[k]))) { if (k !== "amount") delete c[k]; else c[k] = NaN; } });
+  c.ingredients = (c.ingredients || []).filter(function (g) { return (g.stoff || "").trim() || g.amount !== ""; }).map(function (g) { return { stoff: (g.stoff || "").trim(), amount: g.amount === "" ? NaN : g.amount, unit: (g.unit || "").trim() }; });
+  if (!c.ingredients.length) delete c.ingredients;
+  return c;
+}
+
+/* ---------- Vorschläge ---------- */
+function viewVorschlaege() {
+  var out = [];
+  if (!S.einwilligung) return einwilligungAnsicht();
+  if (!S.antworten.fertig) return fragenAnsicht();
+  return ergebnisAnsicht();
+}
+function einwilligungAnsicht() {
+  var cb = h("input", { type: "checkbox", id: "ein", onchange: function (e) { btn.disabled = !e.target.checked; } });
+  var btn = h("button", { class: "btn primary", disabled: true, onclick: function () { S.einwilligung = new Date().toISOString().slice(0, 10); speichere(KEYS.ok, S.einwilligung); render(); } }, "Fragebogen starten");
+  return [h("div", { class: "card stack" }, h("h2", { style: "margin-top:0" }, "Bevor es losgeht"),
+    h("p", {}, "Der Fragebogen fragt nach Gesundheitsangaben wie Alter, Medikamenten und Erkrankungen. Das sind sensible Daten. Deshalb gilt:"),
+    h("ul", { style: "margin:0;padding-left:20px" },
+      h("li", {}, "Alles bleibt nur auf diesem Gerät in deinem Browser. Nichts wird übertragen, nichts landet in deinem Konto, niemand sonst sieht es."),
+      h("li", {}, "Ich frage Medikamente und Erkrankungen nur mit ja oder nein, ohne Namen."),
+      h("li", {}, "Jede Frage kannst du überspringen („Möchte ich nicht angeben“). Ohne die Sicherheitsfragen gibt es aber keine Vorschläge."),
+      h("li", {}, "Die Vorschläge folgen festen Regeln mit Quellen, kein Sprachmodell rechnet mit. " + DISCLAIMER),
+      h("li", {}, "Unter „Mehr“ löschst du alle Daten jederzeit mit einem Tipp.")),
+    h("div", { class: "opts" }, h("label", {}, cb, "Ich habe das gelesen und willige ein, dass diese Angaben auf meinem Gerät gespeichert werden.")),
+    h("div", { class: "row" }, btn, h("button", { class: "btn", onclick: function () { S.view = "produkte"; render(); } }, "Überspringen, Plan selbst eintragen"))),
+    h("p", { class: "disc" }, DISCLAIMER)];
+}
+function ersteOffene() { for (var i = 0; i < FRAGEN.length; i++) if (S.antworten[FRAGEN[i].id] === undefined) return i; return FRAGEN.length - 1; }
+function fragenAnsicht() {
+  if (S.frage === null) S.frage = ersteOffene();
+  var i = S.frage, q = FRAGEN[i], a = S.antworten, wert = a[q.id];
+  var out = [], eingabe, gueltig = function () { return true; }, lesen;
+  out.push(h("div", {}, h("p", { class: "muted" }, "Frage " + (i + 1) + " von " + FRAGEN.length + (q.sicherheit ? " · Sicherheitsfrage" : "")), h("progress", { max: FRAGEN.length, value: i + 1, "aria-label": "Fortschritt" })));
+  var weiter = h("button", { class: "btn primary" }, i === FRAGEN.length - 1 ? "Fertig" : "Weiter");
+  var inhalt = h("div", { class: "stack" }, h("h2", { style: "margin-top:0" }, q.frage), h("p", { class: "muted" }, "Wozu? " + q.warum));
+  if (q.typ === "zahl") {
+    var inp = h("input", { type: "text", inputmode: "numeric", "aria-label": q.frage, value: typeof wert === "number" ? String(wert) : "" });
+    var upd = function () { var n = zahl(inp.value); weiter.disabled = !(n !== null && !isNaN(n) && n >= q.min && n <= q.max && n % 1 === 0); };
+    inp.addEventListener("input", upd);
+    inhalt.appendChild(h("div", { class: "row" }, h("div", { style: "width:130px" }, inp), h("span", {}, q.einheit)));
+    lesen = function () { return zahl(inp.value); }; setTimeout(upd, 0);
+  } else if (q.typ === "wahl") {
+    var gew = typeof wert === "string" && wert !== "skip" ? wert : null;
+    inhalt.appendChild(h("div", { class: "opts", role: "radiogroup" }, q.optionen.map(function (o) { return h("label", {}, h("input", { type: "radio", name: "q", value: o.v, checked: gew === o.v, onchange: function () { gew = o.v; weiter.disabled = false; } }), o.t); })));
+    lesen = function () { return gew; }; weiter.disabled = !gew;
+  } else if (q.typ === "mehrfach") {
+    var m = typeof wert === "object" && wert ? Object.assign({}, wert) : {}, keine = wert !== undefined && wert !== "skip" && !Object.keys(m).some(function (k) { return m[k]; });
+    var boxen = q.optionen.map(function (o) { return h("input", { type: "checkbox", checked: !!m[o.v], onchange: function (e) { m[o.v] = e.target.checked; if (e.target.checked) { keineBox.checked = false; weiter.disabled = false; } } }); });
+    var keineBox = h("input", { type: "checkbox", checked: keine, onchange: function (e) { if (e.target.checked) { boxen.forEach(function (b) { b.checked = false; }); Object.keys(m).forEach(function (k) { m[k] = false; }); } weiter.disabled = !(e.target.checked || boxen.some(function (b) { return b.checked; })); } });
+    boxen.forEach(function (b) { b.addEventListener("change", function () { weiter.disabled = !(keineBox.checked || boxen.some(function (x) { return x.checked; })); }); });
+    inhalt.appendChild(h("div", { class: "opts" }, q.optionen.map(function (o, j) { return h("label", {}, boxen[j], o.t); }), h("label", {}, keineBox, q.keine)));
+    lesen = function () { var r = {}; q.optionen.forEach(function (o, j) { if (boxen[j].checked) r[o.v] = true; }); return r; };
+    weiter.disabled = !(keine || boxen.some(function (b) { return b.checked; }));
+  } else {
+    inhalt.appendChild(h("button", { class: "btn", onclick: function () { S.antworten.fertig = true; S.frage = null; sichern(); S.view = "produkte"; render(); } }, "Jetzt Produkte eintragen"));
+    lesen = function () { return "ok"; };
+  }
+  var speich = function (v) { S.antworten[q.id] = v; if (i === FRAGEN.length - 1 || S.bearbeiten) { S.antworten.fertig = true; S.frage = null; S.bearbeiten = false; } else S.frage = i + 1; sichern(); render(); window.scrollTo(0, 0); };
+  weiter.addEventListener("click", function () { speich(lesen()); });
+  var zeile = h("div", { class: "row" },
+    h("button", { class: "btn", disabled: i === 0 && !S.bearbeiten, onclick: function () { if (S.bearbeiten) { S.antworten.fertig = true; S.bearbeiten = false; S.frage = null; } else S.frage = Math.max(0, i - 1); render(); } }, "← Zurück"),
+    q.typ !== "info" ? h("button", { class: "btn", onclick: function () { speich("skip"); } }, "Möchte ich nicht angeben") : null, weiter);
+  out.push(h("div", { class: "card stack" }, inhalt, zeile));
+  out.push(h("p", { class: "muted" }, "Du kannst jede Antwort später unter „Vorschläge“ ändern."));
+  return out;
+}
+function ergebnisAnsicht() {
+  var out = [], a = S.antworten;
+  var ctx = { heute: S.heute, bestand: bestandAusPlan(S.plan, S.heute) };
+  var r = vorschlaege(a, ctx);
+  if (r.stopp) {
+    out.push(h("div", { class: "card stack" }, h("h2", { style: "margin-top:0" }, "Dafür bitte die Praxis oder Apotheke fragen"),
+      h("p", {}, "Ich mache dir keine Vorschläge, weil:"),
+      h("ul", { style: "margin:0;padding-left:20px" }, r.gruende.map(function (g) { return h("li", {}, g.text); })),
+      h("p", {}, "Das ist keine Wertung, sondern Vorsicht. Wenn die Praxis dir einen Plan gegeben hat, kannst du ihn unter „Produkte“ von Hand eintragen und hier nutzen."),
+      h("div", { class: "row" }, h("button", { class: "btn primary", onclick: function () { S.view = "produkte"; render(); } }, "Eigenen Plan eintragen"))));
+  } else {
+    if (r.nichtsNoetig) out.push(h("div", { class: "okbox" }, h("strong", {}, "Du brauchst wahrscheinlich nichts."), h("p", {}, "Nach deinen Angaben passt eine ausgewogene Ernährung. Das ist bei den meisten Menschen der Normalfall.")));
+    r.liste.forEach(function (v) { out.push(vorschlagKarte(v)); });
+  }
+  out.push(h("p", { class: "disc" }, DISCLAIMER));
+  out.push(h("h2", {}, "Deine Antworten"));
+  out.push(h("div", { class: "card" }, FRAGEN.filter(function (q) { return q.typ !== "info"; }).map(function (q) {
+    return h("div", { class: "sum" }, h("span", {}, q.frage.replace(/\?$/, "")), h("span", { style: "text-align:right" }, h("strong", {}, antwortText(q, a)), " ", h("button", { class: "btn small", onclick: function () { S.frage = frageNr(q.id); S.bearbeiten = true; delete S.antworten.fertig; render(); } }, "Ändern")));
+  })));
+  out.push(h("div", { class: "row" },
+    h("button", { class: "btn", onclick: function () { S.antworten = {}; S.frage = null; sichern(); render(); } }, "Fragebogen neu starten"),
+    h("button", { class: "btn", onclick: exportAntworten }, "Antworten exportieren")));
+  return out;
+}
+function vorschlagKarte(v) {
+  var cls = { "sinnvoll": "sinnvoll", "möglich": "moeglich", "unnötig": "unnoetig", "nicht empfohlen": "nicht" }[v.einstufung];
+  var kannUebernehmen = (v.einstufung === "sinnvoll" || v.einstufung === "möglich") && v.limit;
+  return h("div", { class: "card stack" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("h3", {}, v.stoff), h("span", { class: "chip " + cls }, v.einstufung)),
+    h("p", {}, h("strong", {}, "Warum: "), v.warum),
+    v.bereits ? h("p", { class: "warn" }, v.bereits) : null,
+    v.hoechst ? h("p", {}, h("strong", {}, "Wie viel höchstens: "), v.hoechst.text) : null,
+    h("p", {}, h("strong", {}, "Was dagegen spricht: "), v.dagegen),
+    h("p", { class: "muted" }, "Gilt, weil: " + v.bedingung + ". Quelle: ", h("a", { href: v.quelle.url, target: "_blank", rel: "noopener noreferrer" }, v.quelle.name), " (geprüft " + fmtDeutsch(v.geprueft) + ")"),
+    kannUebernehmen ? h("div", { class: "row" },
+      h("button", { class: "btn primary small", onclick: function () { uebernehmen(v); } }, "In meinen Plan übernehmen"),
+      h("button", { class: "btn small", onclick: function () { ablehnen(v); } }, "Nicht übernehmen")) : null);
+}
+/* Nichts geht automatisch in den Plan: der Vorschlag öffnet nur das Formular, gespeichert wird erst nach deinem Tipp. */
+function uebernehmen(v) {
+  var lim = LIMITS.filter(function (l) { return l.key === v.limit; })[0];
+  var ings = v.limit === "epa+dha" ? [{ stoff: "EPA", amount: "", unit: "mg" }, { stoff: "DHA", amount: "", unit: "mg" }] : [{ stoff: lim.name, amount: "", unit: lim.unit }];
+  S.view = "produkte"; render();
+  neuesProdukt({ name: v.stoff, ingredients: ings, note: "Vorschlag: " + v.einstufung + ", höchstens " + (v.hoechst ? fmtNum(v.hoechst.wert) + " " + v.hoechst.einheit + " pro Tag" : "siehe Mengencheck") + ". Trag Menge und Produktdaten laut Etikett ein.", slot: tageszeitVorschlag({ ingredients: ings }).slot });
+}
+function ablehnen(v) {
+  S.plan.notes.push({ id: neueId(), name: v.stoff, reason: "Vorschlag nicht übernommen (" + v.einstufung + ")." });
+  sichern(); S.view = "mehr"; render();
+}
+
+/* ---------- Mehr ---------- */
+function viewMehr() {
+  var out = [];
+  out.push(h("h2", { style: "margin-top:0" }, "Bleibt weg"));
+  var weg = S.plan.products.filter(function (p) { return p.status === "excluded"; });
+  var liste = weg.map(function (p) { return h("div", { class: "sum" }, h("span", {}, h("strong", {}, p.name), p.note ? h("span", { class: "muted" }, " · " + p.note) : null), h("button", { class: "btn small", onclick: function () { p.status = "active"; sichern(); render(); } }, "Wieder aufnehmen")); })
+    .concat(S.plan.notes.map(function (n) { return h("div", { class: "sum" }, h("span", {}, h("strong", {}, n.name), n.reason ? h("span", { class: "muted" }, " · " + n.reason) : null), h("button", { class: "btn small danger", "aria-label": n.name + " entfernen", onclick: function () { S.plan.notes = S.plan.notes.filter(function (x) { return x.id !== n.id; }); sichern(); render(); } }, "Entfernen")); }));
+  out.push(h("div", { class: "card" }, liste.length ? liste : h("p", { class: "muted" }, "Noch nichts. Hier steht, was du bewusst nicht nimmst, mit Begründung.")));
+  var n1 = h("input", { type: "text", "aria-label": "Name" }), n2 = h("input", { type: "text", "aria-label": "Begründung" });
+  out.push(h("div", { class: "card stack" }, h("h3", {}, "Eintrag hinzufügen"), h("div", { class: "grid2" }, h("label", { class: "f" }, h("span", { class: "l" }, "Was"), n1), h("label", { class: "f" }, h("span", { class: "l" }, "Warum nicht"), n2)),
+    h("button", { class: "btn small", onclick: function () { if (!n1.value.trim()) return; S.plan.notes.push({ id: neueId(), name: n1.value.trim(), reason: n2.value.trim() }); sichern(); render(); } }, "Hinzufügen")));
+
+  out.push(h("h2", {}, "Plan sichern und übertragen"));
+  var datei = h("input", { type: "file", accept: "application/json,.json", hidden: true, onchange: importDatei });
+  out.push(h("div", { class: "card stack" }, h("p", { class: "muted" }, "Dein Plan liegt nur in diesem Browser. Mit Export und Import sicherst du ihn oder holst ihn auf ein anderes Gerät. Die Datei enthält Gesundheitsdaten, gib sie nur weiter, wenn du das willst."),
+    h("div", { class: "row" }, h("button", { class: "btn", onclick: exportPlan }, "Plan exportieren (JSON)"), h("button", { class: "btn", onclick: function () { datei.click(); } }, "Plan importieren"), datei)));
+
+  out.push(h("h2", {}, "Höchstmengen und Quellen"));
+  out.push(h("div", { class: "card" }, h("p", { class: "muted" }, "Höchstmengen pro Tag aus Nahrungsergänzung für Erwachsene. Sie stammen aus den Empfehlungen des Bundesinstituts für Risikobewertung (BfR), wie die Verbraucherzentrale sie zusammenfasst. Stand der Prüfung: 30.12.2026. Sie sind rechtlich nicht verbindlich."),
+    LIMITS.map(function (l) { return h("div", { class: "sum" }, h("span", {}, l.name), h("strong", {}, fmtNum(l.max) + " " + l.unit)); }),
+    h("p", { class: "muted", style: "margin-top:8px" }, "Quelle: ", h("a", { href: Q_HOECHSTMENGEN.url, target: "_blank", rel: "noopener noreferrer" }, Q_HOECHSTMENGEN.name), ". Kreatin: ", h("a", { href: LIMITS[LIMITS.length - 1].quelle.url, target: "_blank", rel: "noopener noreferrer" }, "Verbraucherzentrale"), ".")));
+
+  out.push(h("h2", {}, "Datenschutz"));
+  out.push(h("div", { class: "card stack" },
+    h("p", {}, "Diese App speichert alles ausschließlich im Speicher deines Browsers auf diesem Gerät: Plan, Häkchen und, wenn du den Fragebogen nutzt, deine Antworten. Es gibt kein Konto, keinen Server-Abgleich, kein Tracking, keine Weitergabe und keine externen Schriften. Andere Nutzer der Plattform können deine Daten nicht sehen."),
+    S.einwilligung ? h("p", { class: "muted" }, "Einwilligung zum Fragebogen erteilt am " + fmtDeutsch(S.einwilligung) + ".") : null,
+    S.einwilligung ? h("button", { class: "btn small", onclick: function () { frage("Einwilligung widerrufen? Deine Antworten aus dem Fragebogen werden dabei gelöscht, dein Plan bleibt.", "Widerrufen", true).then(function (ja) { if (!ja) return; S.einwilligung = null; S.antworten = {}; S.frage = null; try { localStorage.removeItem(KEYS.ok); localStorage.removeItem(KEYS.antworten); } catch (e) {} render(); }); } }, "Einwilligung widerrufen") : null,
+    h("button", { class: "btn danger", onclick: alleLoeschen }, "Alle Daten löschen")));
+  out.push(h("p", { class: "disc" }, DISCLAIMER));
+  return out;
+}
+function alleLoeschen() {
+  frage("Wirklich alle Daten löschen? Plan, Häkchen, Fragebogen-Antworten und Einwilligung werden von diesem Gerät entfernt. Das lässt sich nicht rückgängig machen. Exportiere vorher, wenn du den Plan behalten willst.", "Alles löschen", true).then(function (ja) {
+    if (!ja) return;
+    Object.keys(KEYS).forEach(function (k) { try { localStorage.removeItem(KEYS[k]); } catch (e) {} });
+    S.plan = emptyPlan(); S.antworten = {}; S.checks = {}; S.prep = {}; S.einwilligung = null; S.frage = null;
+    render(); info("Gelöscht", h("p", {}, "Alle Daten sind von diesem Gerät entfernt."));
+  });
+}
+function laden(name, obj) {
+  var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+function exportPlan() { laden("supplement-plan.json", { version: 1, title: S.plan.title, products: S.plan.products, notes: S.plan.notes }); }
+function exportAntworten() {
+  frage("Deine Antworten enthalten Gesundheitsangaben. Die Datei wird nur auf dein Gerät geladen. Fortfahren?", "Exportieren").then(function (ja) { if (ja) laden("supplement-antworten.json", { version: 1, antworten: S.antworten }); });
+}
+function importDatei(e) {
+  var f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var obj;
+    try { obj = JSON.parse(String(rd.result)); } catch (x) { info("Import nicht möglich", h("p", { class: "err" }, "Die Datei ist kein gültiges JSON.")); return; }
+    var v = validatePlan(obj);
+    if (!v.ok) { info("Import nicht möglich", h("div", { class: "stack" }, h("p", {}, "Die Datei hat Fehler. Es wurde nichts verändert."), h("ul", { style: "padding-left:20px;margin:0" }, v.errors.slice(0, 12).map(function (m) { return h("li", {}, m); })))); return; }
+    var d, neu = v.plan;
+    d = dialog(h("div", { class: "stack" }, h("h2", { style: "margin-top:0" }, "Vorschau"),
+      h("p", {}, "„" + neu.title + "“ mit " + neu.products.length + " Produkten und " + neu.notes.length + " Einträgen bei „Bleibt weg“:"),
+      h("ul", { style: "margin:0;padding-left:20px" }, neu.products.slice(0, 15).map(function (p) { return h("li", {}, p.name + ": " + dosisText(p) + ", " + wochentage(p)); })),
+      neu.products.length > 15 ? h("p", { class: "muted" }, "… und " + (neu.products.length - 15) + " weitere") : null,
+      S.plan.products.length ? h("p", { class: "warn" }, "Dein jetziger Plan mit " + S.plan.products.length + " Produkten wird überschrieben. Die Häkchen der Tage bleiben.") : null,
+      h("div", { class: "row" }, h("button", { class: "btn primary", onclick: function () { S.plan = neu; sichern(); d.close(); S.view = "produkte"; render(); } }, S.plan.products.length ? "Überschreiben" : "Importieren"), h("button", { class: "btn", onclick: function () { d.close(); } }, "Abbrechen"))));
+  };
+  rd.readAsText(f);
+}
+
+render();
+</script>
+</body>
+</html>
