@@ -606,7 +606,7 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
 
   // Meditation des Tages und heutiger Stand der Entspannung (schach_docs, Pfade entspannung/tag.JJJJ-MM-TT).
   // Reihenfolge wie MEDITATIONEN in entspannung/src/meditationen.js, damit Kachel und Seite dieselbe Meditation nennen.
-  var MEDITATION_REIHE = ["Body-Scan", "Atem", "Dankbarkeit", "Schlaf", "Fokus", "Stress lösen"];
+  var MEDITATION_REIHE = ["Atem", "Dankbarkeit", "Schlaf", "Fokus", "Stress lösen"];
   function entspannungStand(b, row) {
     var n = new Date(), day = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     var heute = MEDITATION_REIHE[Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5) % MEDITATION_REIHE.length];

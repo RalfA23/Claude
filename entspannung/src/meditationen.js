@@ -2,22 +2,6 @@
 // Aufbau: intro und outro werden immer gesprochen, core-Abschnitte kommen nach Priorität p dazu (1 zuerst), bis die Sprechzeit
 // etwa die Hälfte der gewählten Länge füllt. Die übrige Zeit wird auf die Pausen verteilt. "~" steht für eine lange Stille.
 var MEDITATIONEN = [
-  {id: "bodyscan", i: "🫧", t: "Body-Scan", s: "Mit der Aufmerksamkeit von den Füßen bis zum Scheitel wandern und loslassen.",
-    intro: ["Willkommen zum Body-Scan.", "Mach es dir bequem, im Sitzen oder im Liegen.", "Wenn es sich gut anfühlt, schließ die Augen. Sonst richte den Blick weich auf einen Punkt vor dir.", "Atme ein paar Mal etwas tiefer ein, und lang wieder aus.", "~", "Bei dieser Übung wanderst du mit deiner Aufmerksamkeit durch den Körper. Du musst nichts verändern. Du nimmst nur wahr, was da ist."],
-    core: [
-      {p: 1, x: ["Richte deine Aufmerksamkeit zuerst auf die Füße.", "Spüre die Fersen, die Fußsohlen, die Zehen.", "Vielleicht fühlst du Wärme oder Kühle, den Kontakt zum Boden, ein Kribbeln, oder auch gar nichts.", "Alles ist in Ordnung, so wie es ist.", "~", "Stell dir vor, dein Atem könnte bis in die Füße fließen. Mit jedem Ausatmen dürfen sie ein wenig schwerer werden."]},
-      {p: 3, x: ["Wandere nun langsam nach oben, zu den Unterschenkeln und den Knien.", "Spüre die Waden, die Schienbeine, die Kniekehlen.", "Dann die Oberschenkel, vorne und hinten.", "Nimm wahr, wo die Beine aufliegen und wie viel Gewicht sie tragen.", "~", "Lass die Beine ganz schwer werden und vom Boden tragen."]},
-      {p: 4, x: ["Komm mit der Aufmerksamkeit zum Becken und zum Gesäß.", "Spüre die Auflagefläche und das Gewicht, das nach unten sinkt.", "Vielleicht gibt es hier eine Spannung, die beim Ausatmen ein wenig nachlassen darf.", "~"]},
-      {p: 2, x: ["Jetzt geht die Aufmerksamkeit zum Bauch.", "Beobachte, wie sich die Bauchdecke beim Einatmen hebt, und beim Ausatmen wieder senkt.", "Du musst den Atem nicht lenken. Er kommt und geht von allein.", "~", "Wenn Gedanken auftauchen, ist das ganz normal. Bemerke sie freundlich, und kehre zurück zum Bauch."]},
-      {p: 5, x: ["Wandere weiter zur Brust.", "Spüre, wie sich der Brustkorb mit jedem Atemzug weitet, und wieder zusammenzieht.", "Vielleicht nimmst du sogar deinen Herzschlag wahr.", "Dann wandere zum Rücken. Zum unteren Rücken, zur Mitte, zu den Schulterblättern.", "~", "Lass den Rücken weich werden und sich anlehnen."]},
-      {p: 2, x: ["Komm nun zu den Schultern.", "Hier sammelt sich oft die Anspannung des Tages.", "Lass die Schultern beim nächsten Ausatmen ein kleines Stück sinken.", "Und noch ein Stück.", "~", "Spüre die Oberarme, die Ellbogen, die Unterarme."]},
-      {p: 4, x: ["Wandere weiter zu den Händen.", "Spüre die Handflächen, die Handrücken, jeden einzelnen Finger.", "Vielleicht pulsiert es leicht. Vielleicht sind die Hände warm.", "~", "Lass die Hände ganz locker liegen."]},
-      {p: 3, x: ["Komm mit der Aufmerksamkeit zum Nacken.", "Spüre, wie der Kopf getragen wird.", "Wandere über den Hinterkopf nach oben, bis zum Scheitel.", "~"]},
-      {p: 1, x: ["Nun zum Gesicht.", "Lass die Stirn glatt und weit werden.", "Lass die Augen weich in ihren Höhlen ruhen.", "Löse den Kiefer, sodass zwischen den Zähnen ein wenig Platz entsteht.", "Lass auch die Zunge locker liegen.", "~"]},
-      {p: 1, x: ["Und jetzt nimm deinen ganzen Körper wahr, von den Füßen bis zum Scheitel.", "Ein Körper, der atmet.", "Der dich jeden Tag trägt.", "~", "Ruh einfach in diesem Gefühl.", "~"]}
-    ],
-    outro: ["Langsam kommst du zum Ende dieser Meditation.", "Vertiefe den Atem ein wenig.", "Bewege Finger und Zehen.", "Und wenn du so weit bist, öffne die Augen und komm zurück."]},
-
   {id: "atem", i: "🌬️", t: "Atem", s: "Der Atem als Anker: ankommen, beobachten, zählen, immer wieder zurückkehren.",
     intro: ["Willkommen zur Atemmeditation.", "Setz dich aufrecht und bequem hin. Die Füße stehen auf dem Boden, die Hände ruhen auf den Oberschenkeln.", "Schließ die Augen, oder senke den Blick.", "~", "In den nächsten Minuten ist dein Atem der Anker. Immer wenn du abschweifst, kehrst du einfach zu ihm zurück."],
     core: [
