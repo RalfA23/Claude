@@ -183,13 +183,17 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;max-width:70ch}
   <a class="back" href="../">← Portal</a>
   <p class="eyebrow">Lebensplattform · Gesundheit</p>
   <h1>Gesundheit</h1>
-  <p class="lede">Training, Huberman und Wissen. Tippe auf eine Kachel.</p>
+  <p class="lede">Quest, Training, Huberman und Wissen. Tippe auf eine Kachel.</p>
   <div class="gate" id="gate" hidden><p>Melde dich im <a href="../">Portal</a> an, dann siehst du hier deinen Stand. Jedes Konto hat seine eigenen Daten.</p></div>
 
   <div class="tiles" style="margin-top:22px">
     <article class="tile big" style="background-image:url(bild/huberman.jpg)">
       <a class="stretch" href="../huberman/" aria-label="Huberman-Protokolle"></a>
       <div class="in"><h3>Huberman-Protokolle</h3><p class="txt">Tägliche Checkliste für Schlaf, Licht, Bewegung und Ernährung, mit Jahresüberblick.</p><span class="stat" id="hSt">Lade deinen Stand …</span></div>
+    </article>
+    <article class="tile wide" style="background-image:url(bild/quest.jpg)">
+      <a class="stretch" href="quest/" aria-label="Tägliche Quest"></a>
+      <div class="in"><h3>Tägliche Quest</h3><p class="txt">Drei Aufgaben am Tag, XP, Stufen und Ränge von E bis S.</p><span class="stat" id="qSt"></span></div>
     </article>
     <article class="tile wide" style="background-image:url(bild/training.jpg)">
       <div class="in"><h3>Training</h3><p class="txt">12-Wochen-Plan, geführte Workouts und Langhantel-Programm.</p>
@@ -223,6 +227,15 @@ if (location.hash === "#training") location.replace("kraft/#training");
   if (!user) { $("gate").hidden = false; $("hSt").textContent = ""; return; }
   /* Fit-Plan nur für Admins sichtbar (Sperre im Browser, kein Serverschutz). */
   sb.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(r => { if (!r.error && r.data) { $("bmCard").hidden = false; $("suppCard").hidden = false; } }, () => {});
+  /* Quest: heutiger Stand und Stufe (nur lesen). */
+  try {
+    const r = await sb.from("schach_docs").select("path,data").eq("user_id", user.id).like("path", "gesundheit/qu.t.%");
+    if (r.error) throw r.error;
+    const rows = r.data || [], xp = rows.reduce((a, x) => a + ((x.data && x.data.xp) || 0), 0);
+    let lv = 1, rest = xp; while (rest >= 100 + 50 * (lv - 1)) { rest -= 100 + 50 * (lv - 1); lv++; }
+    const h = rows.filter(x => x.path === "gesundheit/qu.t." + iso(new Date()))[0], e = h && h.data;
+    $("qSt").textContent = "Stufe " + lv + (e && e.fertig ? " · Heute geschafft" : " · Heute offen");
+  } catch (e) { $("qSt").textContent = ""; }
   /* Huberman: heutiger Stand (nur lesen). */
   try {
     const d = iso(new Date());
