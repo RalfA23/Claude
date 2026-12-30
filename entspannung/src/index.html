@@ -433,6 +433,23 @@ function chosenVoice() {
   const n = cfg("stimme"), vs = Ton.voices("de");
   return (n && vs.filter(v => v.name === n)[0]) || Ton.voice("de-DE") || null;
 }
+/* Gesprochene Sätze: fertige Aufnahmen (public/stimme, Stimme „Auré Lia“ von ElevenLabs). Fehlt ein Satz, spricht die Browserstimme. */
+let CLIPS = {};
+fetch("stimme/clips.json").then(r => r.json()).then(j => { CLIPS = j; }).catch(() => {});
+const KA = new Audio(); let kaRes = null;
+const STILL = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+function kaFreigeben() { try { KA.src = STILL; KA.play().catch(() => {}); } catch (e) {} }
+function sprich(text, opt) {
+  const f = CLIPS[text];
+  if (!f) return window.Ton && Ton.supported ? Ton.speak(text, opt) : Promise.resolve();
+  return new Promise(res => {
+    const fertig = () => { KA.onended = KA.onerror = null; kaRes = null; res(); };
+    kaRes = fertig; KA.onended = fertig; KA.onerror = fertig;
+    KA.src = "stimme/" + f;
+    KA.play().catch(fertig);
+  });
+}
+function sprichStop() { try { KA.pause(); } catch (e) {} if (kaRes) kaRes(); if (window.Ton) Ton.stop(); }
 const todaysMed = () => meditationDesTages(iso(new Date()));
 
 function renderVoices() {
@@ -468,7 +485,7 @@ async function medRun(m, tok) {
     for (;;) {
       if (!await waitUntil(() => !P.paused, tok)) return;
       const pc = P.pauses, t0 = performance.now();
-      await Ton.speak(it[i].text, {lang: "de-DE", rate: R, voice: V});
+      await sprich(it[i].text, {lang: "de-DE", rate: R, voice: V});
       if (tok !== P.tok) return;
       if (P.pauses === pc) { const s = (performance.now() - t0) / 1000; if (s > 0.6) P.cps = P.cps * 0.7 + (it[i].text.length / s) * 0.3; break; }
     }
@@ -489,8 +506,8 @@ async function medRun(m, tok) {
   medEnd(true);
 }
 function medStart(m) {
-  if (!window.Ton || !Ton.supported) { alertBox("Dieser Browser kann nicht vorlesen. Öffne die Seite in Safari oder Chrome."); return; }
-  audio(); wake(true);
+  if (!Object.keys(CLIPS).length && (!window.Ton || !Ton.supported)) { alertBox("Dieser Browser kann nicht vorlesen. Öffne die Seite in Safari oder Chrome."); return; }
+  audio(); wake(true); kaFreigeben();
   P.tok++; P.on = true; P.m = m; P.paused = false; P.pauses = 0; P.acc = 0; P.since = performance.now();
   P.target = (+cfg("dauer") || 5) * 60; P.cps = +settings.cps || 13 * rate();
   $("pIc").textContent = m.i; $("pTitle").textContent = m.t; $("pSay").textContent = "";
@@ -506,13 +523,13 @@ function medTick() {
 }
 function medPause() {
   if (!P.on) return;
-  if (!P.paused) { P.acc = elapsed(); P.paused = true; P.pauses++; Ton.stop(); $("pPause").textContent = "▶ Weiter"; $("player").classList.add("paused"); }
+  if (!P.paused) { P.acc = elapsed(); P.paused = true; P.pauses++; sprichStop(); $("pPause").textContent = "▶ Weiter"; $("player").classList.add("paused"); }
   else { P.since = performance.now(); P.paused = false; $("pPause").textContent = "❚❚ Pause"; $("player").classList.remove("paused"); }
 }
 function medEnd(fertig) {
   if (!P.on) return;
   const sek = Math.round(elapsed()), m = P.m;
-  P.on = false; P.tok++; Ton.stop(); wake(false);
+  P.on = false; P.tok++; sprichStop(); wake(false);
   if (fertig) bell(m.leise);
   $("player").hidden = true; document.body.style.overflow = "";
   // Gemessenes Sprechtempo merken, dann passt die Länge beim nächsten Mal schon von Anfang an
