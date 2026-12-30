@@ -3,9 +3,9 @@ name: Trainer veröffentlichen (Lesetraining und Schachtraining)
 on:
   push:
     branches: [main]
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", "supplement/**", ".github/workflows/speedreading-pages.yml"]
   pull_request:
-    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", ".github/workflows/speedreading-pages.yml"]
+    paths: ["speedreading-trainer/**", "schach-trainer/**", "gevt-wissen/**", "goetterquiz/**", "wortwuerfel/**", "vestaboard/**", "flugradar/**", "poker/**", "spiele/**", "iqtest/**", "pfeile/**", "wimmelbild/**", "krimi/**", "lernen/**", "flipper/**", "hund/**", "huberman/**", "gesundheit/**", "schritte/**", "entspannung/**", "bewegung/**", "essenz/**", "fuenfminuten/**", "geschichte/**", "rueckblick/**", "gewohnheiten/**", "weltkarte/**", "buecher/**", "klavier/**", "sprachen/**", "portal/**", "supplement/**", ".github/workflows/speedreading-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -124,6 +124,9 @@ jobs:
       - name: Klavier testen und bauen
         working-directory: klavier
         run: node --test test/*.test.mjs && node build.mjs && node -e "const s=require('fs').readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}console.log('ok',m.length)"
+      - name: Supplement-Plan testen und bauen
+        working-directory: supplement
+        run: node --test test/*.test.mjs && node build.mjs && node -e "const fs=require('fs');const s=fs.readFileSync('dist/index.html','utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/g);for(const b of m){new Function(b.replace(/<\/?script>/g,''))}for(const f of ['dist/regeln.js','dist/logik.js'])new Function(fs.readFileSync(f,'utf8'));console.log('ok',m.length)"
       - name: Build Sprachen
         working-directory: sprachen
         run: node build.mjs
@@ -162,6 +165,7 @@ jobs:
           cp -r buecher/dist site/buecher
           cp -r klavier/dist site/klavier
           cp -r sprachen/dist site/sprachen
+          cp -r supplement/dist site/supplement
           cp site/lesen/config.js site/schach/config.js
           cp portal/index.html site/index.html
           cp -r portal/bild site/bild
@@ -175,7 +179,8 @@ jobs:
         run: |
           cp portal/fehler.js site/fehler.js
           sed -i "s|src=\"fehler.js\"|src=\"fehler.js?v=${GITHUB_SHA::7}\"|" site/index.html
-          find site -mindepth 2 -name index.html ! -path site/portal/index.html | while read -r f; do
+          # Supplement-Plan bleibt ohne Fehler-Knopf: Gesundheitsdaten, die Seite darf nichts senden (Content-Security-Policy connect-src 'none').
+          find site -mindepth 2 -name index.html ! -path site/portal/index.html ! -path site/supplement/index.html | while read -r f; do
             d=$(dirname "${f#site/}"); up=$(echo "$d" | sed 's|[^/]*|..|g')
             tag="<script src=\"$up/fehler.js?v=${GITHUB_SHA::7}\" charset=\"utf-8\" defer></script>"
             if grep -q '</body>' "$f"; then TAG="$tag" perl -0pi -e 's|</body>(?![\s\S]*</body>)|$ENV{TAG}\n</body>|' "$f"; else echo "$tag" >> "$f"; fi

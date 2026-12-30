@@ -25,3 +25,9 @@ pfeile/dist/
 wimmelbild/dist/
 krimi/dist/
 bewegung/dist/
+
+# Supplement-Plan: private Importdateien (Gesundheitsdaten) nie einchecken
+supplement/dist/
+supplement/private/
+supplement-plan*.json
+supplement-antworten*.json

@@ -1,0 +1,12 @@
+{
+  "name": "Supplement-Plan",
+  "short_name": "Supplements",
+  "description": "Wochenplan für Nahrungsergänzung, nur auf deinem Gerät gespeichert.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#fffaf0",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
