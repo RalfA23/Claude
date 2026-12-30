@@ -217,6 +217,8 @@ var COURSES = [
   {id: "spiele", icon: "🕹️", title: "Spiele", img: "bild/spiele.jpg", text: "Hundeleben in 3D, Krimi, Finde es, Flipper, Götterquiz, Poker, Wortwürfel, Denktest, Pfeile und Vestaboard zum Abschalten.", href: "spiele/"},
   // Gesundheit (gesundheit/) bündelt die Huberman-Checkliste (huberman/, Häkchen unter huberman/tag.<datum>), Training, Wissen, Bewegungsanalyse und Schrittweise um die Welt. Die Kachel zeigt den heutigen Huberman-Stand.
   {id: "gesundheit", icon: "🫀", title: "Gesundheit", img: "bild/gesundheit.jpg", text: "Huberman-Checkliste, Training mit dem 12-Wochen-Plan, Schrittweise um die Welt und dein Wissen zu Schlaf, Licht, Bewegung und Ernährung.", href: "gesundheit/"},
+  // Tägliche Quest (gesundheit/quest/, Arise-artig): eigene Kachel auf der Startseite, die Kachel Gesundheit enthält sie ebenfalls.
+  {id: "quest", icon: "⚡", title: "Tägliche Quest", img: "bild/quest.jpg", text: "Jeden Tag drei Aufgaben, XP, Stufen und Ränge von E bis S. Das Ziel wächst mit dir.", href: "gesundheit/quest/"},
   // Entspannung (entspannung/): Boxatmung und gesprochene Meditationen. Die Kachel zeigt den heutigen Stand (schach_docs, Pfade entspannung/tag.<datum>).
   {id: "entspannung", icon: "🧘", title: "Entspannung", img: "bild/meditation.jpg", text: "Boxatmung im Quadrat und gesprochene Meditationen von 3 bis 10 Minuten. Jeden Tag eine Meditation des Tages.", href: "entspannung/"},
   // Gewohnheiten (gewohnheiten/): jeden Tag ein Punkt, Monats- und Jahresraster (schach_docs gewohnheiten/liste, gewohnheiten/jahr.<jahr>). Darf jedes Konto nutzen.
@@ -325,7 +327,7 @@ var GEVT = {id: "gevt", icon: "🥋", img: "gewohnheiten/bild/vt.jpg", title: "V
   function lkey() { return "portal-dash-" + user.id; }
   // Feste Reihenfolge der Startseite. Was hier steht und für das Konto sichtbar ist, taucht immer auf (auch wenn ein altes Layout es nicht kennt),
   // außer das Konto hat die Kachel selbst ausgeblendet. Neue Bereiche hier eintragen.
-  var DEFAULT_ORDER = ["hinweis", "heute", "kurs:lernen", "kurs:spiele", "kurs:gesundheit", "kurs:entspannung", "kurs:gewohnheiten", "kurs:weltkarte", "kurs:flugradar", "todo", "notiz", "kurs:gevt", "kurs:betterme", "kurs:neustart"];
+  var DEFAULT_ORDER = ["hinweis", "heute", "kurs:lernen", "kurs:spiele", "kurs:gesundheit", "kurs:quest", "kurs:entspannung", "kurs:gewohnheiten", "kurs:weltkarte", "kurs:flugradar", "todo", "notiz", "kurs:gevt", "kurs:betterme", "kurs:neustart"];
   function defaultLayout() {
     var t = DEFAULT_ORDER.filter(function (k) { return typeOf(k); }).map(function (k) { return {type: k}; });
     return {v: 2, ts: 0, tiles: t.map(newTile)};
