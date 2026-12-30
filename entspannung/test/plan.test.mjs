@@ -41,3 +41,14 @@ test("Meditation des Tages wechselt täglich und ist je Datum fest", () => {
   const woche = new Set(["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31"].map(d => meditationDesTages(d).id));
   assert.equal(woche.size, 6);
 });
+
+test("jede Aufnahme in clips.json gibt es als Datei und gehört zu einem Satz einer Meditation", async () => {
+  const { existsSync } = await import("node:fs");
+  const clips = JSON.parse(readFileSync(new URL("../public/stimme/clips.json", import.meta.url), "utf8"));
+  const saetze = new Set();
+  for (const m of MEDITATIONEN) for (const b of [m.intro, ...m.core.map(c => c.x), m.outro]) b.forEach(s => s !== "~" && saetze.add(s));
+  for (const [text, datei] of Object.entries(clips)) {
+    assert.ok(saetze.has(text), "Text nicht mehr in den Meditationen: " + text);
+    assert.ok(existsSync(new URL("../public/stimme/" + datei, import.meta.url)), datei);
+  }
+});
