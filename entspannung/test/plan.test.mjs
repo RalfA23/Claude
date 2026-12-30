@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../src/meditationen.js", import.meta.url), "utf8");
 const { MEDITATIONEN, planMeditation, meditationDesTages } = new Function(src + ";return {MEDITATIONEN, planMeditation, meditationDesTages}")();
 
-test("sechs Meditationen mit eindeutigen Kennungen", () => {
-  assert.equal(MEDITATIONEN.length, 6);
-  assert.equal(new Set(MEDITATIONEN.map(m => m.id)).size, 6);
+test("fünf Meditationen mit eindeutigen Kennungen", () => {
+  assert.equal(MEDITATIONEN.length, 5);
+  assert.equal(new Set(MEDITATIONEN.map(m => m.id)).size, 5);
   for (const m of MEDITATIONEN) assert.ok(m.intro.length && m.outro.length && m.core.length >= 6, m.id);
 });
 
@@ -39,7 +39,7 @@ test("Meditation des Tages wechselt täglich und ist je Datum fest", () => {
   assert.notEqual(a.id, b.id);
   assert.equal(meditationDesTages("2026-10-26").id, a.id);
   const woche = new Set(["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31"].map(d => meditationDesTages(d).id));
-  assert.equal(woche.size, 6);
+  assert.equal(woche.size, 5);
 });
 
 test("jede Aufnahme in clips.json gibt es als Datei und gehört zu einem Satz einer Meditation", async () => {
