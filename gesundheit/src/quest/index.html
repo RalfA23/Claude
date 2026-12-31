@@ -74,6 +74,8 @@ a{color:var(--acc)}
 .lvlup p{margin:8px 0}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.lvlup{animation:none}.xpbar div,.ue .bar div{transition:none}}
+.korr{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--muted);font:700 .85rem var(--body);min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.korr[aria-pressed="true"]{color:var(--acc)}
 .hinweis{margin-top:18px;color:var(--muted);font-size:.85rem;max-width:62ch}
 </style>
 </head>
@@ -99,6 +101,7 @@ a{color:var(--acc)}
     <h2>Quest-Info</h2>
     <p class="dat" id="dat"></p>
     <div id="ueb"></div>
+    <button type="button" class="korr" id="korr" aria-pressed="false">Korrigieren</button>
     <div class="neben"><label><input type="checkbox" id="neben"><span id="nebenTxt"></span></label><small>+10 XP</small></div>
     <div id="lohn" class="lohn"></div>
     <div id="fertig" class="fertig" hidden></div>
@@ -124,7 +127,7 @@ a{color:var(--acc)}
 "use strict";
 const $ = id => document.getElementById(id);
 const P_T = "gesundheit/qu.t.", P_E = "gesundheit/qu.einst";
-let tage = {}, einst = {schwer: "normal"}, heute = QU.iso(new Date()), trainingHeute = false;
+let korr = false, tage = {}, einst = {schwer: "normal"}, heute = QU.iso(new Date()), trainingHeute = false;
 
 Konto.onState(s => { const el = $("store"); el.dataset.state = s; el.textContent = s === "db" ? "Im Konto gespeichert" : "Gerade nur auf diesem Gerät gespeichert"; });
 
@@ -146,8 +149,9 @@ function render() {
     const n = Math.min(e.z[u.id] || 0, e.ziel), ok = n >= e.ziel;
     return '<div class="ue' + (ok ? " ok" : "") + '"><div class="name">' + u.ic + " " + u.n + "<small>" + u.tipp + '</small></div><div class="zahl num' + (ok ? " ok" : "") + '">' + n + " / " + e.ziel + '</div>' +
       '<div class="bar"><div style="width:' + Math.round(n / e.ziel * 100) + '%"></div></div>' +
-      '<div class="plus" data-u="' + u.id + '"><button class="minus" data-d="0" aria-label="Auf null setzen">0</button><button class="minus" data-d="-5" aria-label="Fünf weniger">−5</button><button class="minus" data-d="-1" aria-label="Eins weniger">−1</button><button data-d="1">+1</button><button data-d="5">+5</button><button data-d="10">+10</button><button class="voll" data-d="all">Alles</button></div></div>';
+      '<div class="plus" data-u="' + u.id + '">' + (korr ? '<button class="minus" data-d="0" aria-label="Auf null setzen">0</button><button class="minus" data-d="-5" aria-label="Fünf weniger">−5</button><button class="minus" data-d="-1" aria-label="Eins weniger">−1</button>' : '') + '<button data-d="1">+1</button><button data-d="5">+5</button><button data-d="10">+10</button><button class="voll" data-d="all">Alles</button></div></div>';
   }).join("");
+  $("korr").setAttribute("aria-pressed", String(korr)); $("korr").textContent = korr ? "Korrigieren beenden" : "Korrigieren";
   $("nebenTxt").textContent = "Nebenquest: " + QU.nebenAufgabe(heute); $("neben").checked = !!e.neben;
   $("lohn").hidden = e.fertig; $("lohn").textContent = "Belohnung: " + QU.questXp(s.lv) + " XP und mehr";
   const f = $("fertig"); f.hidden = !e.fertig;
@@ -191,6 +195,7 @@ $("ueb").onclick = ev => {
   if (e.fertig) { speichern(e); render(); return; }
   speichern(e); pruefeFertig(e); render();
 };
+$("korr").onclick = () => { korr = !korr; render(); };
 $("neben").onchange = ev => {
   const e = eintragHeute(), an = ev.target.checked;
   if (e.fertig && an !== !!e.neben) {
