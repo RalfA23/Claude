@@ -57,17 +57,79 @@ test("Abschließen: Grundlohn, Serienbonus, Nebenquest, Training", () => {
   assert.deepEqual(b.bonus.map(x => x[0]), ["Quest", "Serie 2 Tage", "Nebenquest", "Training heute"]);
 });
 
-test("Wochenboss kommt beim fünften erledigten Tag der Woche (Montag bis Sonntag)", () => {
+test("Tor der Woche: nur offen, wenn Quest-Tage und Workout-Tage reichen, und nicht doppelt bezahlt", () => {
   assert.equal(QU.montag("2026-12-30"), "2026-12-28");
   assert.equal(QU.montag("2026-12-27"), "2026-12-21");
   const tage = {};
-  for (const d of ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"]) tage[d] = {fertig: true, xp: 1};
-  const e = QU.neuerTag("2027-01-01", 1, "normal");
-  const a = QU.abschliessen(e, tage, {});
-  assert.ok(a.bonus.some(x => x[0].startsWith("Wochenboss")));
-  const e2 = QU.neuerTag("2027-01-03", 1, "normal");
-  tage["2027-01-01"] = {fertig: true, xp: 1};
-  assert.ok(!QU.abschliessen(e2, tage, {}).bonus.some(x => x[0].startsWith("Wochenboss")));
+  for (const d of ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]) tage[d] = {fertig: true, xp: 1, datum: d};
+  const ohne = QU.tor("2027-01-01", tage, {}, new Set(), 1);
+  assert.equal(ohne.offen, false);
+  assert.equal(ohne.tageIst, 5);
+  const mit = QU.tor("2027-01-01", tage, {}, new Set(["2026-12-30"]), 1);
+  assert.equal(mit.offen, true);
+  assert.equal(mit.xp, 100);
+  assert.equal(QU.tor("2027-01-01", tage, {"2026-12-28": {xp: 100}}, new Set(["2026-12-30"]), 1).offen, false);
+  /* Alter Stand: Wochenboss steckt schon im Tageseintrag, dann kein zweites Mal. */
+  const alt = Object.assign({}, tage, {"2027-01-01": {fertig: true, xp: 142, bonus: [["Quest", 42], ["Wochenboss besiegt", 100]]}});
+  assert.equal(QU.tor("2027-01-01", alt, {}, new Set(["2026-12-30"]), 1).offen, false);
+  assert.equal(QU.tor("2027-01-01", alt, {}, new Set(["2026-12-30"]), 1).bezahlt, true);
+});
+
+test("Tor wird mit dem Rang schwerer und lohnender", () => {
+  assert.equal(QU.torDef(1).rang, "E");
+  assert.equal(QU.torDef(40).rang, "S");
+  assert.ok(QU.torDef(40).training > QU.torDef(1).training);
+  assert.ok(QU.torDef(40).xp > QU.torDef(1).xp);
+});
+
+test("Gesamt-XP zählt Tageseinträge und bezahlte Tore", () => {
+  assert.equal(QU.gesamtXp({a: {xp: 40}, b: {xp: 2}}, {w: {xp: 100}}), 142);
+  assert.equal(QU.gesamtXp({a: {xp: 40}}), 40);
+});
+
+test("Werte wachsen mit dem, was du getan hast", () => {
+  const tage = {a: {fertig: true, z: {pu: 10, su: 10, sq: 10}}};
+  const w = QU.werte(tage, {}, new Set(["2026-12-30"]));
+  assert.deepEqual(w.map(x => x.k), ["str", "aus", "dis"]);
+  assert.equal(w[0].punkte, 20);
+  assert.equal(w[1].punkte, 30);
+  assert.equal(w[2].punkte, 10);
+  assert.ok(w.every(x => x.lv >= 1 && x.anteil >= 0 && x.anteil < 1));
+});
+
+test("Kopf-Aufgabe ist pro Tag stabil und Teil des Abschlusses", () => {
+  assert.equal(QU.kopfAufgabe("2026-12-31"), QU.kopfAufgabe("2026-12-31"));
+  const e = QU.neuerTag("2026-12-31", 1, "normal"); e.kopf = true; e.neben = true;
+  assert.equal(QU.abschliessen(e, {}, {}).xp, 42 + 10 + 10);
+});
+
+test("Verpasster Tag kostet XP, aber keine Stufe; Strafzone wächst mit den Fehltagen", () => {
+  const tage = {"2026-12-27": {datum: "2026-12-27", fertig: true, xp: 150}};
+  /* 150 XP = Stufe 2 mit 50 Rest; zwei verpasste Tage kosten 25 + 25 und enden nicht unter dem Stufenanfang (100). */
+  assert.equal(QU.gesamtXp(tage, {}, "2026-12-28"), 150);
+  assert.equal(QU.gesamtXp(tage, {}, "2026-12-29"), 125);
+  assert.equal(QU.gesamtXp(tage, {}, "2026-12-30"), 100);
+  assert.equal(QU.gesamtXp(tage, {}, "2026-12-31"), 100);
+  const v = QU.verlauf(tage, {}, "2026-12-31");
+  assert.deepEqual(v.strafen, ["2026-12-28", "2026-12-29", "2026-12-30"]);
+  assert.equal(v.run, 3);
+  assert.equal(v.verloren, 50);
+  assert.equal(QU.strafeFuer(tage, {}, "2026-12-28"), 0);
+  assert.equal(QU.strafeFuer(tage, {}, "2026-12-29"), 10);
+  assert.equal(QU.strafeFuer(tage, {}, "2026-12-31"), 30);
+  assert.equal(QU.strafeFuer(tage, {}, "2027-01-10"), 40);
+  assert.equal(QU.verlauf({}, {}, "2026-12-31").xp, 0);
+  /* Ohne Verlauf (vor dem ersten Eintrag) gibt es nie einen Abzug. */
+  assert.equal(QU.strafeFuer({}, {}, "2026-12-31"), 0);
+});
+
+test("Mit Strafzone zählt die Quest erst, wenn auch die Burpees gemacht sind", () => {
+  const e = QU.neuerTag("2026-12-31", 1, "normal", 20);
+  e.z = {pu: 10, su: 10, sq: 10, bu: 19};
+  assert.equal(QU.geschafft(e), false);
+  e.z.bu = 20;
+  assert.equal(QU.geschafft(e), true);
+  assert.equal(QU.geschafft(QU.neuerTag("2026-12-31", 1, "normal", 0)), false);
 });
 
 test("Nebenquest ist pro Tag stabil", () => {
