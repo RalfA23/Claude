@@ -11,6 +11,11 @@
     "20 Minuten spazieren gehen", "Zwei Liter Wasser trinken", "10 Minuten dehnen", "Treppe statt Aufzug",
     "Kalt duschen", "10 Minuten ohne Handy draußen", "Eine Minute Plank", "Früh ins Bett, vor 22:30 Uhr"
   ];
+  /* Zweite Nebenquest für den Kopf: kleine Aufgaben, die dich besser machen, alle ohne Geräte. */
+  const KOPF = [
+    "10 Minuten lesen", "Drei Dinge aufschreiben, für die du dankbar bist", "5 Minuten Boxatmung oder Meditation", "Eine Sache erledigen, die du aufschiebst",
+    "10 neue Vokabeln oder ein Kapitel lernen", "Den Tag für morgen planen, drei Hauptaufgaben", "15 Minuten ohne Handy und Ablenkung arbeiten", "Jemandem etwas Nettes sagen oder schreiben"
+  ];
   const RAENGE = [
     {r: "E", ab: 1, t: "Anfänger", farbe: "#8a9aa3"}, {r: "D", ab: 5, t: "Kämpfer", farbe: "#4fb6e8"},
     {r: "C", ab: 10, t: "Jäger", farbe: "#3ec98d"}, {r: "B", ab: 18, t: "Elite", farbe: "#e8c24f"},
@@ -51,14 +56,87 @@
     const seed = Number(datum.replace(/-/g, "")) || 0;
     return NEBEN[seed % NEBEN.length];
   }
-  function neuerTag(datum, lv, schwer) {
-    return {datum, ziel: ziel(lv, schwer), z: {pu: 0, su: 0, sq: 0}, neben: false, fertig: false, xp: 0, bonus: []};
+  function kopfAufgabe(datum) {
+    const seed = Number(datum.replace(/-/g, "")) || 0;
+    return KOPF[(seed * 7 + 3) % KOPF.length];
   }
-  const geschafft = e => !!e && UEBUNGEN.every(u => (e.z[u.id] || 0) >= e.ziel);
-  const anteil = e => { if (!e) return 0; const s = UEBUNGEN.reduce((a, u) => a + Math.min(e.z[u.id] || 0, e.ziel), 0); return s / (e.ziel * UEBUNGEN.length); };
+  function neuerTag(datum, lv, schwer, strafe) {
+    const e = {datum, ziel: ziel(lv, schwer), z: {pu: 0, su: 0, sq: 0}, neben: false, kopf: false, fertig: false, xp: 0, bonus: []};
+    if (strafe > 0) { e.strafe = strafe; e.z.bu = 0; }
+    return e;
+  }
+  /* Strafzone: Wer gestern die Quest verpasst hat, muss heute zusätzlich Burpees machen, sonst zählt die Quest nicht. */
+  const STRAFE = {xp: 25, burpees: 10, burpeesMax: 40};
+  const geschafft = e => !!e && UEBUNGEN.every(u => (e.z[u.id] || 0) >= e.ziel) && (!e.strafe || (e.z.bu || 0) >= e.strafe);
+  const anteil = e => {
+    if (!e) return 0;
+    let s = UEBUNGEN.reduce((a, u) => a + Math.min(e.z[u.id] || 0, e.ziel), 0), g = e.ziel * UEBUNGEN.length;
+    if (e.strafe) { s += Math.min(e.z.bu || 0, e.strafe); g += e.strafe; }
+    return s / g;
+  };
 
-  /* Gesamt-XP aus allen Tageseinträgen. */
-  const gesamtXp = tage => Object.values(tage).reduce((a, e) => a + (e.xp || 0), 0);
+  /* Verlauf von Tag eins bis heute, Tag für Tag: XP der Tageseinträge und bezahlten Tore, dazu der Abzug für jeden
+     verpassten Tag (die Quest wurde nicht geschafft). Der Abzug kann keine Stufe kosten, er endet am Anfang der
+     aktuellen Stufe. Ohne heute gibt es keine Abzüge. Liefert xp, die verpassten Tage und die Zahl der Fehltage
+     direkt vor heute (daraus ergibt sich die Strafzone). */
+  function verlauf(tage, tore, heute) {
+    const daten = Object.keys(tage).sort();
+    if (!heute) return {xp: Object.values(tage).reduce((a, e) => a + (e.xp || 0), 0) + Object.values(tore || {}).reduce((a, t) => a + (t.xp || 0), 0), strafen: [], run: 0, verloren: 0};
+    const torTag = {};
+    for (const [k, t] of Object.entries(tore || {})) { const d = t.datum || k; (torTag[d] = torTag[d] || []).push(t.xp || 0); }
+    const alle = daten.concat(Object.keys(torTag)).sort();
+    if (!alle.length) return {xp: 0, strafen: [], run: 0, verloren: 0};
+    const start = alle[0], ende = [alle[alle.length - 1], heute || ""].sort().pop();
+    let xp = 0, verloren = 0; const strafen = [];
+    for (let d = start; d <= ende; d = addDays(d, 1)) {
+      if (tage[d]) xp += tage[d].xp || 0;
+      for (const v of torTag[d] || []) xp += v;
+      if (heute && d < heute && d >= daten[0] && !(tage[d] && tage[d].fertig)) {
+        const boden = xp - stufeAus(xp).rest, neu = Math.max(boden, xp - STRAFE.xp);
+        verloren += xp - neu; xp = neu; strafen.push(d);
+      }
+    }
+    let run = 0;
+    if (heute) for (let d = addDays(heute, -1); d >= daten[0] && !(tage[d] && tage[d].fertig); d = addDays(d, -1)) run++;
+    return {xp, strafen, run, verloren};
+  }
+  const gesamtXp = (tage, tore, heute) => verlauf(tage, tore, heute).xp;
+  const strafeFuer = (tage, tore, heute) => { const r = verlauf(tage, tore, heute).run; return r > 0 ? Math.min(STRAFE.burpeesMax, STRAFE.burpees * Math.min(4, r)) : 0; };
+
+  /* Tor der Woche (Dungeon mit Boss): 5 Quest-Tage und mehrere Workout-Tage (geführte Workouts ohne Geräte, jeder Tag mit
+     mindestens einem Eintrag unter gesundheit/wo.e.<datum>-<zeit> zählt einmal). Rang und Belohnung wachsen mit dem Spielerrang. */
+  const TOR_NAMEN = ["Das Tor des Anfängers", "Das Tor der Kämpfer", "Das Tor der Jäger", "Das Tor der Elite", "Das Tor der Meister", "Das Tor des Monarchen"];
+  const TOR_TRAINING = [1, 1, 2, 2, 3, 3];
+  function torDef(lv) {
+    const i = RAENGE.indexOf(RAENGE.filter(x => lv >= x.ab).pop());
+    return {rang: RAENGE[i].r, farbe: RAENGE[i].farbe, name: TOR_NAMEN[i], tage: BONUS.wochenTage, training: TOR_TRAINING[i], xp: BONUS.wochenboss + 25 * i};
+  }
+  /* Schon bezahlt? Entweder ein Tor-Eintrag für die Woche oder (alter Stand) ein Tageseintrag mit „Wochenboss“-Bonus. */
+  function torBezahlt(tage, tore, mo) {
+    if (tore && tore[mo]) return true;
+    for (let i = 0; i < 7; i++) { const e = tage[addDays(mo, i)]; if (e && (e.bonus || []).some(b => String(b[0]).startsWith("Wochenboss"))) return true; }
+    return false;
+  }
+  const trainingstageInWoche = (trainingTage, heute) => { const m = montag(heute); let n = 0; for (let i = 0; i < 7; i++) if (trainingTage.has(addDays(m, i))) n++; return n; };
+  function tor(heute, tage, tore, trainingTage, lv) {
+    const mo = montag(heute), d = torDef(lv);
+    const bezahlt = torBezahlt(tage, tore, mo);
+    const tageIst = tageInWoche(tage, heute), trIst = trainingstageInWoche(trainingTage, heute);
+    return Object.assign({}, d, {montag: mo, tageIst, trIst, bezahlt, offen: !bezahlt && tageIst >= d.tage && trIst >= d.training});
+  }
+
+  /* Werte aus dem, was du tatsächlich getan hast. Nur Anzeige, geben kein XP. */
+  const WERTE = [
+    {k: "str", t: "Stärke", farbe: "#ff7a45", info: "Liegestütze und Kniebeugen"},
+    {k: "aus", t: "Ausdauer", farbe: "#3ec98d", info: "Sit-ups und Workout-Tage"},
+    {k: "dis", t: "Disziplin", farbe: "#8f7bf0", info: "Quest-Tage und Tore"}
+  ];
+  function werte(tage, tore, trainingTage) {
+    let pu = 0, su = 0, sq = 0, fertig = 0;
+    for (const e of Object.values(tage)) { pu += (e.z && e.z.pu) || 0; su += (e.z && e.z.su) || 0; sq += (e.z && e.z.sq) || 0; if (e.fertig) fertig++; }
+    const pkt = {str: pu + sq, aus: su + 20 * trainingTage.size, dis: 10 * fertig + 40 * Object.keys(tore || {}).length};
+    return WERTE.map(w => { const p = pkt[w.k], lv = Math.floor(Math.sqrt(p / 15)) + 1, von = 15 * (lv - 1) * (lv - 1), bis = 15 * lv * lv; return Object.assign({}, w, {punkte: p, lv, anteil: (p - von) / (bis - von)}); });
+  }
 
   /* Serie: aufeinanderfolgende erledigte Tage bis heute. Ist heute noch offen, zählt sie bis gestern. */
   function serie(tage, heute) {
@@ -70,7 +148,8 @@
 
   /* Eintrag abschließen: XP berechnen (Quest, Serie, Nebenquest, Training, Wochenboss). Gibt die Boni als Liste zurück. */
   function abschliessen(e, tage, opt) {
-    const lvVorher = stufeAus(gesamtXp(tage) - (e.xp || 0)).lv;
+    const ohne = Object.assign({}, tage); delete ohne[e.datum];
+    const lvVorher = stufeAus(gesamtXp(ohne, opt && opt.tore, e.datum)).lv;
     const bonus = [], heute = e.datum;
     let xp = questXp(lvVorher);
     bonus.push(["Quest", xp]);
@@ -78,13 +157,14 @@
     const s = serie(kopie, heute);
     if (s > 1) { const b = Math.min(BONUS.serieMax, BONUS.serieProTag * (s - 1)); xp += b; bonus.push(["Serie " + s + " Tage", b]); }
     if (e.neben) { xp += BONUS.neben; bonus.push(["Nebenquest", BONUS.neben]); }
+    if (e.kopf) { xp += BONUS.neben; bonus.push(["Kopf-Quest", BONUS.neben]); }
     if (opt && opt.training) { xp += BONUS.training; bonus.push(["Training heute", BONUS.training]); }
-    if (tageInWoche(kopie, heute) === BONUS.wochenTage) { xp += BONUS.wochenboss; bonus.push(["Wochenboss besiegt", BONUS.wochenboss]); }
+    e.train = !!(opt && opt.training);
     return {xp, bonus};
   }
 
   /* Nebenquest nachträglich abhaken, nachdem die Quest schon fertig ist: einmalig +10. */
-  const api = {UEBUNGEN, NEBEN, RAENGE, SCHWER, BONUS, HOECHST, iso, parse, addDays, montag, bedarf, stufeAus, rang, ziel, questXp, nebenAufgabe, neuerTag, geschafft, anteil, gesamtXp, serie, tageInWoche, abschliessen};
+  const api = {UEBUNGEN, NEBEN, KOPF, kopfAufgabe, RAENGE, SCHWER, BONUS, HOECHST, iso, parse, addDays, montag, bedarf, stufeAus, rang, ziel, questXp, nebenAufgabe, neuerTag, geschafft, anteil, gesamtXp, verlauf, strafeFuer, STRAFE, serie, tageInWoche, abschliessen, torDef, torBezahlt, trainingstageInWoche, tor, werte, WERTE};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.QU = api;
 })(typeof window !== "undefined" ? window : globalThis);

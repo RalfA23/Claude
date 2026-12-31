@@ -76,6 +76,33 @@ a{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){.lvlup{animation:none}.xpbar div,.ue .bar div{transition:none}}
 .korr{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--muted);font:700 .85rem var(--body);min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline}
 .korr[aria-pressed="true"]{color:var(--acc)}
+.strafe{margin-top:14px;border:1px solid #ff5f6d;background:rgba(255,95,109,.1);color:#ffb3ba;border-radius:14px;padding:12px 14px;font-size:.92rem}
+.strafe b{color:#ff8791}
+.ue.strafzone .name{color:#ff8791}
+.ue.strafzone .bar div{background:#ff5f6d}
+.ue.strafzone.ok .bar div{background:var(--ok)}
+.tor{margin-top:14px;background:var(--surface);border:1px solid var(--tc,var(--line));border-radius:14px;padding:12px 14px;box-shadow:0 0 18px color-mix(in srgb,var(--tc,#000) 25%,transparent)}
+.tor header{display:flex;gap:10px;align-items:center}
+.tor .tr{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid var(--tc);color:var(--tc);display:grid;place-items:center;font:700 1.3rem var(--display)}
+.tor .zl{margin-top:10px;font-size:.9rem}
+.tor .zl .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+.tor .zl .bar div{height:100%;background:var(--tc);transition:width .25s}
+.tor .zl.ok .bar div{background:var(--ok)}
+.tor .done{margin-top:10px;color:var(--ok);font-weight:700}
+.werte{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.wert .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.wert small{color:var(--muted);font-weight:400}
+.wert .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+.wert .bar div{height:100%;background:var(--wc);transition:width .4s}
+.kal{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kal header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kal header button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:700 1.1rem var(--body);cursor:pointer}
+.kal .raster{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
+.kal .raster span{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;font-size:.8rem;color:var(--muted);border:1px solid transparent}
+.kal .raster .kopf{aspect-ratio:auto;font-size:.7rem;font-weight:700}
+.kal .raster .voll{background:var(--ok);color:#04101f;font-weight:700}
+.kal .raster .miss{border-color:#ff5f6d;color:#ff8791}
+.kal .raster .heute{outline:2px solid var(--acc);outline-offset:1px}
 .hinweis{margin-top:18px;color:var(--muted);font-size:.85rem;max-width:62ch}
 </style>
 </head>
@@ -97,19 +124,27 @@ a{color:var(--acc)}
     <div class="st"><b id="sTage">0</b><span>Quests geschafft</span></div>
   </div>
 
+  <div id="strafe" class="strafe" hidden></div>
+
   <section class="panel" aria-label="Heutige Quest">
     <h2>Quest-Info</h2>
     <p class="dat" id="dat"></p>
     <div id="ueb"></div>
     <button type="button" class="korr" id="korr" aria-pressed="false">Korrigieren</button>
     <div class="neben"><label><input type="checkbox" id="neben"><span id="nebenTxt"></span></label><small>+10 XP</small></div>
+    <div class="neben"><label><input type="checkbox" id="kopf"><span id="kopfTxt"></span></label><small>+10 XP</small></div>
     <div id="lohn" class="lohn"></div>
     <div id="fertig" class="fertig" hidden></div>
   </section>
 
-  <section class="boss" aria-label="Wochenboss">
-    <b>Wochenboss</b> <span class="muted" id="bossTxt"></span>
-    <div class="dots" id="bossDots"></div>
+  <section class="tor" id="tor" aria-label="Tor der Woche"></section>
+
+  <section class="werte" id="werte" aria-label="Werte"></section>
+
+  <section class="kal" aria-label="Serienkalender">
+    <header><button id="kalZ" aria-label="Voriger Monat">‹</button><b id="kalT"></b><button id="kalV" aria-label="Nächster Monat">›</button></header>
+    <div class="raster" id="kalR"></div>
+    <p class="muted small" style="margin-top:8px">Grün: Quest geschafft. Rot: verpasst, das kostet XP.</p>
   </section>
 
   <details class="einst"><summary>Schwierigkeit</summary>
@@ -119,7 +154,314 @@ a{color:var(--acc)}
 
   <h2 style="margin-top:22px">Letzte Quests</h2>
   <div class="hist" id="hist"></div>
-  <p class="hinweis">Kein Abzug, wenn du einen Tag auslässt, nur die Serie fängt neu an. Hör auf deinen Körper: Schmerz ist kein Fortschritt. Teile die Wiederholungen auf den Tag auf, so oft du willst.</p>
+  <p class="hinweis">Alles geht ohne Geräte. Verpasst du einen Tag, gehen 25 XP verloren (nie unter den Anfang deiner Stufe), die Serie fängt neu an, und am nächsten Tag kommt eine Strafzone mit Burpees dazu. Hör auf deinen Körper: Schmerz ist kein Fortschritt. Teile die Wiederholungen auf den Tag auf, so oft du willst.</p>
+  <p class="store" id="store"></p>
+</div>
+<div class="ueberlay" id="ov" hidden><div class="lvlup" role="dialog" aria-live="polite"><h2 id="ovT">LEVEL UP!</h2><p id="ovP"></p><button class="btn acc wide" id="ovOk">Weiter</button></div></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const P_T = "gesundheit/qu.t.", P_W = "gesundheit/qu.w.", P_E = "gesundheit/qu.einst";
+let korr = false, tage = {}, tore = {}, trainingTage = new Set(), einst = {schwer: "normal"}, heute = QU.iso(new Date());
+let kalMonat = heute.slice(0, 7);
+
+Konto.onState(s => { const el = $("store"); el.dataset.state = s; el.textContent = s === "db" ? "Im Konto gespeichert" : "Gerade nur auf diesem Gerät gespeichert"; });
+
+const verl = () => QU.verlauf(tage, tore, heute);
+const stand = () => { const xp = verl().xp; return Object.assign({xp}, QU.stufeAus(xp)); };
+const trainingHeute = () => trainingTage.has(heute);
+function eintragHeute() { return tage[heute] || QU.neuerTag(heute, stand().lv, einst.schwer, QU.strafeFuer(tage, tore, heute)); }
+const esc = t => String(t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+
+function renderKalender() {
+  const [y, m] = kalMonat.split("-").map(Number), erster = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+  const ersterWt = (erster.getDay() + 6) % 7, v = verl(), miss = new Set(v.strafen);
+  $("kalT").textContent = erster.toLocaleDateString("de-DE", {month: "long", year: "numeric"});
+  let h = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(t => '<span class="kopf">' + t + "</span>").join("");
+  for (let i = 0; i < ersterWt; i++) h += "<span></span>";
+  for (let d = 1; d <= n; d++) {
+    const ds = kalMonat + "-" + String(d).padStart(2, "0");
+    h += '<span class="' + ((tage[ds] && tage[ds].fertig) ? "voll" : miss.has(ds) ? "miss" : "") + (ds === heute ? " heute" : "") + '">' + d + "</span>";
+  }
+  $("kalR").innerHTML = h;
+}
+
+function render() {
+  const s = stand(), r = QU.rang(s.lv), e = eintragHeute(), v = verl();
+  $("rang").textContent = r.r; $("hero").style.setProperty("--rc", r.farbe); $("rang").style.setProperty("--rc", r.farbe);
+  $("hTitel").textContent = "Stufe " + s.lv + " · " + r.t;
+  $("hSub").textContent = r.naechster ? "Nächster Rang " + r.naechster.r + " ab Stufe " + r.naechster.ab : "Höchster Rang erreicht";
+  $("xpFill").style.width = Math.round(s.rest / s.bedarf * 100) + "%";
+  $("xpTxt").textContent = s.rest + " / " + s.bedarf + " XP, noch " + s.fehlt + " bis Stufe " + (s.lv + 1);
+  $("sSerie").textContent = QU.serie(tage, heute); $("sXp").textContent = s.xp;
+  $("sTage").textContent = Object.values(tage).filter(x => x.fertig).length;
+  const d = QU.parse(heute);
+  $("dat").textContent = d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
+
+  /* Strafzone */
+  const sz = $("strafe");
+  if (v.run > 0 || e.strafe) {
+    sz.hidden = false;
+    sz.innerHTML = "<b>Strafzone.</b> " + (v.run > 0 ? (v.run === 1 ? "Gestern hast du die Quest verpasst" : v.run + " Tage in Folge verpasst") + ", insgesamt " + v.verloren + " XP verloren. " : "") +
+      (e.strafe && !e.fertig ? "Heute kommen " + e.strafe + " Burpees dazu, vorher zählt die Quest nicht." : e.strafe ? "Strafzone geschafft." : "");
+  } else sz.hidden = true;
+
+  const liste = QU.UEBUNGEN.map(u => ({id: u.id, ic: u.ic, n: u.n, tipp: u.tipp, ziel: e.ziel, strafe: false}));
+  if (e.strafe) liste.push({id: "bu", ic: "⚠️", n: "Strafzone: Burpees", tipp: "Aus dem Stand runter, Liegestütze, aufspringen. Leichter: ohne Liegestütze.", ziel: e.strafe, strafe: true});
+  $("ueb").innerHTML = liste.map(u => {
+    const n = Math.min(e.z[u.id] || 0, u.ziel), ok = n >= u.ziel;
+    return '<div class="ue' + (ok ? " ok" : "") + (u.strafe ? " strafzone" : "") + '"><div class="name">' + u.ic + " " + u.n + "<small>" + u.tipp + '</small></div><div class="zahl num' + (ok ? " ok" : "") + '">' + n + " / " + u.ziel + '</div>' +
+      '<div class="bar"><div style="width:' + Math.round(n / u.ziel * 100) + '%"></div></div>' +
+      '<div class="plus" data-u="' + u.id + '" data-z="' + u.ziel + '">' + (korr ? '<button class="minus" data-d="0" aria-label="Auf null setzen">0</button><button class="minus" data-d="-5" aria-label="Fünf weniger">−5</button><button class="minus" data-d="-1" aria-label="Eins weniger">−1</button>' : '') + '<button data-d="1">+1</button><button data-d="5">+5</button><button data-d="10">+10</button><button class="voll" data-d="all">Alles</button></div></div>';
+  }).join("");
+  $("korr").setAttribute("aria-pressed", String(korr)); $("korr").textContent = korr ? "Korrigieren beenden" : "Korrigieren";
+  $("nebenTxt").textContent = "Körper: " + QU.nebenAufgabe(heute); $("neben").checked = !!e.neben;
+  $("kopfTxt").textContent = "Kopf: " + QU.kopfAufgabe(heute); $("kopf").checked = !!e.kopf;
+  $("lohn").hidden = e.fertig; $("lohn").textContent = "Belohnung: " + QU.questXp(s.lv) + " XP und mehr";
+  const f = $("fertig"); f.hidden = !e.fertig;
+  if (e.fertig) f.innerHTML = "Quest geschafft! +" + e.xp + " XP<ul>" + (e.bonus || []).map(b => "<li>" + esc(b[0]) + " <span>+" + b[1] + "</span></li>").join("") + "</ul>";
+
+  /* Tor der Woche */
+  const t = QU.tor(heute, tage, tore, trainingTage, s.lv), te = $("tor");
+  te.style.setProperty("--tc", t.farbe);
+  const zeile = (txt, ist, ziel) => '<div class="zl' + (ist >= ziel ? " ok" : "") + '"><div>' + txt + ' <b class="num">' + Math.min(ist, ziel) + " / " + ziel + '</b></div><div class="bar"><div style="width:' + Math.round(Math.min(ist, ziel) / ziel * 100) + '%"></div></div></div>';
+  te.innerHTML = '<header><div class="tr">' + t.rang + '</div><div><b>' + t.name + '</b><div class="muted small">Diese Woche besiegen: +' + t.xp + ' XP</div></div></header>' +
+    zeile("Quest-Tage", t.tageIst, t.tage) + zeile("Workout-Tage (Körpergewicht)", t.trIst, t.training) +
+    (t.bezahlt ? '<p class="done">Tor geschlossen, Boss besiegt.</p>' : '<p class="muted small" style="margin-top:8px">Ein Workout unter <a href="../workouts/">Workouts</a> zählt als Trainingstag.</p>');
+
+  /* Werte */
+  $("werte").innerHTML = QU.werte(tage, tore, trainingTage).map(w => '<div class="wert" style="--wc:' + w.farbe + '"><div class="top"><span>' + w.t + ' <small>' + w.info + '</small></div><span class="num">Wert ' + w.lv + '</span></div><div class="bar"><div style="width:' + Math.round(w.anteil * 100) + '%"></div></div></div>').join("");
+
+  document.querySelectorAll("#schwerSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (einst.schwer || "normal"))));
+  renderKalender();
+  const liste2 = Object.values(tage).filter(x => x.fertig).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 7);
+  $("hist").innerHTML = liste2.length ? liste2.map(x => "<div><span>" + QU.parse(x.datum).toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "numeric"}) + " · " + x.ziel + " je Übung</span><b>+" + x.xp + " XP</b></div>").join("") : '<p class="muted">Noch keine Quest geschafft. Heute ist ein guter Tag dafür.</p>';
+}
+
+function levelUp(von, nach, ueberschrift) {
+  const rv = QU.rang(von).r, rn = QU.rang(nach).r;
+  $("ovT").textContent = rv !== rn ? "RANG " + rn + "!" : (ueberschrift || "LEVEL UP!");
+  $("ovP").textContent = "Du bist jetzt Stufe " + nach + (rv !== rn ? " und Rang " + rn + " (" + QU.rang(nach).t + ")" : "") + ". Morgen wartet ein höheres Ziel: " + QU.ziel(nach, einst.schwer) + " je Übung.";
+  $("ov").hidden = false; $("ovOk").focus();
+}
+$("ovOk").onclick = () => { $("ov").hidden = true; };
+
+function speichern(e) { tage[e.datum] = e; Konto.put(P_T + e.datum, e); }
+/* Tor bezahlen, sobald beide Bedingungen erfüllt sind (auch wenn das Workout erst nach der Quest kommt). */
+function pruefeTor() {
+  const lvVor = stand().lv, t = QU.tor(heute, tage, tore, trainingTage, lvVor);
+  if (!t.offen) return;
+  tore[t.montag] = {datum: heute, xp: t.xp, rang: t.rang};
+  Konto.put(P_W + t.montag, tore[t.montag]);
+  const lvNach = stand().lv;
+  $("ovT").textContent = "TOR GESCHLOSSEN!"; $("ovP").textContent = t.name + " besiegt: +" + t.xp + " XP."; $("ov").hidden = false; $("ovOk").focus();
+  if (lvNach > lvVor) levelUp(lvVor, lvNach);
+}
+function pruefeFertig(e) {
+  if (e.fertig || !QU.geschafft(e)) return;
+  const lvVor = stand().lv;
+  const a = QU.abschliessen(e, tage, {training: trainingHeute(), tore});
+  e.fertig = true; e.xp = a.xp; e.bonus = a.bonus;
+  speichern(e);
+  const lvNach = stand().lv;
+  if (lvNach > lvVor) levelUp(lvVor, lvNach);
+  pruefeTor();
+}
+$("ueb").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const u = b.parentElement.dataset.u, zl = Number(b.parentElement.dataset.z), e = eintragHeute();
+  const jetzt = e.z[u] || 0;
+  e.z[u] = b.dataset.d === "all" ? zl : b.dataset.d === "0" ? 0 : Math.max(0, Math.min(zl, jetzt + Number(b.dataset.d)));
+  /* Korrektur nach Abschluss: Fällt der Tag unter das Ziel, wird das XP zurückgenommen und beim erneuten Erreichen neu berechnet. */
+  if (e.fertig && !QU.geschafft(e)) { e.fertig = false; e.xp = 0; e.bonus = []; speichern(e); render(); $("store").textContent = "Eingabe korrigiert, XP für heute zurückgenommen."; return; }
+  if (e.fertig) { speichern(e); render(); return; }
+  speichern(e); pruefeFertig(e); render();
+};
+$("korr").onclick = () => { korr = !korr; render(); };
+function nebenHaken(feld, label) {
+  return ev => {
+    const e = eintragHeute(), an = ev.target.checked;
+    if (e.fertig && an !== !!e[feld]) {
+      e[feld] = an;
+      e.bonus = (e.bonus || []).filter(b => b[0] !== label);
+      e.xp += an ? QU.BONUS.neben : -QU.BONUS.neben;
+      if (an) e.bonus.push([label, QU.BONUS.neben]);
+      speichern(e); render(); return;
+    }
+    e[feld] = an; speichern(e);
+  };
+}
+$("neben").onchange = nebenHaken("neben", "Nebenquest");
+$("kopf").onchange = nebenHaken("kopf", "Kopf-Quest");
+$("schwerSeg").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; einst.schwer = b.dataset.v; Konto.put(P_E, einst); render(); };
+const monatVer = n => { const [y, m] = kalMonat.split("-").map(Number), d = new Date(y, m - 1 + n, 1); kalMonat = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); renderKalender(); };
+$("kalZ").onclick = () => monatVer(-1); $("kalV").onclick = () => monatVer(1);
+
+(async () => {
+  const u = await Konto.init();
+  if (!u) $("gate").hidden = false;
+  const docs = await Konto.list("gesundheit/qu.");
+  for (const [p, v] of Object.entries(docs)) {
+    if (p.startsWith(P_T)) tage[p.slice(P_T.length)] = v;
+    else if (p.startsWith(P_W)) tore[p.slice(P_W.length)] = v;
+    else if (p === P_E) einst = Object.assign(einst, v);
+  }
+  /* Workout-Tage: jeder Tag mit mindestens einem Eintrag gesundheit/wo.e.<datum>-<zeit>. */
+  const wo = await Konto.list("gesundheit/wo.e.");
+  for (const p of Object.keys(wo)) trainingTage.add(p.slice("gesundheit/wo.e.".length, "gesundheit/wo.e.".length + 10));
+  /* Hat die Quest schon vor dem Workout geklappt, kommt „Training heute“ nachträglich dazu. */
+  const eh = tage[heute];
+  if (eh && eh.fertig && trainingHeute() && !(eh.bonus || []).some(b => b[0] === "Training heute")) {
+    eh.xp += QU.BONUS.training; (eh.bonus = eh.bonus || []).push(["Training heute", QU.BONUS.training]); speichern(eh);
+  }
+  render();
+  pruefeTor(); render();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../konto.js"></script>
+<script src="logik.js"></script>
+<style>
+/* Immer dunkel, wie ein Spiel-Menü. Eigene Farben, das gemeinsame Stylesheet liefert nur das Gerüst. */
+:root,:root[data-theme]{--bg:#070d18;--surface:#0e1830;--fg:#e8f1ff;--muted:#8fa3c4;--line:#22345c;--acc:#4fb6e8;--acc2:#8f7bf0;--ok:#3ec98d;--gold:#ffd58a;color-scheme:dark}
+body{background:radial-gradient(1200px 500px at 50% -10%,#14285a 0%,var(--bg) 60%) fixed,var(--bg)}
+a{color:var(--acc)}
+.hero{position:relative;border-radius:18px;overflow:hidden;min-height:170px;background:#0b1428 url(../bild/quest.jpg) center/cover;border:1px solid var(--line);margin-top:14px;display:flex;align-items:flex-end}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,.1),rgba(7,13,24,.9))}
+.hero .in{position:relative;padding:14px 16px;width:100%;display:flex;gap:14px;align-items:center}
+.rang{flex:none;width:64px;height:64px;border-radius:14px;border:2px solid var(--rc);color:var(--rc);display:grid;place-items:center;font:700 2rem var(--display);background:rgba(7,13,24,.7);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 55%,transparent)}
+.hero h2{font-size:1.3rem}
+.hero .sub{color:var(--muted);font-size:.9rem}
+.xpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:8px}
+.xpbar div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s;box-shadow:0 0 10px var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.st{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.st b{display:block;font:700 1.25rem var(--display);font-variant-numeric:tabular-nums}
+.st span{font-size:.75rem;color:var(--muted)}
+.panel{margin-top:14px;background:linear-gradient(180deg,rgba(20,40,90,.55),rgba(10,20,45,.8));border:1px solid var(--acc);border-radius:18px;padding:16px;box-shadow:0 0 24px rgba(79,182,232,.18)}
+.panel h2{text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:1rem;color:var(--acc)}
+.panel .dat{text-align:center;color:var(--muted);font-size:.85rem;margin:2px 0 12px}
+.ue{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.ue .name{font-weight:700}
+.ue .name small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.ue .zahl{font:700 1.15rem var(--display);font-variant-numeric:tabular-nums}
+.ue .zahl.ok{color:var(--ok)}
+.ue .bar{grid-column:1/-1;height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.ue .bar div{height:100%;background:var(--acc);transition:width .25s}
+.ue.ok .bar div{background:var(--ok)}
+.ue .plus{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.ue .plus button{flex:1;min-width:56px;font:700 .95rem var(--body);min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--fg);cursor:pointer}
+.ue .plus button:active{background:var(--acc);color:#04101f}
+.ue .plus button.minus{flex:0 0 46px;min-width:46px;color:var(--muted)}
+.ue .plus button.voll{border-color:var(--ok);color:var(--ok)}
+.neben{margin-top:6px;border-top:1px dashed var(--line);padding-top:12px;display:flex;gap:10px;align-items:center}
+.neben label{display:flex;gap:10px;align-items:center;cursor:pointer;flex:1}
+.neben input{width:22px;height:22px;accent-color:var(--acc2)}
+.neben small{color:var(--gold);font-weight:700}
+.lohn{margin-top:12px;text-align:center;border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:10px;font-weight:700;background:rgba(255,213,138,.07)}
+.fertig{margin-top:12px;text-align:center;border:1px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px;font-weight:700;background:rgba(62,201,141,.08)}
+.fertig ul{list-style:none;margin:6px 0 0;padding:0;color:var(--fg);font-weight:400;font-size:.92rem}
+.fertig li span{color:var(--gold);font-weight:700}
+.boss{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.boss .dots{display:flex;gap:6px;margin-top:8px}
+.boss .dots span{flex:1;height:26px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font-size:.72rem;color:var(--muted)}
+.boss .dots span.voll{background:var(--ok);border-color:var(--ok);color:#04101f;font-weight:700}
+.boss .dots span.heute{outline:2px solid var(--acc);outline-offset:1px}
+.einst{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.einst summary{cursor:pointer;font-weight:700}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;min-height:44px;font:700 .9rem var(--body);border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#04101f;border-color:var(--acc)}
+.hist{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.hist div{display:flex;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.9rem}
+.hist b{color:var(--gold)}
+.ueberlay{position:fixed;inset:0;z-index:20;background:rgba(3,7,16,.88);display:grid;place-items:center;padding:20px}
+.lvlup{text-align:center;border:2px solid var(--acc);border-radius:20px;padding:28px 24px;background:var(--surface);box-shadow:0 0 60px rgba(79,182,232,.5);max-width:340px;animation:pop .45s ease-out}
+.lvlup h2{font-size:2.2rem;color:var(--acc);letter-spacing:.08em}
+.lvlup p{margin:8px 0}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvlup{animation:none}.xpbar div,.ue .bar div{transition:none}}
+.korr{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--muted);font:700 .85rem var(--body);min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.korr[aria-pressed="true"]{color:var(--acc)}
+.strafe{margin-top:14px;border:1px solid #ff5f6d;background:rgba(255,95,109,.1);color:#ffb3ba;border-radius:14px;padding:12px 14px;font-size:.92rem}
+.strafe b{color:#ff8791}
+.ue.strafzone .name{color:#ff8791}
+.ue.strafzone .bar div{background:#ff5f6d}
+.ue.strafzone.ok .bar div{background:var(--ok)}
+.tor{margin-top:14px;background:var(--surface);border:1px solid var(--tc,var(--line));border-radius:14px;padding:12px 14px;box-shadow:0 0 18px color-mix(in srgb,var(--tc,#000) 25%,transparent)}
+.tor header{display:flex;gap:10px;align-items:center}
+.tor .tr{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid var(--tc);color:var(--tc);display:grid;place-items:center;font:700 1.3rem var(--display)}
+.tor .zl{margin-top:10px;font-size:.9rem}
+.tor .zl .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+.tor .zl .bar div{height:100%;background:var(--tc);transition:width .25s}
+.tor .zl.ok .bar div{background:var(--ok)}
+.tor .done{margin-top:10px;color:var(--ok);font-weight:700}
+.werte{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.wert .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.wert small{color:var(--muted);font-weight:400}
+.wert .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+.wert .bar div{height:100%;background:var(--wc);transition:width .4s}
+.kal{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kal header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kal header button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:700 1.1rem var(--body);cursor:pointer}
+.kal .raster{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
+.kal .raster span{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;font-size:.8rem;color:var(--muted);border:1px solid transparent}
+.kal .raster .kopf{aspect-ratio:auto;font-size:.7rem;font-weight:700}
+.kal .raster .voll{background:var(--ok);color:#04101f;font-weight:700}
+.kal .raster .miss{border-color:#ff5f6d;color:#ff8791}
+.kal .raster .heute{outline:2px solid var(--acc);outline-offset:1px}
+.hinweis{margin-top:18px;color:var(--muted);font-size:.85rem;max-width:62ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Gesundheit</a>
+  <p class="eyebrow">Lebensplattform · Gesundheit</p>
+  <h1>Tägliche Quest</h1>
+  <p class="lede">Jeden Tag drei Aufgaben, dafür gibt es XP. Mit jeder Stufe wird das Ziel größer.</p>
+  <div class="gate" id="gate" hidden><p>Melde dich im <a href="../../">Portal</a> an, dann wird dein Fortschritt im Konto gespeichert. Ohne Anmeldung bleibt er nur auf diesem Gerät.</p></div>
+
+  <section class="hero" id="hero" aria-label="Dein Stand"><div class="in">
+    <div class="rang" id="rang">E</div>
+    <div style="flex:1;min-width:0"><h2 id="hTitel">Stufe 1</h2><p class="sub" id="hSub"></p><div class="xpbar"><div id="xpFill"></div></div><p class="sub num" id="xpTxt"></p></div>
+  </div></section>
+  <div class="stats">
+    <div class="st"><b id="sSerie">0</b><span>Tage in Folge</span></div>
+    <div class="st"><b id="sXp">0</b><span>XP gesamt</span></div>
+    <div class="st"><b id="sTage">0</b><span>Quests geschafft</span></div>
+  </div>
+
+  <div id="strafe" class="strafe" hidden></div>
+
+  <section class="panel" aria-label="Heutige Quest">
+    <h2>Quest-Info</h2>
+    <p class="dat" id="dat"></p>
+    <div id="ueb"></div>
+    <button type="button" class="korr" id="korr" aria-pressed="false">Korrigieren</button>
+    <div class="neben"><label><input type="checkbox" id="neben"><span id="nebenTxt"></span></label><small>+10 XP</small></div>
+    <div class="neben"><label><input type="checkbox" id="kopf"><span id="kopfTxt"></span></label><small>+10 XP</small></div>
+    <div id="lohn" class="lohn"></div>
+    <div id="fertig" class="fertig" hidden></div>
+  </section>
+
+  <section class="tor" id="tor" aria-label="Tor der Woche"></section>
+
+  <section class="werte" id="werte" aria-label="Werte"></section>
+
+  <section class="kal" aria-label="Serienkalender">
+    <header><button id="kalZ" aria-label="Voriger Monat">‹</button><b id="kalT"></b><button id="kalV" aria-label="Nächster Monat">›</button></header>
+    <div class="raster" id="kalR"></div>
+    <p class="muted small" style="margin-top:8px">Grün: Quest geschafft. Rot: verpasst, das kostet XP.</p>
+  </section>
+
+  <details class="einst"><summary>Schwierigkeit</summary>
+    <p class="muted small" style="margin-top:8px">Gilt ab dem nächsten Tag. Das heutige Ziel bleibt, wie es ist.</p>
+    <div class="seg" id="schwerSeg"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="hart">Hart</button></div>
+  </details>
+
+  <h2 style="margin-top:22px">Letzte Quests</h2>
+  <div class="hist" id="hist"></div>
+  <p class="hinweis">Alles geht ohne Geräte. Verpasst du einen Tag, gehen 25 XP verloren (nie unter den Anfang deiner Stufe), die Serie fängt neu an, und am nächsten Tag kommt eine Strafzone mit Burpees dazu. Hör auf deinen Körper: Schmerz ist kein Fortschritt. Teile die Wiederholungen auf den Tag auf, so oft du willst.</p>
   <p class="store" id="store"></p>
 </div>
 <div class="ueberlay" id="ov" hidden><div class="lvlup" role="dialog" aria-live="polite"><h2 id="ovT">LEVEL UP!</h2><p id="ovP"></p><button class="btn acc wide" id="ovOk">Weiter</button></div></div>
