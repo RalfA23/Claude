@@ -136,3 +136,12 @@ test("Nebenquest ist pro Tag stabil", () => {
   assert.equal(QU.nebenAufgabe("2026-12-30"), QU.nebenAufgabe("2026-12-30"));
   assert.ok(QU.NEBEN.includes(QU.nebenAufgabe("2027-02-03")));
 });
+
+test("Seite ist nicht doppelt zusammengesetzt (ein Dokument, jede Kennung einmal, Skript läuft durch)", async () => {
+  const fs = await import("node:fs");
+  const s = fs.readFileSync(new URL("../src/quest/index.html", import.meta.url), "utf8");
+  assert.equal((s.match(/<!doctype html>/gi) || []).length, 1);
+  const ids = [...s.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length, "doppelte Kennung");
+  for (const b of s.match(/<script>[\s\S]*?<\/script>/g) || []) new Function(b.replace(/<\/?script>/g, ""));
+});
