@@ -7,6 +7,12 @@
     {id: "su", n: "Sit-ups", ic: "🔥", tipp: "Füße am Boden, Kinn weg von der Brust, Oberkörper bis zu den Knien."},
     {id: "sq", n: "Kniebeugen", ic: "🦵", tipp: "Füße schulterbreit, Knie über den Füßen, Gesäß bis auf Kniehöhe."}
   ];
+  /* Varianten der Liegestütze. Ohne Angabe im Eintrag (alte Einträge) gilt „normal“. Einarmig: deutlich weniger Wiederholungen. */
+  const VARIANTEN = {
+    knie: {t: "Auf den Knien", n: "Liegestütze auf den Knien", tipp: "Knie am Boden, Körper von den Knien bis zum Kopf eine Linie, Ellbogen schräg nach hinten.", faktor: 1},
+    normal: {t: "Normal", n: "Liegestütze", tipp: "Brust und Bauch gerade, Ellbogen schräg nach hinten. Leichter: auf den Knien.", faktor: 1},
+    einarm: {t: "Einarmig", n: "Einarmige Liegestütze", tipp: "Füße breit, eine Hand am Rücken, Körper gerade. Im Wechsel links und rechts zählen. Leichter: Hand erhöht.", faktor: 0.3}
+  };
   const NEBEN = [
     "20 Minuten spazieren gehen", "Zwei Liter Wasser trinken", "10 Minuten dehnen", "Treppe statt Aufzug",
     "Kalt duschen", "10 Minuten ohne Handy draußen", "Eine Minute Plank", "Früh ins Bett, vor 22:30 Uhr"
@@ -60,17 +66,29 @@
     const seed = Number(datum.replace(/-/g, "")) || 0;
     return KOPF[(seed * 7 + 3) % KOPF.length];
   }
-  function neuerTag(datum, lv, schwer, strafe) {
+  /* Ziel je Übung: Bei einarmigen Liegestützen nur ein Teil, sonst das Tagesziel. */
+  function zielFuer(e, id) {
+    if (id === "pu" && e.var === "einarm") return Math.max(2, Math.round(e.ziel * VARIANTEN.einarm.faktor));
+    return e.ziel;
+  }
+  /* Darstellung einer Übung für diesen Eintrag (Name und Tipp hängen bei Liegestützen von der Variante ab). */
+  function uebungFuer(e, u) {
+    if (u.id !== "pu") return u;
+    const v = VARIANTEN[e.var] || VARIANTEN.normal;
+    return Object.assign({}, u, {n: v.n, tipp: v.tipp});
+  }
+  function neuerTag(datum, lv, schwer, strafe, variante) {
     const e = {datum, ziel: ziel(lv, schwer), z: {pu: 0, su: 0, sq: 0}, neben: false, kopf: false, fertig: false, xp: 0, bonus: []};
+    if (variante && VARIANTEN[variante]) e.var = variante;
     if (strafe > 0) { e.strafe = strafe; e.z.bu = 0; }
     return e;
   }
   /* Strafzone: Wer gestern die Quest verpasst hat, muss heute zusätzlich Burpees machen, sonst zählt die Quest nicht. */
   const STRAFE = {xp: 25, burpees: 10, burpeesMax: 40};
-  const geschafft = e => !!e && UEBUNGEN.every(u => (e.z[u.id] || 0) >= e.ziel) && (!e.strafe || (e.z.bu || 0) >= e.strafe);
+  const geschafft = e => !!e && UEBUNGEN.every(u => (e.z[u.id] || 0) >= zielFuer(e, u.id)) && (!e.strafe || (e.z.bu || 0) >= e.strafe);
   const anteil = e => {
     if (!e) return 0;
-    let s = UEBUNGEN.reduce((a, u) => a + Math.min(e.z[u.id] || 0, e.ziel), 0), g = e.ziel * UEBUNGEN.length;
+    let s = UEBUNGEN.reduce((a, u) => a + Math.min(e.z[u.id] || 0, zielFuer(e, u.id)), 0), g = UEBUNGEN.reduce((a, u) => a + zielFuer(e, u.id), 0);
     if (e.strafe) { s += Math.min(e.z.bu || 0, e.strafe); g += e.strafe; }
     return s / g;
   };
@@ -164,7 +182,7 @@
   }
 
   /* Nebenquest nachträglich abhaken, nachdem die Quest schon fertig ist: einmalig +10. */
-  const api = {UEBUNGEN, NEBEN, KOPF, kopfAufgabe, RAENGE, SCHWER, BONUS, HOECHST, iso, parse, addDays, montag, bedarf, stufeAus, rang, ziel, questXp, nebenAufgabe, neuerTag, geschafft, anteil, gesamtXp, verlauf, strafeFuer, STRAFE, serie, tageInWoche, abschliessen, torDef, torBezahlt, trainingstageInWoche, tor, werte, WERTE};
+  const api = {UEBUNGEN, VARIANTEN, zielFuer, uebungFuer, NEBEN, KOPF, kopfAufgabe, RAENGE, SCHWER, BONUS, HOECHST, iso, parse, addDays, montag, bedarf, stufeAus, rang, ziel, questXp, nebenAufgabe, neuerTag, geschafft, anteil, gesamtXp, verlauf, strafeFuer, STRAFE, serie, tageInWoche, abschliessen, torDef, torBezahlt, trainingstageInWoche, tor, werte, WERTE};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.QU = api;
 })(typeof window !== "undefined" ? window : globalThis);

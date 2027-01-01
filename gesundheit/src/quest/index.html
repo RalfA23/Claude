@@ -147,8 +147,11 @@ a{color:var(--acc)}
     <p class="muted small" style="margin-top:8px">Grün: Quest geschafft. Rot: verpasst, das kostet XP.</p>
   </section>
 
-  <details class="einst"><summary>Schwierigkeit</summary>
-    <p class="muted small" style="margin-top:8px">Gilt ab dem nächsten Tag. Das heutige Ziel bleibt, wie es ist.</p>
+  <details class="einst"><summary>Einstellungen</summary>
+    <p class="muted small" style="margin-top:8px"><b>Liegestütze</b> (gilt auch für heute, solange die Quest nicht geschafft ist)</p>
+    <div class="seg" id="puSeg"><button data-v="knie">Auf den Knien</button><button data-v="normal">Normal</button><button data-v="einarm">Einarmig</button></div>
+    <p class="muted small" style="margin-top:14px"><b>Schwierigkeit</b></p>
+    <p class="muted small">Gilt ab dem nächsten Tag. Das heutige Ziel bleibt, wie es ist.</p>
     <div class="seg" id="schwerSeg"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="hart">Hart</button></div>
   </details>
 
@@ -170,7 +173,9 @@ Konto.onState(s => { const el = $("store"); el.dataset.state = s; el.textContent
 const verl = () => QU.verlauf(tage, tore, heute);
 const stand = () => { const xp = verl().xp; return Object.assign({xp}, QU.stufeAus(xp)); };
 const trainingHeute = () => trainingTage.has(heute);
-function eintragHeute() { return tage[heute] || QU.neuerTag(heute, stand().lv, einst.schwer, QU.strafeFuer(tage, tore, heute)); }
+/* Liegestütz-Variante aus der Einstellung, Standard: auf den Knien. */
+const variante = () => QU.VARIANTEN[einst.pu] ? einst.pu : "knie";
+function eintragHeute() { return tage[heute] || QU.neuerTag(heute, stand().lv, einst.schwer, QU.strafeFuer(tage, tore, heute), variante()); }
 const esc = t => String(t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
 
 function renderKalender() {
@@ -206,7 +211,7 @@ function render() {
       (e.strafe && !e.fertig ? "Heute kommen " + e.strafe + " Burpees dazu, vorher zählt die Quest nicht." : e.strafe ? "Strafzone geschafft." : "");
   } else sz.hidden = true;
 
-  const liste = QU.UEBUNGEN.map(u => ({id: u.id, ic: u.ic, n: u.n, tipp: u.tipp, ziel: e.ziel, strafe: false}));
+  const liste = QU.UEBUNGEN.map(u => { const x = QU.uebungFuer(e, u); return {id: u.id, ic: u.ic, n: x.n, tipp: x.tipp, ziel: QU.zielFuer(e, u.id), strafe: false}; });
   if (e.strafe) liste.push({id: "bu", ic: "⚠️", n: "Strafzone: Burpees", tipp: "Aus dem Stand runter, Liegestütze, aufspringen. Leichter: ohne Liegestütze.", ziel: e.strafe, strafe: true});
   $("ueb").innerHTML = liste.map(u => {
     const n = Math.min(e.z[u.id] || 0, u.ziel), ok = n >= u.ziel;
@@ -232,6 +237,7 @@ function render() {
   /* Werte */
   $("werte").innerHTML = QU.werte(tage, tore, trainingTage).map(w => '<div class="wert" style="--wc:' + w.farbe + '"><div class="top"><span>' + w.t + ' <small>' + w.info + '</small></div><span class="num">Wert ' + w.lv + '</span></div><div class="bar"><div style="width:' + Math.round(w.anteil * 100) + '%"></div></div></div>').join("");
 
+  document.querySelectorAll("#puSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === variante())));
   document.querySelectorAll("#schwerSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (einst.schwer || "normal"))));
   renderKalender();
   const liste2 = Object.values(tage).filter(x => x.fertig).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 7);
@@ -293,6 +299,13 @@ function nebenHaken(feld, label) {
 }
 $("neben").onchange = nebenHaken("neben", "Nebenquest");
 $("kopf").onchange = nebenHaken("kopf", "Kopf-Quest");
+$("puSeg").onclick = ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  einst.pu = b.dataset.v; Konto.put(P_E, einst);
+  const e = tage[heute];
+  if (e && !e.fertig) { e.var = einst.pu; speichern(e); }
+  render();
+};
 $("schwerSeg").onclick = ev => { const b = ev.target.closest("button"); if (!b) return; einst.schwer = b.dataset.v; Konto.put(P_E, einst); render(); };
 const monatVer = n => { const [y, m] = kalMonat.split("-").map(Number), d = new Date(y, m - 1 + n, 1); kalMonat = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); renderKalender(); };
 $("kalZ").onclick = () => monatVer(-1); $("kalV").onclick = () => monatVer(1);
@@ -311,6 +324,8 @@ $("kalZ").onclick = () => monatVer(-1); $("kalV").onclick = () => monatVer(1);
   for (const p of Object.keys(wo)) trainingTage.add(p.slice("gesundheit/wo.e.".length, "gesundheit/wo.e.".length + 10));
   /* Hat die Quest schon vor dem Workout geklappt, kommt „Training heute“ nachträglich dazu. */
   const eh = tage[heute];
+  /* Ein heute begonnener, noch offener Eintrag ohne Variante übernimmt die eingestellte (abgeschlossene Tage bleiben unberührt). */
+  if (eh && !eh.fertig && !eh.var) { eh.var = variante(); speichern(eh); }
   if (eh && eh.fertig && trainingHeute() && !(eh.bonus || []).some(b => b[0] === "Training heute")) {
     eh.xp += QU.BONUS.training; (eh.bonus = eh.bonus || []).push(["Training heute", QU.BONUS.training]); speichern(eh);
   }
