@@ -571,7 +571,7 @@
     var k = this.s * this.dpr, sh = this.shake > 0 ? this.shake : 0; if (sh) this.shake = Math.max(0, this.shake - dt * 40);
     c.setTransform(k, 0, 0, k, this.ox * this.dpr, (this.oy + DMDH * this.s) * this.dpr);
     this.drawDMD(c);
-    T.render(dt, t, g, {shake: sh, missionTarget: g.tilted ? null : this.missionTarget()});
+    T.render(dt, t, g, {shake: sh, flash: Math.max(0, this.flashT || 0), missionTarget: g.tilted ? null : this.missionTarget()});
     // Partikel und Texte: Weltkoordinaten in den Bildschirm projizieren
     var d = this.dpr; c.setTransform(d, 0, 0, d, 0, 0);
     var sc = this.s;
