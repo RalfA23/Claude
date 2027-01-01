@@ -43,6 +43,11 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:700;font-size:.8rem}
 ul{margin:8px 0 0;padding-left:20px}
 .hist button{margin:4px 6px 0 0}
+.coach h3{margin-top:14px}
+.coach .fix{border-left:4px solid var(--warn);background:var(--surface2);border-radius:8px;padding:10px 12px;margin-top:8px}
+.coach .fix b{display:block}
+.coach .good{border-left:4px solid var(--accent);padding:4px 12px;margin-top:6px;color:var(--muted)}
+.coach small{display:block;color:var(--muted);margin-top:10px}
 .note{font-size:.85rem;color:var(--muted);margin-top:16px}
 @media print{body{background:#fff;color:#000}.noprint,.stage,.live{display:none!important}.card{border:1px solid #999;background:#fff}.muted,th{color:#444}.l,.r{color:#000}}
 </style>
@@ -80,6 +85,7 @@ ul{margin:8px 0 0;padding-left:20px}
     <p class="muted" id="rmeta"></p>
     <div class="live" id="rtiles"></div>
     <ul id="rnotes"></ul>
+    <div id="rcoach" class="coach" hidden></div>
     <table><thead><tr id="rhead"></tr></thead><tbody id="rtable"></tbody></table>
     <div class="row noprint" style="margin-top:12px">
       <button class="btn primary" id="print">Bericht drucken oder als PDF</button>
@@ -270,8 +276,21 @@ ul{margin:8px 0 0;padding-left:20px}
   }
 
   function fmtDate(t) { return new Date(t).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }); }
+  function renderCoach(s) {
+    var el = $("rcoach"), c = s.coach;
+    if (!c || c.zuWenig || !c.items.length) { el.hidden = !(c && c.zuWenig); el.innerHTML = c && c.zuWenig ? '<p class="muted">Für konkrete Verbesserungstipps braucht es mindestens 2 erkannte Wiederholungen, besser 5 oder mehr.</p>' : ""; return; }
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var fixes = c.items.filter(function (i) { return i.typ === "fix"; }), oks = c.items.filter(function (i) { return i.typ === "ok"; });
+    var h = '<h3>' + (fixes.length ? "Das kannst du verbessern" : "Saubere Ausführung") + '</h3>';
+    fixes.forEach(function (i) { h += '<div class="fix"><b>' + esc(i.text) + '</b>' + esc(i.tipp) + '</div>'; });
+    if (oks.length) { h += '<h3>Das läuft gut</h3>'; oks.forEach(function (i) { h += '<div class="good">' + esc(i.text) + '</div>'; }); }
+    if (c.grenzen && c.grenzen.length) h += '<small>' + c.grenzen.map(esc).join(" ") + '</small>';
+    h += '<small>Grundlage der Tipps: gängige Technikhinweise von <a href="https://www.nasm.org/resource-center/exercise-library/push-up" target="_blank" rel="noopener">NASM (Liegestütz)</a> und <a href="https://mail.startingstrength.com/article/critical-technique-elements-part-1-the-squat" target="_blank" rel="noopener">Starting Strength (Kniebeuge)</a>. Die Schwellen (z. B. 12° Hüftabweichung) sind Richtwerte, keine Diagnose. Bei Schmerzen Übung abbrechen und fachlich abklären.</small>';
+    el.innerHTML = h; el.hidden = false;
+  }
   function showResult(m) {
     var s = m.summary;
+    renderCoach(s);
     $("result").hidden = false;
     $("rtitle").textContent = "Ergebnis: " + s.name;
     var tt = B.TESTS[m.test] || {}, box = tt.kind === "box";
@@ -304,6 +323,7 @@ ul{margin:8px 0 0;padding-left:20px}
     else if (B.TESTS[m.test] && B.TESTS[m.test].single) { if (s.wdh) L.push("Maximum " + s.maxL + "° (Ø " + s.links + "°), Ø Dauer " + s.dauer + " s"); }
     else if (s.wdh) { L.push("Links max " + s.maxL + "° (Ø " + s.links + "°), rechts max " + s.maxR + "° (Ø " + s.rechts + "°)", "Symmetrie " + s.symmetrie + " %, Ø Dauer " + s.dauer + " s"); }
     s.hinweise.forEach(function (h) { L.push("- " + h); });
+    if (s.coach && s.coach.items) { s.coach.items.filter(function (i) { return i.typ === "fix"; }).forEach(function (i) { L.push("Verbessern: " + i.text + " " + i.tipp); }); }
     m.reps.forEach(function (r) { L.push(r.seite ? "Schlag " + r.nr + ": " + (r.seite === "l" ? "links" : "rechts") + ", " + Math.round(r.winkel) + "°" : "Wdh. " + r.nr + ": links " + r.l + "°, rechts " + r.r + "°, " + r.dauer + " s"); });
     L.push("Schätzwerte aus Kamerabild, kein medizinisches Gerät.");
     return L.join("\n");
