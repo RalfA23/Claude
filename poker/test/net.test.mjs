@@ -54,7 +54,9 @@ test("Tisch: Beitritt, verdeckte Karten, Aktionen, Chips bleiben erhalten", asyn
   const players = [host, b, c];
   const total = 2000;
   let rounds = 0;
+  const t0 = Date.now();
   while (host.game().hand < 6) {
+    if (Date.now() - t0 > 60000) throw new Error("Spiel steckt fest bei Hand " + host.game().hand);
     for (const t of players) {
       const v = last(t);
       if (!v || v.street === "done" || v.street === "idle") continue;
@@ -66,7 +68,8 @@ test("Tisch: Beitritt, verdeckte Karten, Aktionen, Chips bleiben erhalten", asyn
     }
     await wait(5);
     const g = host.game();
-    if (g.street === "done") assert.equal(g.players.reduce((s, p) => s + p.stack, 0), total);
+    // Ein ausgeschiedener Bot wird durch einen neuen mit 500 Chips ersetzt: die Summe wächst dann in 500er-Schritten.
+    if (g.street === "done") { const sum = g.players.reduce((s, p) => s + p.stack, 0); assert.ok(sum >= total && (sum - total) % 500 === 0, "Chips " + sum); }
   }
   // Nichts im Funkverkehr verrät fremde Karten: alle Klartext-Karten sind -1 oder beim Showdown aufgedeckt.
   for (const m of h.log.filter((x) => x.ev === "state")) {
