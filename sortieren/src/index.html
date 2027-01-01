@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Farben sortieren</title>
+<meta name="theme-color" content="#1a1446">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink:#f2f3ff; --mute:#a9aed8; --lh:40px; --bw:56px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body { background:radial-gradient(ellipse at 50% 0%,#3a2a8c 0%,#1a1446 55%,#0f0b2e 100%) fixed; color:var(--ink); font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  .wrap { max-width:560px; margin:0 auto; padding:max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom)); min-height:100vh; display:flex; flex-direction:column; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .back { color:var(--mute); text-decoration:none; font-size:14px; padding:6px 0; }
+  .pill { background:rgba(255,255,255,.12); border-radius:999px; padding:6px 14px; font-weight:700; font-size:15px; }
+  .pill.ch { background:linear-gradient(90deg,#ff8a00,#ff3d81); }
+  h1 { margin:4px 0 0; font-size:22px; text-align:center; }
+  .sub { text-align:center; color:var(--mute); font-size:13px; min-height:20px; margin:2px 0 6px; }
+  .field { flex:1; display:flex; align-items:center; justify-content:center; padding:6px 0; }
+  .grid { display:flex; flex-wrap:wrap; justify-content:center; gap:22px 10px; width:100%; }
+  .bot { width:var(--bw); position:relative; cursor:pointer; transition:transform .18s ease; padding-top:10px; }
+  .bot.sel { transform:translateY(-16px); }
+  .bot .neck { position:absolute; top:0; left:50%; transform:translateX(-50%); width:calc(var(--bw) * .62); height:14px; border:2px solid rgba(190,205,255,.7); border-bottom:0; border-radius:6px 6px 0 0; background:rgba(190,205,255,.12); }
+  .bot .glass { position:relative; width:100%; height:calc(var(--lh) * var(--cap) + 6px); border:2.5px solid rgba(190,205,255,.75); border-top-color:rgba(190,205,255,.35); border-radius:6px 6px calc(var(--bw) * .42) calc(var(--bw) * .42); background:rgba(190,205,255,.09); overflow:hidden; display:flex; flex-direction:column-reverse; padding:2px; box-shadow:inset 0 0 12px rgba(180,200,255,.18); }
+  .bot .glass::after { content:""; position:absolute; left:6px; top:6px; bottom:18px; width:5px; border-radius:4px; background:rgba(255,255,255,.22); pointer-events:none; }
+  .bot.done .glass { border-color:#ffe27a; box-shadow:0 0 14px rgba(255,226,122,.55), inset 0 0 12px rgba(255,226,122,.25); }
+  .layer { height:var(--lh); flex:none; border-radius:3px; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; color:rgba(0,0,0,.35); font-size:18px; box-shadow:inset 0 -5px 8px rgba(0,0,0,.15), inset 0 5px 8px rgba(255,255,255,.18); animation:pop .25s ease; }
+  .layer:first-child { border-radius:3px 3px calc(var(--bw) * .36) calc(var(--bw) * .36); }
+  .layer.hid { background:#3b3a66 !important; color:#c9cbf5; }
+  .bot.hint .glass { animation:blink .5s ease-in-out 4; }
+  .bot.to .glass { border-color:#7dffb0; }
+  .bot.pouring { z-index:5; transition:transform .38s ease; }
+  @keyframes pop { from { transform:scaleY(.4); opacity:.4; } }
+  @keyframes blink { 50% { box-shadow:0 0 18px #7dffb0, inset 0 0 14px #7dffb0; border-color:#7dffb0; } }
+  .tools { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  button { font:inherit; color:var(--ink); background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.2); border-radius:14px; padding:10px 14px; min-height:46px; cursor:pointer; }
+  button:active { transform:scale(.96); }
+  button:disabled { opacity:.4; }
+  button.primary { background:linear-gradient(90deg,#ffb300,#ff6a00); border:0; color:#2a1400; font-weight:800; }
+  .nav { display:flex; justify-content:center; gap:8px; margin-top:8px; }
+  .nav button { min-height:38px; padding:6px 14px; font-size:14px; }
+  .ov { position:fixed; inset:0; background:rgba(10,7,35,.78); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  .ov.on { display:flex; }
+  .card { background:#27207a; border:1px solid rgba(255,255,255,.2); border-radius:22px; padding:26px 22px; text-align:center; max-width:340px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .card h2 { margin:0 0 6px; font-size:26px; }
+  .card p { margin:0 0 16px; color:var(--mute); }
+  .stars { font-size:34px; letter-spacing:4px; margin-bottom:6px; }
+  .help { color:var(--mute); font-size:12px; text-align:center; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../spiele/">← Spiele</a>
+    <span class="pill" id="lvl">Level 1</span>
+    <span class="pill" id="moves">0 Züge</span>
+  </div>
+  <h1>Farben sortieren</h1>
+  <div class="sub" id="sub"></div>
+  <div class="field"><div class="grid" id="grid"></div></div>
+  <div class="tools">
+    <button id="bUndo">↩︎ Zurück</button>
+    <button id="bHint">💡 Tipp</button>
+    <button id="bAdd">➕ Flasche</button>
+    <button id="bReset">🔄 Neu</button>
+  </div>
+  <div class="nav"><button id="bPrev">◀ Level</button><button id="bNext">Level ▶</button></div>
+  <p class="help">Tippe eine Flasche an und dann die, in die umgegossen werden soll. Es geht nur auf dieselbe Farbe oder in eine leere Flasche. Version 1</p>
+</div>
+<div class="ov" id="ov"><div class="card"><div class="stars" id="stars">⭐⭐⭐</div><h2 id="ovT">Geschafft!</h2><p id="ovP"></p><button class="primary" id="bGo">Nächstes Level ▶</button></div></div>
+<script>
+/*ENGINE*/
+(function () {
+  "use strict";
+  var COLORS = ["#e53935", "#2f6bff", "#ffd23f", "#43c04a", "#ff8a00", "#a23bff", "#31c9f0", "#ff5fa8", "#b6e03c", "#8d5a3a", "#1aa38f", "#e8ecff"];
+  var KEY = "sortieren-level";
+  var $ = function (id) { return document.getElementById(id); };
+  var level = Math.max(1, parseInt(localStorage.getItem(KEY) || "1", 10) || 1);
+  var hl = parseInt((location.hash || "").slice(1), 10); if (hl > 0) level = hl;
+  var best = Math.max(level, parseInt(localStorage.getItem(KEY) || "1", 10) || 1);
+  var L, b, seen, cap, info, hist, moves, sel, busy, addUsed, par;
+
+  function start() {
+    L = generate(level); info = L.info; cap = L.cap;
+    b = L.bottles.map(function (t) { return t.slice(); });
+    seen = b.map(function (t) { return t.map(function (_, i) { return !info.hidden || i === t.length - 1; }); });
+    hist = []; moves = 0; sel = -1; busy = false; addUsed = false;
+    var s = solve(b, cap, 100000); par = s ? s.length : 0;
+    $("ov").classList.remove("on");
+    render();
+  }
+
+  function layout() {
+    var n = b.length, w = Math.min(window.innerWidth, 560) - 24;
+    var cols = cap > 4 ? (n <= 6 ? 3 : n <= 8 ? 4 : 5) : n <= 5 ? n : Math.ceil(n / (n <= 14 ? 2 : 3));
+    var gap = 10, bw = Math.min(64, Math.floor((w - gap * (cols - 1)) / cols));
+    var rows = Math.ceil(n / cols), avail = window.innerHeight - 330;
+    var lh = Math.min(cap > 4 ? 30 : 42, Math.floor((avail / rows - 50) / cap));
+    lh = Math.max(lh, cap > 4 ? 16 : 20);
+    var root = document.documentElement.style;
+    root.setProperty("--bw", bw + "px"); root.setProperty("--lh", lh + "px"); root.setProperty("--cap", cap);
+    $("grid").style.maxWidth = (cols * bw + (cols - 1) * gap + 4) + "px";
+  }
+
+  function render() {
+    layout();
+    var g = $("grid"); g.replaceChildren();
+    b.forEach(function (t, i) {
+      var d = document.createElement("div");
+      d.className = "bot" + (i === sel ? " sel" : "") + (t.length === cap && t.every(function (c) { return c === t[0]; }) ? " done" : "");
+      d.dataset.i = i;
+      var neck = document.createElement("div"); neck.className = "neck";
+      var glass = document.createElement("div"); glass.className = "glass";
+      t.forEach(function (c, k) {
+        var l = document.createElement("div"); l.className = "layer" + (seen[i][k] ? "" : " hid");
+        if (seen[i][k]) l.style.background = COLORS[c]; else l.textContent = "?";
+        glass.appendChild(l);
+      });
+      d.appendChild(neck); d.appendChild(glass);
+      d.addEventListener("click", function () { tap(i); });
+      g.appendChild(d);
+    });
+    $("lvl").textContent = "Level " + level; $("lvl").className = "pill" + (info.challenge ? " ch" : "");
+    $("moves").textContent = moves + (moves === 1 ? " Zug" : " Züge");
+    $("sub").textContent = info.challenge ? "Herausforderung: hohe Röhren" : info.hidden ? "Mit Überraschungsfarben: unten ist alles verdeckt" : "";
+    $("bUndo").disabled = !hist.length || busy;
+    $("bAdd").disabled = addUsed || busy;
+    $("bPrev").disabled = level <= 1; $("bNext").disabled = level >= best;
+  }
+
+  function bottleEl(i) { return $("grid").children[i]; }
+
+  function tap(i) {
+    if (busy) return;
+    if (sel < 0) { if (b[i].length) { sel = i; render(); } return; }
+    if (sel === i) { sel = -1; render(); return; }
+    var from = sel;
+    if (!pourAmount(b, from, i, cap)) { // anderes Ziel: Auswahl wechseln, wenn die Flasche nicht leer ist
+      sel = b[i].length ? i : -1; render(); return;
+    }
+    animate(from, i);
+  }
+
+  function animate(from, to) {
+    busy = true;
+    var a = bottleEl(from), t = bottleEl(to), ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    var left = rt.left < ra.left;
+    var dx = rt.left - ra.left + (left ? rt.width * 0.7 : -rt.width * 0.7), dy = rt.top - ra.top - ra.height * 0.35;
+    a.classList.remove("sel"); a.classList.add("pouring");
+    a.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (left ? -70 : 70) + "deg)";
+    setTimeout(function () { commit(from, to); }, 420);
+  }
+
+  function commit(from, to) {
+    hist.push({ b: b.map(function (t) { return t.slice(); }), seen: seen.map(function (t) { return t.slice(); }) });
+    var n = pourAmount(b, from, to, cap);
+    for (var k = 0; k < n; k++) { b[to].push(b[from].pop()); seen[from].pop(); seen[to].push(true); }
+    if (seen[from].length) seen[from][seen[from].length - 1] = true;
+    moves++; sel = -1; busy = false;
+    render();
+    if (isSolved(b, cap)) win();
+  }
+
+  function win() {
+    busy = true;
+    if (level >= best) { best = level + 1; localStorage.setItem(KEY, String(best)); }
+    var ratio = par ? moves / par : 1;
+    var st = ratio <= 1.25 ? 3 : ratio <= 2 ? 2 : 1;
+    $("stars").textContent = "⭐⭐⭐".slice(0, st) + "☆☆☆".slice(0, 3 - st);
+    $("ovT").textContent = "Level " + level + " geschafft!";
+    $("ovP").textContent = moves + " Züge" + (par ? " (mit Tipps ginge es in " + par + ")" : "");
+    setTimeout(function () { $("ov").classList.add("on"); }, 500);
+  }
+
+  function go(n) { level = Math.max(1, Math.min(n, best)); history.replaceState(null, "", "#" + level); start(); }
+
+  $("bGo").onclick = function () { go(level + 1); };
+  $("bNext").onclick = function () { go(level + 1); };
+  $("bPrev").onclick = function () { go(level - 1); };
+  $("bReset").onclick = function () { if (!busy || $("ov").classList.contains("on")) start(); };
+  $("bUndo").onclick = function () {
+    if (busy || !hist.length) return;
+    var h = hist.pop(); b = h.b; seen = h.seen; moves = Math.max(0, moves - 1); sel = -1; render();
+  };
+  $("bAdd").onclick = function () {
+    if (busy || addUsed) return;
+    addUsed = true; hist.push({ b: b.map(function (t) { return t.slice(); }), seen: seen.map(function (t) { return t.slice(); }) });
+    b.push([]); seen.push([]); moves++; render();
+  };
+  $("bHint").onclick = function () {
+    if (busy) return;
+    var s = solve(b, cap, 150000);
+    if (!s) { $("sub").textContent = "Von hier aus geht es nicht weiter. Mach einen Zug rückgängig oder nimm eine Extra-Flasche."; return; }
+    if (!s.length) return;
+    sel = -1; render();
+    bottleEl(s[0][0]).classList.add("hint"); bottleEl(s[0][1]).classList.add("to");
+    setTimeout(function () { sel = s[0][0]; render(); bottleEl(s[0][1]).classList.add("to"); }, 1800);
+  };
+  window.addEventListener("resize", function () { if (b && !busy) render(); });
+  start();
+})();
+</script>
+</body>
+</html>

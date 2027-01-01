@@ -1,0 +1,12 @@
+{
+  "name": "Farben sortieren",
+  "short_name": "Sortieren",
+  "description": "Knobelspiel: Gieße die Farben so um, dass jede Flasche nur noch eine Farbe hat.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1446",
+  "theme_color": "#1a1446",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

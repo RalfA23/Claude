@@ -7,3 +7,5 @@ Freigabe: Früher hatte jedes Spiel eine eigene Portal-Kachel. Alte Kennungen in
 Flugradar (`/flugradar/`) ist seit 2026-12-06 keine Spiele-Karte mehr, sondern hat eine eigene Kachel `flugradar` auf der Portal-Startseite.
 
 Seit Dezember 2026: sechs Spiele mit Bildkachel (Hundeleben, Krimi, Finde es, Flipper, Götterquiz, Poker), Denktest, Pfeile und Wortwürfel als schlanke Zeilen, Vestaboard unter „Zum Abschalten“. Bilder in `public/bild/`.
+
+Farben sortieren (`/sortieren/`, Kennung `sortieren`, Magic-Sort-artig) steht als schlanke Zeile bei den weiteren Spielen.
