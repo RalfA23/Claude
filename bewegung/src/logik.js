@@ -301,7 +301,7 @@
         if (lean > 10) fix("Der Oberkörper neigt sich zur Seite (etwa " + Math.round(lean) + "°).", "Oft ein Zeichen, dass eine Seite mehr Last übernimmt. Bewusst mittig absenken, Blick geradeaus, Gewicht in der Fußmitte.");
       } else {
         var vl = mean(reps.map(function (r) { return r.agg ? r.agg.rumpf : 0; }));
-        if (vl > 50) fix("Starke Vorlage des Oberkörpers (bis etwa " + Math.round(vl) + "° zur Senkrechten).", "Brust hoch, Blick etwas nach vorn unten, Knie weiter nach vorn erlauben. Oft fehlt Beweglichkeit im Sprunggelenk oder der Rumpf ist zu schwach: Goblet-Kniebeuge, Fersen leicht erhöht. Ein Teil der Vorlage ist normal und hängt von Körperbau ab.");
+        if (vl > 55) fix("Starke Vorlage des Oberkörpers (bis etwa " + Math.round(vl) + "° zur Senkrechten).", "Brust hoch, Blick etwas nach vorn unten, Knie weiter nach vorn erlauben. Oft fehlt Beweglichkeit im Sprunggelenk oder der Rumpf ist zu schwach: Goblet-Kniebeuge, Fersen leicht erhöht. Ein Teil der Vorlage ist normal und hängt von Körperbau ab.");
         else ok("Oberkörper bleibt aufrecht genug (bis etwa " + Math.round(vl) + "° Vorlage).");
       }
       var dw = mean(reps.map(function (r) { return r.agg ? r.agg.down : 1; }));
@@ -367,7 +367,7 @@
     }
     if (out.symmetrie < 90) out.hinweise.push("Seitenunterschied: " + (out.links > out.rechts ? "rechts" : "links") + " weniger Bewegung (Symmetrie " + out.symmetrie + " %).");
     else out.hinweise.push("Beide Seiten ähnlich (Symmetrie " + out.symmetrie + " %).");
-    if (out.rumpf != null && test === "kniebeuge" && out.rumpf > 35) out.hinweise.push("Starke Rumpfneigung nach vorn (" + out.rumpf + "°).");
+    if (out.rumpf != null && test === "kniebeuge" && out.rumpf > 55) out.hinweise.push("Sehr starke Rumpfneigung nach vorn (" + out.rumpf + "°).");
     if (out.knie != null && out.knie < 0.85) out.hinweise.push("Knie fallen nach innen (Knieabstand " + Math.round(out.knie * 100) + " % des Fußabstands).");
     if (out.rumpf != null && test !== "kniebeuge" && out.rumpf > 12) out.hinweise.push("Oberkörper weicht aus (" + out.rumpf + "° von der Senkrechten), möglicherweise Ausweichbewegung.");
     return out;
