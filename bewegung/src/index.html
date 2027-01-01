@@ -100,6 +100,7 @@ ul{margin:8px 0 0;padding-left:20px}
       <label class="btn" for="refFile">1. Referenzvideo wählen</label><input type="file" id="refFile" accept="video/*" hidden>
       <label class="btn" for="ownFile">2. Eigenes Video wählen</label><input type="file" id="ownFile" accept="video/*" hidden>
       <button class="btn primary" id="cmpGo" disabled>Vergleichen</button>
+      <button class="btn" id="refForget">Referenz vergessen</button>
     </div>
     <p class="muted" id="cmpState" style="margin-top:8px">Referenz: keine. Eigene Aufnahme: keine. Statt einer Videodatei zählt auch deine letzte Messung oben oder ein oben ausgewertetes Video (Kamera starten, Messung starten, beenden).</p>
     <div id="cmpOut" hidden>
@@ -395,19 +396,23 @@ ul{margin:8px 0 0;padding-left:20px}
     return { f: feats, sec: feats.length * step, name: file.name };
   }
   function updateCmp() {
-    $("cmpState").textContent = "Referenz: " + (refSeries ? refSeries.name + " (" + Math.round(refSeries.sec) + " s)" : "keine") + ". Eigene Aufnahme: " + (ownSeries ? ownSeries.name + " (" + Math.round(ownSeries.sec) + " s)" : "keine") + ".";
+    $("cmpState").textContent = "Referenz: " + (refSeries ? refSeries.name + " (" + Math.round(refSeries.sec) + " s, auf diesem Gerät gemerkt)" : "keine") + ". Eigene Aufnahme: " + (ownSeries ? ownSeries.name + " (" + Math.round(ownSeries.sec) + " s)" : "keine") + ".";
     $("cmpGo").disabled = !(refSeries && ownSeries);
   }
   $("refFile").onchange = async function (ev) {
     var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
     try { refSeries = await analyzeVideo(f, "Referenz"); } catch (e) { $("cmpState").textContent = "Fehler: " + e.message; return; }
+    try { localStorage.setItem("bewegung.referenz", JSON.stringify({ name: refSeries.name, sec: refSeries.sec, f: refSeries.f.map(function (r) { return r.map(function (x) { return Math.round(x * 1000) / 1000; }); }) })); } catch (e) {}
     updateCmp();
   };
+  try { var savedRef = JSON.parse(localStorage.getItem("bewegung.referenz") || "null"); if (savedRef && savedRef.f && savedRef.f.length) { refSeries = savedRef; } } catch (e) {}
   $("ownFile").onchange = async function (ev) {
     var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
     try { ownSeries = await analyzeVideo(f, "Deine Aufnahme"); } catch (e) { $("cmpState").textContent = "Fehler: " + e.message; return; }
     updateCmp();
   };
+  $("refForget").onclick = function () { refSeries = null; localStorage.removeItem("bewegung.referenz"); updateCmp(); };
+  updateCmp();
   $("cmpGo").onclick = function () {
     var r = B.compareSeries(refSeries.f, ownSeries.f, refSeries.sec, ownSeries.sec);
     if (!r) { $("cmpState").textContent = "Zu wenige erkannte Bilder zum Vergleichen."; return; }
