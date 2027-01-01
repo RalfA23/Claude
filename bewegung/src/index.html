@@ -94,6 +94,7 @@ ul{margin:8px 0 0;padding-left:20px}
     <table><thead><tr id="rhead"></tr></thead><tbody id="rtable"></tbody></table>
     <div class="row noprint" style="margin-top:12px">
       <button class="btn primary" id="print">Bericht drucken oder als PDF</button>
+      <button class="btn" id="saveVid" hidden>Letzte Aufnahme speichern</button>
       <button class="btn" id="copy">Bericht kopieren</button>
     </div>
   </section>
@@ -133,7 +134,7 @@ ul{margin:8px 0 0;padding-left:20px}
   function showHint() { var t = B.TESTS[testSel.value]; $("hint").textContent = t.view + " Gemessen wird: " + t.measure + "."; }
   testSel.onchange = showHint; showHint();
 
-  var series = [], lastFeat = 0, ownSeries = null, refSeries = null, landmarker = null, stream = null, running = false, recording = false, counter = null, prev = null, startTime = 0, lastTs = -1, smooth = null, isCam = false, fileUrl = null;
+  var mr = null, lastVideo = null, series = [], lastFeat = 0, ownSeries = null, refSeries = null, landmarker = null, stream = null, running = false, recording = false, counter = null, prev = null, startTime = 0, lastTs = -1, smooth = null, isCam = false, fileUrl = null;
   var BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
   function status(t) { $("status").textContent = t; }
 
@@ -264,6 +265,16 @@ ul{margin:8px 0 0;padding-left:20px}
     counter = B.makeCounter(testSel.value); series = []; lastFeat = 0; recording = true; startTime = Date.now();
     $("rec").disabled = true; $("stop").disabled = false; testSel.disabled = true; $("result").hidden = true;
     status("Messung läuft: 0 Wdh.");
+    lastVideo = null; $("saveVid").hidden = true;
+    if (isCam && stream && window.MediaRecorder) {
+      try {
+        var mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
+        var chunks = []; mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = function () { if (chunks.length) { lastVideo = { blob: new Blob(chunks, { type: mr.mimeType || mime }), ext: (mr.mimeType || mime).indexOf("mp4") >= 0 ? "mp4" : "webm" }; if (!$("result").hidden) $("saveVid").hidden = false; } };
+        mr.start(1000);
+      } catch (e) { mr = null; }
+    }
     if (!isCam) { video.currentTime = 0; video.play(); }
   }
   $("stop").onclick = function () { endMeasure(true); };
@@ -272,6 +283,7 @@ ul{margin:8px 0 0;padding-left:20px}
   function endMeasure(show) {
     if (!recording) return;
     recording = false; $("stop").disabled = true; $("rec").disabled = !running; testSel.disabled = false;
+    if (mr && mr.state !== "inactive") { try { mr.stop(); } catch (e) {} }
     if (!show) return;
     if (series.length > 8) { ownSeries = { f: series, sec: (Date.now() - startTime) / 1000, name: "letzte Messung" }; updateCmp(); }
     var test = testSel.value, s = B.summarizeAny(test, counter, Date.now() - startTime);
@@ -297,7 +309,7 @@ ul{margin:8px 0 0;padding-left:20px}
   function showResult(m) {
     var s = m.summary;
     renderCoach(s);
-    $("result").hidden = false;
+    $("result").hidden = false; $("saveVid").hidden = !lastVideo;
     $("rtitle").textContent = "Ergebnis: " + s.name;
     var tt = B.TESTS[m.test] || {}, box = tt.kind === "box";
     $("rmeta").textContent = fmtDate(m.zeit) + " · " + s.wdh + (box ? " Schläge" : " Wiederholungen");
@@ -334,6 +346,16 @@ ul{margin:8px 0 0;padding-left:20px}
     L.push("Schätzwerte aus Kamerabild, kein medizinisches Gerät.");
     return L.join("\n");
   }
+  $("saveVid").onclick = async function () {
+    if (!lastVideo) return;
+    var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var name = "bewegung-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + "." + lastVideo.ext;
+    var file = new File([lastVideo.blob], name, { type: lastVideo.blob.type });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Bewegungsanalyse" }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
   $("print").onclick = function () { window.print(); };
   $("copy").onclick = function () {
     if (!current) return;
