@@ -87,6 +87,21 @@ ul{margin:8px 0 0;padding-left:20px}
     </div>
   </section>
 
+  <section class="card noprint" id="cmpCard">
+    <h2>Vergleich mit einem Referenzvideo</h2>
+    <p class="muted">Lade ein Video, in dem die Bewegung gut gemacht wird (z. B. dein Trainer an der Holzpuppe), und vergleiche deine Aufnahme damit. Es wird nur in diesem Browser ausgewertet und nie hochgeladen. Tempo und Körpergröße stören nicht, verglichen werden Gelenkwinkel, Haltung, Stand und Handführung, zeitlich angeglichen.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="btn" for="refFile">1. Referenzvideo wählen</label><input type="file" id="refFile" accept="video/*" hidden>
+      <label class="btn" for="ownFile">2. Eigenes Video wählen</label><input type="file" id="ownFile" accept="video/*" hidden>
+      <button class="btn primary" id="cmpGo" disabled>Vergleichen</button>
+    </div>
+    <p class="muted" id="cmpState" style="margin-top:8px">Referenz: keine. Eigene Aufnahme: keine. Statt einer Videodatei zählt auch deine letzte Messung oben (Kamera starten, Messung starten, beenden).</p>
+    <div id="cmpOut" hidden>
+      <div class="live" id="cmpTiles"></div>
+      <ul id="cmpNotes"></ul>
+    </div>
+  </section>
+
   <section class="card noprint" id="histCard" hidden>
     <h2>Frühere Messungen</h2>
     <div class="hist" id="hist"></div>
@@ -106,7 +121,7 @@ ul{margin:8px 0 0;padding-left:20px}
   function showHint() { var t = B.TESTS[testSel.value]; $("hint").textContent = t.view + " Gemessen wird: " + t.measure + "."; }
   testSel.onchange = showHint; showHint();
 
-  var landmarker = null, stream = null, running = false, recording = false, counter = null, prev = null, startTime = 0, lastTs = -1, smooth = null, isCam = false, fileUrl = null;
+  var series = [], lastFeat = 0, ownSeries = null, refSeries = null, landmarker = null, stream = null, running = false, recording = false, counter = null, prev = null, startTime = 0, lastTs = -1, smooth = null, isCam = false, fileUrl = null;
   var BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
   function status(t) { $("status").textContent = t; }
 
@@ -116,10 +131,18 @@ ul{margin:8px 0 0;padding-left:20px}
     var base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
     var mod = await import(base + "/vision_bundle.mjs");
     var fileset = await mod.FilesetResolver.forVisionTasks(base + "/wasm");
-    var opts = function (delegate) { return { baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: delegate }, runningMode: "VIDEO", numPoses: 1 }; };
-    try { landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts("GPU")); }
-    catch (e) { landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts("CPU")); }
+    landmarker = await createLandmarker(mod, fileset);
     return landmarker;
+  }
+  async function createLandmarker(mod, fileset) {
+    if (!mod) {
+      var base0 = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+      mod = await import(base0 + "/vision_bundle.mjs");
+      fileset = await mod.FilesetResolver.forVisionTasks(base0 + "/wasm");
+    }
+    var opts = function (delegate) { return { baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate: delegate }, runningMode: "VIDEO", numPoses: 1 }; };
+    try { return await mod.PoseLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch (e) { return await mod.PoseLandmarker.createFromOptions(fileset, opts("CPU")); }
   }
 
   function stopSource() {
@@ -180,6 +203,7 @@ ul{margin:8px 0 0;padding-left:20px}
     var test = testSel.value, v = B.frameValues(test, src);
     if (v && world) { var vi = B.frameValues(test, smooth); if (vi && vi.extra && v.extra) v.extra.knie = vi.extra.knie; }
     renderLive(v);
+    if (recording && ts - lastFeat > 110) { var ft = B.poseFeatures(smooth, world); if (ft) { series.push(ft); lastFeat = ts; } }
     if (!v) { if (recording) counter.push(null, ts); status("Körper nicht vollständig sichtbar."); return; }
     status(recording ? "Messung läuft: " + counter.reps.length + " Wdh." : "Bereit.");
     if (recording) { var rep = counter.push(v, ts); if (rep) status((B.TESTS[test].kind === "box" ? "Schlag " : "Wiederholung ") + rep.nr + " erkannt."); }
@@ -225,7 +249,7 @@ ul{margin:8px 0 0;padding-left:20px}
     var iv = setInterval(function () { n--; if (n > 0) c.textContent = n; else { clearInterval(iv); c.hidden = true; startMeasure(); } }, 1000);
   };
   function startMeasure() {
-    counter = B.makeCounter(testSel.value); recording = true; startTime = Date.now();
+    counter = B.makeCounter(testSel.value); series = []; lastFeat = 0; recording = true; startTime = Date.now();
     $("rec").disabled = true; $("stop").disabled = false; testSel.disabled = true; $("result").hidden = true;
     status("Messung läuft: 0 Wdh.");
     if (!isCam) { video.currentTime = 0; video.play(); }
@@ -237,6 +261,7 @@ ul{margin:8px 0 0;padding-left:20px}
     if (!recording) return;
     recording = false; $("stop").disabled = true; $("rec").disabled = !running; testSel.disabled = false;
     if (!show) return;
+    if (series.length > 8) { ownSeries = { f: series, sec: (Date.now() - startTime) / 1000, name: "letzte Messung" }; updateCmp(); }
     var test = testSel.value, s = B.summarizeAny(test, counter, Date.now() - startTime);
     current = { zeit: startTime, test: test, summary: s, reps: counter.reps.map(function (r) { return r.seite ? { nr: r.nr, seite: r.seite, winkel: r.winkel } : { nr: r.nr, l: r.l, r: r.r, dauer: r.dauer }; }) };
     showResult(current);
@@ -288,6 +313,48 @@ ul{margin:8px 0 0;padding-left:20px}
     if (!current) return;
     var t = reportText(current);
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $("copy").textContent = "Kopiert ✓"; }, function () { window.prompt("Bericht kopieren:", t); });
+  };
+
+  // Analyse a video file offline: steps through it, detects the pose per step and returns the feature series.
+  async function analyzeVideo(file, label) {
+    var url = URL.createObjectURL(file), v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.src = url;
+    await new Promise(function (ok, err) { v.onloadedmetadata = ok; v.onerror = function () { err(new Error("Video nicht lesbar")); }; });
+    var dur = Math.min(v.duration, 150), step = 0.12, feats = [], lm = await createLandmarker();
+    try {
+      for (var t = 0, i = 0; t < dur; t += step, i++) {
+        v.currentTime = t;
+        await new Promise(function (ok) { v.onseeked = ok; });
+        var res = lm.detectForVideo(v, (i + 1) * 100);
+        if (res.landmarks && res.landmarks[0]) { var ft = B.poseFeatures(res.landmarks[0], res.worldLandmarks && res.worldLandmarks[0]); if (ft) feats.push(ft); }
+        if (i % 5 === 0) $("cmpState").textContent = label + " wird ausgewertet: " + Math.round(100 * t / dur) + " % …";
+      }
+    } finally { try { lm.close(); } catch (e) {} URL.revokeObjectURL(url); }
+    if (feats.length < 8) throw new Error("In " + label + " wurde kaum eine Person erkannt.");
+    return { f: feats, sec: feats.length * step, name: file.name };
+  }
+  function updateCmp() {
+    $("cmpState").textContent = "Referenz: " + (refSeries ? refSeries.name + " (" + Math.round(refSeries.sec) + " s)" : "keine") + ". Eigene Aufnahme: " + (ownSeries ? ownSeries.name + " (" + Math.round(ownSeries.sec) + " s)" : "keine") + ".";
+    $("cmpGo").disabled = !(refSeries && ownSeries);
+  }
+  $("refFile").onchange = async function (ev) {
+    var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
+    try { refSeries = await analyzeVideo(f, "Referenz"); } catch (e) { $("cmpState").textContent = "Fehler: " + e.message; return; }
+    updateCmp();
+  };
+  $("ownFile").onchange = async function (ev) {
+    var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
+    try { ownSeries = await analyzeVideo(f, "Deine Aufnahme"); } catch (e) { $("cmpState").textContent = "Fehler: " + e.message; return; }
+    updateCmp();
+  };
+  $("cmpGo").onclick = function () {
+    var r = B.compareSeries(refSeries.f, ownSeries.f, refSeries.sec, ownSeries.sec);
+    if (!r) { $("cmpState").textContent = "Zu wenige erkannte Bilder zum Vergleichen."; return; }
+    $("cmpOut").hidden = false;
+    var word = r.score >= 85 ? "passt sehr gut" : r.score >= 70 ? "passt gut" : r.score >= 50 ? "passt teilweise" : "weicht deutlich ab";
+    $("cmpTiles").innerHTML = '<div class="tile"><b>' + r.score + ' %</b><span>Übereinstimmung: ' + word + '</span></div>' + (r.tempo != null ? '<div class="tile"><b>' + r.tempo + ' %</b><span>Dauer gegenüber Referenz</span></div>' : "") + (r.speedRatio != null ? '<div class="tile"><b>' + r.speedRatio + ' %</b><span>Spitzentempo Hände</span></div>' : "");
+    $("cmpNotes").innerHTML = r.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
+    $("cmpOut").scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   var KEY = "bewegung.verlauf";

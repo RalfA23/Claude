@@ -110,3 +110,32 @@ test("Sit-up zaehlt", () => {
   assert.strictEqual(c.reps.length, 3);
   assert.ok(B.summarizeAny("situp", c, t).hinweise[0].includes("Gut"));
 });
+
+function wave(n, phase, amp, mirror) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / n * Math.PI * 4 + phase, a = 0.5 + amp * Math.sin(t);
+    out.push([a, 0.5, 0.5, 0.5, 0.2 + 0.1 * Math.sin(t), 0.1, -0.2, 0.1, 0.05, 0.9, 0.9, 0.3, 0.5, 0.5, 0.5]);
+  }
+  return mirror ? out.map(B.mirrorFeatures) : out;
+}
+test("Vergleich: gleiche Bewegung in anderem Tempo passt gut", () => {
+  const ref = wave(120, 0, 0.3), own = wave(200, 0, 0.3);
+  const r = B.compareSeries(ref, own, 12, 20);
+  assert.ok(r.score >= 85, "score " + r.score);
+  assert.ok(r.tempo > 150);
+});
+test("Vergleich: andere Bewegung wird schlechter bewertet", () => {
+  const ref = wave(120, 0, 0.3), own = wave(120, 0, 0.05);
+  const good = B.compareSeries(ref, wave(120, 0, 0.3), 12, 12).score;
+  const bad = B.compareSeries(ref, own, 12, 12);
+  assert.ok(bad.score < good - 15);
+  assert.ok(bad.hinweise.some(h => h.includes("Ellbogen")));
+});
+test("Vergleich: spiegelverkehrt wird erkannt", () => {
+  const ref = wave(120, 0, 0.3);
+  ref.forEach(f => { f[0] = 0.5 + (f[0]-0.5); f[1] = 0.8 - (f[0]-0.5); });
+  const r = B.compareSeries(ref, ref.map(B.mirrorFeatures), 12, 12);
+  assert.ok(r.mirrored);
+  assert.ok(r.score >= 85);
+});
