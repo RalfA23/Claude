@@ -17,6 +17,7 @@
     ["spiele", "Spiele"],
     ["flipper", "Flipper"],
     ["pfeile", "Pfeile"],
+    ["sortieren", "Farben sortieren"],
     ["wimmelbild", "Finde es"],
     ["krimi", "Krimi"],
     ["poker", "Poker"],
