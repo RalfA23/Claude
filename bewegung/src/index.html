@@ -65,6 +65,11 @@ ul{margin:8px 0 0;padding-left:20px}
       <button class="btn" id="cam">Kamera starten</button>
       <label class="btn" for="vidFile">Vorhandenes Video auswerten</label><input type="file" id="vidFile" accept="video/*" hidden><input type="file" id="file" accept="video/*" hidden>
     </div>
+    <div class="row" id="folderRow" style="margin-top:10px" hidden>
+      <button class="btn" id="folderBtn">Ordner mit Videos durchsuchen</button>
+      <span class="muted" id="folderInfo">Am Computer mit Chrome: Ordner einmal freigeben, danach werden die Videos darin gelistet (nur lesend, nichts wird hochgeladen).</span>
+    </div>
+    <div id="folderList" class="hist"></div>
     <p class="muted" id="hint" style="margin-top:8px"></p>
     <div class="stage" id="stage">
       <video id="video" playsinline muted></video>
@@ -338,8 +343,9 @@ ul{margin:8px 0 0;padding-left:20px}
 
   // Evaluate an existing video for the chosen test: steps through the file, counts repetitions and gives the same result and tips as a live measurement.
   var busy = false;
-  $("vidFile").onchange = async function (ev) {
-    var f = ev.target.files[0]; ev.target.value = ""; if (!f || busy) return;
+  $("vidFile").onchange = function (ev) { var f = ev.target.files[0]; ev.target.value = ""; if (f) runExisting(f); };
+  async function runExisting(f) {
+    if (!f || busy) return;
     busy = true; var test = testSel.value, url = null, lm = null;
     try {
       stopSource(); endMeasure(false); $("result").hidden = true; $("rec").disabled = true; $("stage").classList.remove("mirror");
@@ -375,7 +381,7 @@ ul{margin:8px 0 0;padding-left:20px}
       status("Video ausgewertet: " + sum.wdh + (box ? " Schläge." : " Wiederholungen."));
     } catch (e) { status("Fehler: " + (e && e.message ? e.message : e)); }
     finally { if (lm) { try { lm.close(); } catch (e) {} } if (url) URL.revokeObjectURL(url); busy = false; }
-  };
+  }
 
   // Analyse a video file offline: steps through it, detects the pose per step and returns the feature series.
   async function analyzeVideo(file, label) {
@@ -399,12 +405,12 @@ ul{margin:8px 0 0;padding-left:20px}
     $("cmpState").textContent = "Referenz: " + (refSeries ? refSeries.name + " (" + Math.round(refSeries.sec) + " s, auf diesem Gerät gemerkt)" : "keine") + ". Eigene Aufnahme: " + (ownSeries ? ownSeries.name + " (" + Math.round(ownSeries.sec) + " s)" : "keine") + ".";
     $("cmpGo").disabled = !(refSeries && ownSeries);
   }
-  $("refFile").onchange = async function (ev) {
-    var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
+  $("refFile").onchange = function (ev) { var f = ev.target.files[0]; ev.target.value = ""; if (f) setRef(f); };
+  async function setRef(f) {
     try { refSeries = await analyzeVideo(f, "Referenz"); } catch (e) { $("cmpState").textContent = "Fehler: " + e.message; return; }
     try { localStorage.setItem("bewegung.referenz", JSON.stringify({ name: refSeries.name, sec: refSeries.sec, f: refSeries.f.map(function (r) { return r.map(function (x) { return Math.round(x * 1000) / 1000; }); }) })); } catch (e) {}
     updateCmp();
-  };
+  }
   try { var savedRef = JSON.parse(localStorage.getItem("bewegung.referenz") || "null"); if (savedRef && savedRef.f && savedRef.f.length) { refSeries = savedRef; } } catch (e) {}
   $("ownFile").onchange = async function (ev) {
     var f = ev.target.files[0]; if (!f) return; ev.target.value = "";
@@ -422,6 +428,55 @@ ul{margin:8px 0 0;padding-left:20px}
     $("cmpNotes").innerHTML = r.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
     $("cmpOut").scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Folder access (Chrome/Edge on a computer): pick a folder once, keep the handle, list the videos in it.
+  var dirHandle = null;
+  function idb() {
+    return new Promise(function (ok, err) { var r = indexedDB.open("bewegung", 1); r.onupgradeneeded = function () { r.result.createObjectStore("kv"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { err(r.error); }; });
+  }
+  async function kvGet(k) { var d = await idb(); return new Promise(function (ok) { var q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); }; }); }
+  async function kvSet(k, v) { var d = await idb(); return new Promise(function (ok) { var t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = ok; t.onerror = ok; }); }
+  var VID = /\.(mp4|mov|m4v|webm|mkv)$/i;
+  async function scanDir(h, depth, out) {
+    for await (var e of h.values()) {
+      if (e.kind === "file" && VID.test(e.name)) { var f = await e.getFile(); out.push({ h: e, name: e.name, t: f.lastModified, size: f.size }); }
+      else if (e.kind === "directory" && depth < 3 && e.name[0] !== ".") await scanDir(e, depth + 1, out);
+      if (out.length > 400) return;
+    }
+  }
+  async function showFolder() {
+    var info = $("folderInfo"), list = $("folderList");
+    info.textContent = "Suche Videos …";
+    var out = []; await scanDir(dirHandle, 0, out);
+    out.sort(function (a, b) { return b.t - a.t; });
+    info.textContent = dirHandle.name + ": " + out.length + " Videos" + (out.length > 60 ? " (die neuesten 60)" : "") + ". Wähle oben den Test, dann „Auswerten“.";
+    list.innerHTML = "";
+    out.slice(0, 60).forEach(function (v) {
+      var row = document.createElement("div"); row.className = "row"; row.style.marginTop = "6px";
+      var lab = document.createElement("span"); lab.className = "muted"; lab.style.flex = "1 1 240px";
+      lab.textContent = v.name + " · " + new Date(v.t).toLocaleDateString("de-DE") + " · " + Math.round(v.size / 1048576) + " MB";
+      var a = document.createElement("button"); a.className = "btn"; a.textContent = "Auswerten";
+      a.onclick = async function () { runExisting(await v.h.getFile()); };
+      var r = document.createElement("button"); r.className = "btn"; r.textContent = "Als Referenz";
+      r.onclick = async function () { setRef(await v.h.getFile()); $("cmpCard").scrollIntoView({ behavior: "smooth" }); };
+      row.appendChild(lab); row.appendChild(a); row.appendChild(r); list.appendChild(row);
+    });
+  }
+  if (window.showDirectoryPicker) {
+    $("folderRow").hidden = false;
+    kvGet("dir").then(function (h) { if (h) { dirHandle = h; $("folderBtn").textContent = "Ordner „" + h.name + "“ öffnen"; } }, function () {});
+    $("folderBtn").onclick = async function () {
+      try {
+        if (dirHandle) {
+          var perm = await dirHandle.requestPermission({ mode: "read" });
+          if (perm !== "granted") dirHandle = null;
+        }
+        if (!dirHandle) { dirHandle = await window.showDirectoryPicker({ mode: "read" }); await kvSet("dir", dirHandle); }
+        $("folderBtn").textContent = "Ordner „" + dirHandle.name + "“ neu einlesen";
+        await showFolder();
+      } catch (e) { if (e && e.name !== "AbortError") $("folderInfo").textContent = "Fehler: " + (e.message || e); }
+    };
+  }
 
   var KEY = "bewegung.verlauf";
   function readHistory() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
