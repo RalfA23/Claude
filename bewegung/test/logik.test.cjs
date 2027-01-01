@@ -37,7 +37,7 @@ test("RepCounter zaehlt Wiederholungen", () => {
 });
 
 test("Unsichtbare Punkte ergeben null", () => {
-  const lm = pose(30); lm[B.LM.LK].visibility = 0.1;
+  const lm = pose(30); lm[B.LM.LK].visibility = 0.1; lm[B.LM.RK].visibility = 0.1;
   assert.strictEqual(B.frameValues("kniebeuge", lm), null);
 });
 
@@ -49,3 +49,64 @@ test("summarize: Seitenunterschied wird gemeldet", () => {
 });
 
 test("symmetry", () => { assert.strictEqual(B.symmetry(100,100), 100); assert.strictEqual(B.symmetry(50,100), 50); });
+
+function side(flexElbow, hipSag) {
+  // Side view push-up pose, body horizontal along x. Shoulder left, ankle right.
+  const lm = Array.from({length:33}, () => ({x:0.5,y:0.5,z:0,visibility:1}));
+  const set = (i,x,y) => { lm[i] = {x,y,z:0,visibility:1}; };
+  const r = flexElbow * Math.PI / 180;
+  for (const [S,E,W,H,A] of [[B.LM.LS,B.LM.LE,B.LM.LW,B.LM.LH,B.LM.LA],[B.LM.RS,B.LM.RE,B.LM.RW,B.LM.RH,B.LM.RA]]) {
+    set(S,0.3,0.5); set(A,0.9,0.5); set(H,0.6,0.5+hipSag);
+    // upper arm down from shoulder, forearm bent by flexElbow from straight
+    set(E,0.3,0.5+0.1); set(W,0.3+0.1*Math.sin(r),0.6+0.1*Math.cos(r));
+  }
+  return lm;
+}
+test("Liegestuetz: Beugung und Huefte", () => {
+  const v = B.frameValues("liegestuetz", side(0, 0));
+  assert.ok(v.signal < 1);
+  const w = B.frameValues("liegestuetz", side(90, 0.1));
+  assert.ok(Math.abs(w.signal - 90) < 1);
+  assert.ok(w.extra.linie > 10);
+  const c = B.makeCounter("liegestuetz");
+  let t = 0;
+  for (let i = 0; i < 4; i++) for (const a of [0, 30, 60, 90, 60, 30, 0]) c.push(B.frameValues("liegestuetz", side(a, 0.02)), (t += 150));
+  assert.strictEqual(c.reps.length, 4);
+  const s = B.summarizeAny("liegestuetz", c, t);
+  assert.strictEqual(s.wdh, 4);
+  assert.ok(s.hinweise.length >= 2);
+});
+
+test("Boxen zaehlt Schlaege je Hand und Deckung", () => {
+  const lm = (el, er) => {
+    const p = Array.from({length:33}, () => ({x:0.5,y:0.5,z:0,visibility:1}));
+    const set = (i,x,y) => { p[i] = {x,y,z:0,visibility:1}; };
+    set(B.LM.LS,0.4,0.3); set(B.LM.RS,0.6,0.3); set(B.LM.LH,0.42,0.6); set(B.LM.RH,0.58,0.6);
+    const arm = (S,E,W,x,ang) => { const r = ang*Math.PI/180; set(E,x,0.4); set(W,x+0.1*Math.sin(Math.PI-r),0.4+0.1*Math.cos(Math.PI-r)); };
+    arm(0,B.LM.LE,B.LM.LW,0.4,el); arm(0,B.LM.RE,B.LM.RW,0.6,er);
+    return p;
+  };
+  const c = B.makeCounter("boxen"); let t = 0;
+  for (let i = 0; i < 3; i++) for (const a of [60, 100, 170, 100, 60]) c.push(B.frameValues("boxen", lm(a, 60)), (t += 100));
+  for (let i = 0; i < 2; i++) for (const a of [60, 100, 170, 100, 60]) c.push(B.frameValues("boxen", lm(60, a)), (t += 100));
+  const s = B.summarizeAny("boxen", c, t);
+  assert.strictEqual(s.schlaegeL, 3);
+  assert.strictEqual(s.schlaegeR, 2);
+  assert.ok(s.hinweise.some(h => h.includes("Nicht messbar")));
+});
+
+test("Sit-up zaehlt", () => {
+  const lm = (deg) => {
+    const p = Array.from({length:33}, () => ({x:0.5,y:0.5,z:0,visibility:1}));
+    const r = deg*Math.PI/180;
+    for (const [S,H,K] of [[B.LM.LS,B.LM.LH,B.LM.LK],[B.LM.RS,B.LM.RH,B.LM.RK]]) {
+      p[H] = {x:0.5,y:0.8,z:0,visibility:1}; p[K] = {x:0.7,y:0.6,z:0,visibility:1};
+      p[S] = {x:0.5-0.3*Math.cos(r),y:0.8-0.3*Math.sin(r),z:0,visibility:1};
+    }
+    return p;
+  };
+  const c = B.makeCounter("situp"); let t = 0;
+  for (let i = 0; i < 3; i++) for (const a of [5, 30, 60, 75, 60, 30, 5]) c.push(B.frameValues("situp", lm(a)), (t += 300));
+  assert.strictEqual(c.reps.length, 3);
+  assert.ok(B.summarizeAny("situp", c, t).hinweise[0].includes("Gut"));
+});

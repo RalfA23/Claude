@@ -80,7 +80,7 @@ ul{margin:8px 0 0;padding-left:20px}
     <p class="muted" id="rmeta"></p>
     <div class="live" id="rtiles"></div>
     <ul id="rnotes"></ul>
-    <table><thead><tr><th>Wdh.</th><th class="l">Links °</th><th class="r">Rechts °</th><th>Dauer s</th></tr></thead><tbody id="rtable"></tbody></table>
+    <table><thead><tr id="rhead"></tr></thead><tbody id="rtable"></tbody></table>
     <div class="row noprint" style="margin-top:12px">
       <button class="btn primary" id="print">Bericht drucken oder als PDF</button>
       <button class="btn" id="copy">Bericht kopieren</button>
@@ -180,9 +180,9 @@ ul{margin:8px 0 0;padding-left:20px}
     var test = testSel.value, v = B.frameValues(test, src);
     if (v && world) { var vi = B.frameValues(test, smooth); if (vi && vi.extra && v.extra) v.extra.knie = vi.extra.knie; }
     renderLive(v);
-    if (!v) { status("Ganzer Körper nicht sichtbar."); return; }
+    if (!v) { if (recording) counter.push(null, ts); status("Körper nicht vollständig sichtbar."); return; }
     status(recording ? "Messung läuft: " + counter.reps.length + " Wdh." : "Bereit.");
-    if (recording) { var rep = counter.push(v, ts); if (rep) status("Wiederholung " + rep.nr + " erkannt."); }
+    if (recording) { var rep = counter.push(v, ts); if (rep) status((B.TESTS[test].kind === "box" ? "Schlag " : "Wiederholung ") + rep.nr + " erkannt."); }
   }
 
   function draw(lm) {
@@ -204,7 +204,15 @@ ul{margin:8px 0 0;padding-left:20px}
   function renderLive(v) {
     var t = B.TESTS[testSel.value], el = $("live");
     if (!v) { el.innerHTML = ""; return; }
-    var f = function (x) { return Math.round(x) + "°"; };
+    var f = function (x) { return isNaN(x) ? "–" : Math.round(x) + "°"; };
+    if (t.single) {
+      el.innerHTML = '<div class="tile"><b>' + f(v.l) + '</b><span>' + (testSel.value === "situp" ? "Aufrichtung" : "Ellbogenbeugung") + '</span></div>' + (v.extra.linie != null ? '<div class="tile"><b>' + f(v.extra.linie) + '</b><span>Hüfte (+ hängt durch)</span></div>' : "");
+      return;
+    }
+    if (t.kind === "box") {
+      el.innerHTML = '<div class="tile l"><b>' + f(v.l) + '</b><span>linker Arm gestreckt</span></div><div class="tile r"><b>' + f(v.r) + '</b><span>rechter Arm gestreckt</span></div><div class="tile"><b>' + (v.extra.guardL ? "oben" : "unten") + ' / ' + (v.extra.guardR ? "oben" : "unten") + '</b><span>Deckung links / rechts</span></div>';
+      return;
+    }
     el.innerHTML = '<div class="tile l"><b>' + f(v.l) + '</b><span>links</span></div><div class="tile r"><b>' + f(v.r) + '</b><span>rechts</span></div>' +
       '<div class="tile"><b>' + Math.round(B.symmetry(v.l, v.r)) + ' %</b><span>Symmetrie jetzt</span></div>' +
       '<div class="tile"><b>' + f(v.extra.rumpf) + '</b><span>Rumpfneigung</span></div>';
@@ -217,7 +225,7 @@ ul{margin:8px 0 0;padding-left:20px}
     var iv = setInterval(function () { n--; if (n > 0) c.textContent = n; else { clearInterval(iv); c.hidden = true; startMeasure(); } }, 1000);
   };
   function startMeasure() {
-    counter = new B.RepCounter(testSel.value); recording = true; startTime = Date.now();
+    counter = B.makeCounter(testSel.value); recording = true; startTime = Date.now();
     $("rec").disabled = true; $("stop").disabled = false; testSel.disabled = true; $("result").hidden = true;
     status("Messung läuft: 0 Wdh.");
     if (!isCam) { video.currentTime = 0; video.play(); }
@@ -229,8 +237,8 @@ ul{margin:8px 0 0;padding-left:20px}
     if (!recording) return;
     recording = false; $("stop").disabled = true; $("rec").disabled = !running; testSel.disabled = false;
     if (!show) return;
-    var test = testSel.value, s = B.summarize(test, counter.reps);
-    current = { zeit: startTime, test: test, summary: s, reps: counter.reps.map(function (r) { return { nr: r.nr, l: r.l, r: r.r, dauer: r.dauer }; }) };
+    var test = testSel.value, s = B.summarizeAny(test, counter, Date.now() - startTime);
+    current = { zeit: startTime, test: test, summary: s, reps: counter.reps.map(function (r) { return r.seite ? { nr: r.nr, seite: r.seite, winkel: r.winkel } : { nr: r.nr, l: r.l, r: r.r, dauer: r.dauer }; }) };
     showResult(current);
     if (s.wdh) saveHistory(current);
     status("Messung beendet.");
@@ -241,8 +249,24 @@ ul{margin:8px 0 0;padding-left:20px}
     var s = m.summary;
     $("result").hidden = false;
     $("rtitle").textContent = "Ergebnis: " + s.name;
-    $("rmeta").textContent = fmtDate(m.zeit) + " · " + s.wdh + " Wiederholungen";
+    var tt = B.TESTS[m.test] || {}, box = tt.kind === "box";
+    $("rmeta").textContent = fmtDate(m.zeit) + " · " + s.wdh + (box ? " Schläge" : " Wiederholungen");
     var f = function (x) { return x == null ? "–" : Math.round(x) + "°"; };
+    $("rhead").innerHTML = box ? "<th>Nr.</th><th>Hand</th><th>Streckung °</th>" : tt.single ? "<th>Wdh.</th><th>Max °</th><th>Dauer s</th>" : '<th>Wdh.</th><th class="l">Links °</th><th class="r">Rechts °</th><th>Dauer s</th>';
+    if (box) {
+      $("rtiles").innerHTML = s.wdh ? '<div class="tile l"><b>' + s.schlaegeL + '</b><span>Schläge links (Ø ' + f(s.streckungL) + ')</span></div><div class="tile r"><b>' + s.schlaegeR + '</b><span>Schläge rechts (Ø ' + f(s.streckungR) + ')</span></div><div class="tile"><b>' + s.proMinute + '</b><span>Schläge pro Minute</span></div><div class="tile"><b>' + s.erkannt + ' %</b><span>Bilder erkannt</span></div>' : "";
+      $("rnotes").innerHTML = s.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
+      $("rtable").innerHTML = m.reps.map(function (r) { return "<tr><td>" + r.nr + '</td><td class="' + r.seite + '">' + (r.seite === "l" ? "links" : "rechts") + "</td><td>" + Math.round(r.winkel) + "</td></tr>"; }).join("");
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (tt.single) {
+      $("rtiles").innerHTML = s.wdh ? '<div class="tile"><b>' + s.wdh + '</b><span>Wiederholungen</span></div><div class="tile"><b>' + f(s.maxL) + '</b><span>Maximum (Ø ' + f(s.links) + ')</span></div>' + (s.linie != null ? '<div class="tile"><b>' + f(s.linie) + '</b><span>Hüfte Ø (+ hängt durch)</span></div>' : "") + '<div class="tile"><b>' + s.dauer + ' s</b><span>Ø Dauer je Wdh.</span></div>' : "";
+      $("rnotes").innerHTML = s.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
+      $("rtable").innerHTML = m.reps.map(function (r) { return "<tr><td>" + r.nr + "</td><td>" + Math.round(r.l) + "</td><td>" + r.dauer + "</td></tr>"; }).join("");
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     $("rtiles").innerHTML = s.wdh ? '<div class="tile l"><b>' + f(s.maxL) + '</b><span>links, Maximum (Ø ' + f(s.links) + ')</span></div><div class="tile r"><b>' + f(s.maxR) + '</b><span>rechts, Maximum (Ø ' + f(s.rechts) + ')</span></div><div class="tile"><b>' + s.symmetrie + ' %</b><span>Symmetrie</span></div><div class="tile"><b>' + s.dauer + ' s</b><span>Ø Dauer je Wdh.</span></div>' : "";
     $("rnotes").innerHTML = s.hinweise.map(function (h) { return "<li>" + h + "</li>"; }).join("");
     $("rtable").innerHTML = m.reps.map(function (r) { return "<tr><td>" + r.nr + '</td><td class="l">' + Math.round(r.l) + '</td><td class="r">' + Math.round(r.r) + "</td><td>" + r.dauer + "</td></tr>"; }).join("");
@@ -251,9 +275,11 @@ ul{margin:8px 0 0;padding-left:20px}
 
   function reportText(m) {
     var s = m.summary, L = ["Bewegungsanalyse: " + s.name, fmtDate(m.zeit), "Wiederholungen: " + s.wdh];
-    if (s.wdh) { L.push("Links max " + s.maxL + "° (Ø " + s.links + "°), rechts max " + s.maxR + "° (Ø " + s.rechts + "°)", "Symmetrie " + s.symmetrie + " %, Ø Dauer " + s.dauer + " s"); }
+    if (s.schlaegeL != null) { L.push("Schläge links " + s.schlaegeL + ", rechts " + s.schlaegeR + ", " + s.proMinute + " pro Minute, erkannt " + s.erkannt + " %"); }
+    else if (B.TESTS[m.test] && B.TESTS[m.test].single) { if (s.wdh) L.push("Maximum " + s.maxL + "° (Ø " + s.links + "°), Ø Dauer " + s.dauer + " s"); }
+    else if (s.wdh) { L.push("Links max " + s.maxL + "° (Ø " + s.links + "°), rechts max " + s.maxR + "° (Ø " + s.rechts + "°)", "Symmetrie " + s.symmetrie + " %, Ø Dauer " + s.dauer + " s"); }
     s.hinweise.forEach(function (h) { L.push("- " + h); });
-    m.reps.forEach(function (r) { L.push("Wdh. " + r.nr + ": links " + r.l + "°, rechts " + r.r + "°, " + r.dauer + " s"); });
+    m.reps.forEach(function (r) { L.push(r.seite ? "Schlag " + r.nr + ": " + (r.seite === "l" ? "links" : "rechts") + ", " + Math.round(r.winkel) + "°" : "Wdh. " + r.nr + ": links " + r.l + "°, rechts " + r.r + "°, " + r.dauer + " s"); });
     L.push("Schätzwerte aus Kamerabild, kein medizinisches Gerät.");
     return L.join("\n");
   }
@@ -272,7 +298,7 @@ ul{margin:8px 0 0;padding-left:20px}
     $("hist").innerHTML = ""; 
     h.forEach(function (m, i) {
       var b = document.createElement("button"); b.className = "btn";
-      b.textContent = fmtDate(m.zeit) + " · " + m.summary.name + " · Symmetrie " + (m.summary.symmetrie == null ? "–" : m.summary.symmetrie + " %");
+      b.textContent = fmtDate(m.zeit) + " · " + m.summary.name + (m.summary.symmetrie == null ? "" : " · Symmetrie " + m.summary.symmetrie + " %");
       b.onclick = function () { current = m; showResult(m); };
       $("hist").appendChild(b);
     });
