@@ -63,7 +63,7 @@ ul{margin:8px 0 0;padding-left:20px}
       <label>Test <select id="test"></select></label>
       <label>Kamera <select id="facing"><option value="environment">Rückkamera (Handy aufstellen)</option><option value="user">Frontkamera (Selfie)</option></select></label>
       <button class="btn" id="cam">Kamera starten</button>
-      <label class="btn" for="file">Videodatei wählen</label><input type="file" id="file" accept="video/*" hidden>
+      <label class="btn" for="vidFile">Vorhandenes Video auswerten</label><input type="file" id="vidFile" accept="video/*" hidden><input type="file" id="file" accept="video/*" hidden>
     </div>
     <p class="muted" id="hint" style="margin-top:8px"></p>
     <div class="stage" id="stage">
@@ -101,7 +101,7 @@ ul{margin:8px 0 0;padding-left:20px}
       <label class="btn" for="ownFile">2. Eigenes Video wählen</label><input type="file" id="ownFile" accept="video/*" hidden>
       <button class="btn primary" id="cmpGo" disabled>Vergleichen</button>
     </div>
-    <p class="muted" id="cmpState" style="margin-top:8px">Referenz: keine. Eigene Aufnahme: keine. Statt einer Videodatei zählt auch deine letzte Messung oben (Kamera starten, Messung starten, beenden).</p>
+    <p class="muted" id="cmpState" style="margin-top:8px">Referenz: keine. Eigene Aufnahme: keine. Statt einer Videodatei zählt auch deine letzte Messung oben oder ein oben ausgewertetes Video (Kamera starten, Messung starten, beenden).</p>
     <div id="cmpOut" hidden>
       <div class="live" id="cmpTiles"></div>
       <ul id="cmpNotes"></ul>
@@ -333,6 +333,47 @@ ul{margin:8px 0 0;padding-left:20px}
     if (!current) return;
     var t = reportText(current);
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $("copy").textContent = "Kopiert ✓"; }, function () { window.prompt("Bericht kopieren:", t); });
+  };
+
+  // Evaluate an existing video for the chosen test: steps through the file, counts repetitions and gives the same result and tips as a live measurement.
+  var busy = false;
+  $("vidFile").onchange = async function (ev) {
+    var f = ev.target.files[0]; ev.target.value = ""; if (!f || busy) return;
+    busy = true; var test = testSel.value, url = null, lm = null;
+    try {
+      stopSource(); endMeasure(false); $("result").hidden = true; $("rec").disabled = true; $("stage").classList.remove("mirror");
+      status("Lade Erkennungsmodell …");
+      url = URL.createObjectURL(f); video.src = url; video.muted = true;
+      await new Promise(function (ok, err) { video.onloadedmetadata = ok; video.onerror = function () { err(new Error("Video nicht lesbar")); }; });
+      over.width = video.videoWidth; over.height = video.videoHeight;
+      $("stage").classList.toggle("hoch", video.videoHeight > video.videoWidth);
+      lm = await createLandmarker();
+      var box = B.TESTS[test].kind === "box", step = box ? 0.05 : 0.1, dur = Math.min(video.duration, 300);
+      var cnt = B.makeCounter(test), sm = null, seen = 0;
+      for (var t = 0, i = 0; t < dur; t += step, i++) {
+        video.currentTime = t;
+        await new Promise(function (ok) { video.onseeked = ok; });
+        var res = lm.detectForVideo(video, Math.round((i + 1) * step * 1000) + 1), v = null;
+        ctx.clearRect(0, 0, over.width, over.height);
+        if (res.landmarks && res.landmarks[0]) {
+          var img = res.landmarks[0], world = res.worldLandmarks && res.worldLandmarks[0];
+          sm = B.smoothLandmarks(sm, img, box ? 0.7 : 0.5); draw(sm);
+          var src = world ? world.map(function (p, k) { return { x: p.x, y: p.y, z: p.z, visibility: img[k].visibility }; }) : sm;
+          v = B.frameValues(test, src);
+          if (v && world) { var vi = B.frameValues(test, sm); if (vi && vi.extra && v.extra) v.extra.knie = vi.extra.knie; }
+          if (v) seen++;
+        }
+        cnt.push(v, Math.round(t * 1000));
+        if (i % 4 === 0) status("Auswertung " + Math.round(100 * t / dur) + " %: " + cnt.reps.length + (box ? " Schläge" : " Wdh."));
+      }
+      if (!seen) { status("In diesem Video wurde kein ganzer Körper erkannt."); return; }
+      counter = cnt; startTime = Date.now(); testSel.value = test;
+      var sum = B.summarizeAny(test, cnt, dur * 1000);
+      current = { zeit: startTime, test: test, summary: sum, reps: cnt.reps.map(function (r) { return r.seite ? { nr: r.nr, seite: r.seite, winkel: r.winkel } : { nr: r.nr, l: r.l, r: r.r, dauer: r.dauer }; }) };
+      showResult(current); if (sum.wdh) saveHistory(current);
+      status("Video ausgewertet: " + sum.wdh + (box ? " Schläge." : " Wiederholungen."));
+    } catch (e) { status("Fehler: " + (e && e.message ? e.message : e)); }
+    finally { if (lm) { try { lm.close(); } catch (e) {} } if (url) URL.revokeObjectURL(url); busy = false; }
   };
 
   // Analyse a video file offline: steps through it, detects the pose per step and returns the feature series.
