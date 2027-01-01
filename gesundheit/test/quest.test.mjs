@@ -132,6 +132,24 @@ test("Mit Strafzone zählt die Quest erst, wenn auch die Burpees gemacht sind", 
   assert.equal(QU.geschafft(QU.neuerTag("2026-12-31", 1, "normal", 0)), false);
 });
 
+test("Liegestütz-Variante: Knie und normal gleiches Ziel, einarmig deutlich weniger, alte Einträge bleiben normal", () => {
+  const alt = QU.neuerTag("2026-12-30", 10, "normal");
+  assert.equal(alt.var, undefined);
+  assert.equal(QU.zielFuer(alt, "pu"), alt.ziel);
+  assert.equal(QU.uebungFuer(alt, QU.UEBUNGEN[0]).n, "Liegestütze");
+  const knie = QU.neuerTag("2026-12-31", 10, "normal", 0, "knie");
+  assert.equal(knie.var, "knie");
+  assert.equal(QU.zielFuer(knie, "pu"), knie.ziel);
+  assert.equal(QU.uebungFuer(knie, QU.UEBUNGEN[0]).n, "Liegestütze auf den Knien");
+  const ein = QU.neuerTag("2026-12-31", 10, "normal", 0, "einarm");
+  assert.ok(QU.zielFuer(ein, "pu") < ein.ziel / 2 && QU.zielFuer(ein, "pu") >= 2);
+  assert.equal(QU.zielFuer(ein, "su"), ein.ziel);
+  ein.z = {pu: QU.zielFuer(ein, "pu"), su: ein.ziel, sq: ein.ziel};
+  assert.equal(QU.geschafft(ein), true);
+  assert.equal(QU.anteil(ein), 1);
+  assert.equal(QU.neuerTag("2026-12-31", 1, "normal", 0, "unbekannt").var, undefined);
+});
+
 test("Nebenquest ist pro Tag stabil", () => {
   assert.equal(QU.nebenAufgabe("2026-12-30"), QU.nebenAufgabe("2026-12-30"));
   assert.ok(QU.NEBEN.includes(QU.nebenAufgabe("2027-02-03")));
