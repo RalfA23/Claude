@@ -306,7 +306,116 @@
     });
   }
 
-  var api = { makeCounter: makeCounter, summarizeAny: summarizeAny, BoxCounter: BoxCounter, LM: LM, TESTS: TESTS, angle: angle, vecAngle: vecAngle, trunkLean: trunkLean, frameValues: frameValues, RepCounter: RepCounter, symmetry: symmetry, summarize: summarize, smoothLandmarks: smoothLandmarks };
+  // ---- Comparison with a reference video (e.g. a trainer) ----
+  var FEATURES = [
+    { n: "linker Ellbogen", t: "ang" }, { n: "rechter Ellbogen", t: "ang" },
+    { n: "linke Schulter", t: "ang" }, { n: "rechte Schulter", t: "ang" },
+    { n: "linke Hand seitlich", t: "x", side: "l" }, { n: "linke Hand Höhe", t: "y" },
+    { n: "rechte Hand seitlich", t: "x", side: "r" }, { n: "rechte Hand Höhe", t: "y" },
+    { n: "Oberkörper", t: "rumpf" },
+    { n: "linkes Knie", t: "ang" }, { n: "rechtes Knie", t: "ang" },
+    { n: "Standbreite", t: "breite" },
+    { n: "linker Unterarm", t: "unterarm" }, { n: "rechter Unterarm", t: "unterarm" },
+    { n: "Schulterlinie", t: "schulter" }
+  ];
+  // Size-independent pose features of one frame: joint angles (/180) and hand positions in shoulder widths (/3).
+  function poseFeatures(img, world) {
+    if (!img || !visible(img, [LM.LS, LM.RS, LM.LE, LM.RE, LM.LW, LM.RW], 0.4)) return null;
+    var src = world || img;
+    var hips = visible(img, [LM.LH, LM.RH], 0.3);
+    var w = Math.max(0.02, Math.abs(img[LM.LS].x - img[LM.RS].x));
+    var c = { x: (img[LM.LS].x + img[LM.RS].x) / 2, y: (img[LM.LS].y + img[LM.RS].y) / 2 };
+    var f = [
+      angle(src[LM.LS], src[LM.LE], src[LM.LW]) / 180, angle(src[LM.RS], src[LM.RE], src[LM.RW]) / 180,
+      hips ? angle(src[LM.LH], src[LM.LS], src[LM.LE]) / 180 : 0.5, hips ? angle(src[LM.RH], src[LM.RS], src[LM.RE]) / 180 : 0.5,
+      (img[LM.LW].x - c.x) / w / 3, (img[LM.LW].y - c.y) / w / 3,
+      (img[LM.RW].x - c.x) / w / 3, (img[LM.RW].y - c.y) / w / 3,
+      hips ? trunkLean(src) / 45 : 0
+    ];
+    var legs = hips && visible(img, [LM.LK, LM.RK, LM.LA, LM.RA], 0.3);
+    f.push(legs ? angle(src[LM.LH], src[LM.LK], src[LM.LA]) / 180 : 0.9, legs ? angle(src[LM.RH], src[LM.RK], src[LM.RA]) / 180 : 0.9);
+    f.push(legs ? Math.min(1, Math.abs(img[LM.LA].x - img[LM.RA].x) / w / 4) : 0.3);
+    // Forearm direction in the image (elbow to wrist) as angle from the vertical, left and right, in units of 180 degrees.
+    var fa = function (E, W) { return Math.atan2(img[W].x - img[E].x, img[W].y - img[E].y) / Math.PI; };
+    f.push(fa(LM.LE, LM.LW) / 2 + 0.5, fa(LM.RE, LM.RW) / 2 + 0.5);
+    f.push(Math.atan2(img[LM.RS].y - img[LM.LS].y, Math.abs(img[LM.RS].x - img[LM.LS].x) || 1e-6) / Math.PI * 4 + 0.5);
+    for (var i = 0; i < f.length; i++) if (isNaN(f[i])) return null;
+    return f;
+  }
+  function mirrorFeatures(f) {
+    return [f[1], f[0], f[3], f[2], -f[6], f[7], -f[4], f[5], f[8], f[10], f[9], f[11], 1 - f[13], 1 - f[12], 1 - f[14]];
+  }
+  function resample(a, max) {
+    if (a.length <= max) return a;
+    var out = [];
+    for (var i = 0; i < max; i++) out.push(a[Math.round(i * (a.length - 1) / (max - 1))]);
+    return out;
+  }
+  function dist(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+  // Dynamic time warping: aligns two series in time, so that tempo does not matter. Returns the mean frame distance and the path.
+  function dtw(a, b) {
+    var n = a.length, m = b.length, INF = 1e9, i, j;
+    var D = [], P = [];
+    for (i = 0; i <= n; i++) { D.push(new Float64Array(m + 1).fill(INF)); P.push(new Int8Array(m + 1)); }
+    D[0][0] = 0;
+    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
+      var c = dist(a[i - 1], b[j - 1]), d0 = D[i - 1][j - 1], d1 = D[i - 1][j], d2 = D[i][j - 1], best = d0, k = 0;
+      if (d1 < best) { best = d1; k = 1; } if (d2 < best) { best = d2; k = 2; }
+      D[i][j] = c + best; P[i][j] = k;
+    }
+    var path = [], x = n, y = m;
+    while (x > 0 && y > 0) { path.push([x - 1, y - 1]); var k2 = P[x][y]; if (k2 === 0) { x--; y--; } else if (k2 === 1) x--; else y--; }
+    path.reverse();
+    return { cost: D[n][m] / path.length, path: path };
+  }
+  function hintFor(f, idx, diff) {
+    var deg = Math.round(Math.abs(diff) * 180);
+    if (f.t === "ang") return "Dein " + f.n + " ist im Mittel " + deg + "° " + (diff > 0 ? "gestreckter" : "stärker gebeugt") + " als in der Referenz.";
+    if (f.t === "breite") return "Dein Stand ist im Mittel " + Math.round(Math.abs(diff) * 4 * 10) / 10 + " Schulterbreiten " + (diff > 0 ? "breiter" : "enger") + " als in der Referenz.";
+    if (f.t === "unterarm") return "Dein " + f.n + " zeigt im Mittel " + Math.round(Math.abs(diff) * 360) + "° anders (Auftreffrichtung, im Bild gemessen).";
+    if (f.t === "schulter") return "Deine Schulterlinie ist im Mittel " + Math.round(Math.abs(diff) * 45) + "° stärker verkippt als in der Referenz.";
+    if (f.t === "y") return "Deine " + f.n.replace(" Höhe", "") + " ist im Mittel " + Math.round(Math.abs(diff) * 3 * 10) / 10 + " Schulterbreiten " + (diff > 0 ? "tiefer" : "höher") + ".";
+    if (f.t === "x") { var out = f.side === "l" ? diff > 0 : diff < 0; return "Deine " + f.n.replace(" seitlich", "") + " ist im Mittel " + Math.round(Math.abs(diff) * 3 * 10) / 10 + " Schulterbreiten weiter " + (out ? "außen" : "innen") + "."; }
+    return "Dein Oberkörper ist im Mittel " + Math.round(Math.abs(diff) * 45) + "° " + (diff > 0 ? "stärker geneigt" : "aufrechter") + " als in der Referenz.";
+  }
+  // Compares own series with the reference. Both are arrays of feature vectors (about 8 per second).
+  function compareSeries(ref, own, refSec, ownSec) {
+    if (!ref || !own || ref.length < 5 || own.length < 5) return null;
+    var r = resample(ref, 300), o = resample(own, 300);
+    var plain = dtw(r, o), mir = dtw(r, o.map(mirrorFeatures));
+    var mirrored = mir.cost < plain.cost * 0.9, use = mirrored ? mir : plain, ow = mirrored ? o.map(mirrorFeatures) : o;
+    var nf = FEATURES.length, sum = new Array(nf).fill(0), abs = new Array(nf).fill(0);
+    use.path.forEach(function (p) { for (var k = 0; k < nf; k++) { var d = ow[p[1]][k] - r[p[0]][k]; sum[k] += d; abs[k] += Math.abs(d); } });
+    var rows = FEATURES.map(function (f, k) { return { name: f.n, diff: sum[k] / use.path.length, abs: abs[k] / use.path.length, k: k }; });
+    var top = rows.map(function (x) { return x.abs; }).sort(function (a, b) { return b - a; }).slice(0, 3);
+    var cost = 0.3 * use.cost + 0.7 * (top[0] + top[1] + top[2]) / 3;
+    var score = Math.max(0, Math.min(100, Math.round(100 * (1 - cost / 0.12))));
+    var speedOf = function (ser, sec) {
+      if (!sec || ser.length < 3) return null;
+      var fps = ser.length / sec, v = [];
+      for (var i = 1; i < ser.length; i++) {
+        var a = ser[i - 1], b = ser[i];
+        v.push(Math.max(Math.hypot(b[4] - a[4], b[5] - a[5]), Math.hypot(b[6] - a[6], b[7] - a[7])) * 3 * fps);
+      }
+      v.sort(function (x, y) { return x - y; });
+      return v[Math.floor(v.length * 0.95)];
+    };
+    var sr = speedOf(ref, refSec), so = speedOf(own, ownSec);
+    var tempo = refSec > 0 && ownSec > 0 ? Math.round(100 * ownSec / refSec) : null;
+    var hinweise = [];
+    if (mirrored) hinweise.push("Dein Video passt spiegelverkehrt besser (z. B. Selfie-Ansicht gegenüber Trainer). Es wurde gespiegelt verglichen.");
+    rows.slice().sort(function (a, b) { return b.abs - a.abs; }).slice(0, 3).forEach(function (row) {
+      var f = FEATURES[row.k]; if (row.abs < 0.04) return;
+      hinweise.push(hintFor(f, row.k, row.diff));
+    });
+    if (sr && so) hinweise.push(so < sr * 0.8 ? "Deine Hände sind in den schnellsten Momenten etwa " + Math.round(100 - 100 * so / sr) + " % langsamer (Spitzentempo, nicht die Wucht)." : so > sr * 1.25 ? "Deine Hände sind in den schnellsten Momenten etwa " + Math.round(100 * so / sr - 100) + " % schneller." : "Spitzentempo der Hände ähnlich.");
+    if (tempo != null) hinweise.push(tempo > 115 ? "Du brauchst " + (tempo - 100) + " % länger als die Referenz." : tempo < 85 ? "Du bist " + (100 - tempo) + " % schneller als die Referenz." : "Tempo ähnlich wie die Referenz.");
+    if (!hinweise.some(function (h) { return h.indexOf("Dein ") === 0 || h.indexOf("Deine ") === 0; })) hinweise.unshift("Keine größeren Abweichungen bei Gelenkwinkeln und Handpositionen.");
+    hinweise.push("Vergleich nach Gelenkwinkeln, Haltung, Stand und Handpositionen, zeitlich angeglichen. Am besten passt es bei ähnlichem Blickwinkel (beide von vorn). Aus einer Kamera nicht messbar: Gewichtsverlagerung, Kraftübertragung, Wucht und der echte Auftreffwinkel in der Tiefe.");
+    return { score: score, speedRatio: sr && so ? Math.round(100 * so / sr) : null, mirrored: mirrored, tempo: tempo, hinweise: hinweise, rows: rows };
+  }
+
+  var api = { poseFeatures: poseFeatures, mirrorFeatures: mirrorFeatures, dtw: dtw, compareSeries: compareSeries, makeCounter: makeCounter, summarizeAny: summarizeAny, BoxCounter: BoxCounter, LM: LM, TESTS: TESTS, angle: angle, vecAngle: vecAngle, trunkLean: trunkLean, frameValues: frameValues, RepCounter: RepCounter, symmetry: symmetry, summarize: summarize, smoothLandmarks: smoothLandmarks };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Bewegung = api;
 })(typeof window !== "undefined" ? window : globalThis);
