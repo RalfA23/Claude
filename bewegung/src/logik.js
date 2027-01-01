@@ -93,7 +93,7 @@
   TESTS.boxen = {
     name: "Boxen (Schattenboxen)",
     kind: "box",
-    view: "Von vorn in Boxstellung, Handy in Brusthöhe 2 bis 3 m entfernt, Arme und Kopf im Bild.",
+    view: "Von vorn in Boxstellung, Handy in Brusthöhe 2 bis 3 m entfernt. Reicht auch nur der Oberkörper (z. B. Handyhalterung an der Tür): Schultern, Ellbogen und Hände müssen im Bild sein.",
     measure: "Schläge je Hand, Armstreckung und Deckung", unit: "°",
     need: [LM.LS, LM.RS, LM.LE, LM.RE, LM.LW, LM.RW, LM.LH, LM.RH]
   };
@@ -137,13 +137,15 @@
 
   // Boxing: elbow angle per arm (180 = fully stretched) and whether the hand is in guard height.
   function boxFrame(lm) {
-    var t = TESTS.boxen;
-    if (!visible(lm, t.need, 0.4)) return null;
+    // Hips are optional: with a phone close to the bag (e.g. on a door frame) only the upper body is in view.
+    if (!visible(lm, [LM.LS, LM.RS, LM.LE, LM.RE, LM.LW, LM.RW], 0.4)) return null;
     var el = angle(lm[LM.LS], lm[LM.LE], lm[LM.LW]), er = angle(lm[LM.RS], lm[LM.RE], lm[LM.RW]);
     if (isNaN(el) || isNaN(er)) return null;
-    var sh = (lm[LM.LS].y + lm[LM.RS].y) / 2, hp = (lm[LM.LH].y + lm[LM.RH].y) / 2, torso = hp - sh;
+    var hips = visible(lm, [LM.LH, LM.RH], 0.4);
+    var sh = (lm[LM.LS].y + lm[LM.RS].y) / 2;
+    var torso = hips ? (lm[LM.LH].y + lm[LM.RH].y) / 2 - sh : Math.abs(lm[LM.LS].x - lm[LM.RS].x) * 1.6;
     var guard = function (w) { return w.y < sh + 0.3 * torso; };
-    return { l: el, r: er, signal: Math.max(el, er), extra: { guardL: guard(lm[LM.LW]), guardR: guard(lm[LM.RW]), rumpf: trunkLean(lm) } };
+    return { l: el, r: er, signal: Math.max(el, er), extra: { guardL: guard(lm[LM.LW]), guardR: guard(lm[LM.RW]), rumpf: hips ? trunkLean(lm) : 0 } };
   }
 
   // Reads the values of one frame; null if the needed points are not visible.
