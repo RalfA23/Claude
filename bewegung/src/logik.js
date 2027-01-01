@@ -167,19 +167,27 @@
     this.t = TESTS[test];
     this.reps = [];
     this.cur = null;
+    this.restMin = Infinity;
   }
   RepCounter.prototype.push = function (v, time) {
     if (!v) return null;
     var t = this.t;
     if (!this.cur) {
-      if (v.signal >= t.hi) this.cur = { start: time, peak: v };
+      if (v.signal < this.restMin) this.restMin = v.signal;
+      if (v.signal >= t.hi) this.cur = { start: time, peak: v, peakTime: time, rest: this.restMin, agg: { sag: 0, pike: 0, rumpf: 0, knie: Infinity } };
     } else {
-      if (v.signal > this.cur.peak.signal) this.cur.peak = v;
+      var c0 = this.cur, ex = v.extra || {};
+      if (v.signal > c0.peak.signal) { c0.peak = v; c0.peakTime = time; }
+      if (ex.linie != null && !isNaN(ex.linie)) { c0.agg.sag = Math.max(c0.agg.sag, ex.linie); c0.agg.pike = Math.min(c0.agg.pike, ex.linie); }
+      if (ex.rumpf != null && !isNaN(ex.rumpf)) c0.agg.rumpf = Math.max(c0.agg.rumpf, ex.rumpf);
+      if (ex.knie != null && !isNaN(ex.knie)) c0.agg.knie = Math.min(c0.agg.knie, ex.knie);
       this.cur.maxL = Math.max(this.cur.maxL || 0, v.l);
       this.cur.maxR = Math.max(this.cur.maxR || 0, v.r);
       if (v.signal <= t.lo) {
-        var c = this.cur; this.cur = null;
-        var rep = { nr: this.reps.length + 1, l: round1(c.maxL), r: round1(c.maxR), dauer: round1((time - c.start) / 1000), extra: c.peak.extra };
+        var c = this.cur; this.cur = null; this.restMin = v.signal;
+        var a = c.agg;
+        var rep = { nr: this.reps.length + 1, l: round1(c.maxL), r: round1(c.maxR), dauer: round1((time - c.start) / 1000), extra: c.peak.extra,
+          agg: { sag: round1(a.sag), pike: round1(a.pike), rumpf: round1(a.rumpf), knie: a.knie === Infinity ? null : Math.round(a.knie * 100) / 100, down: round1((c.peakTime - c.start) / 1000), up: round1((time - c.peakTime) / 1000), rest: round1(c.rest) } };
         this.reps.push(rep);
         return rep;
       }
@@ -248,6 +256,71 @@
     return test === "boxen" || test === "holzpuppe" ? summarizeBox(counter, dauerMs) : summarize(test, counter.reps);
   }
 
+
+  // ---- Coaching: turns the measured faults into concrete corrections. Only things the camera sees from the given view. ----
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
+  function thirds(reps, f) { var n = Math.max(1, Math.floor(reps.length / 3)); return { first: mean(reps.slice(0, n).map(f)), last: mean(reps.slice(-n).map(f)) }; }
+  function coach(test, reps) {
+    var items = [], ok = function (t) { items.push({ typ: "ok", text: t }); }, fix = function (t, tipp) { items.push({ typ: "fix", text: t, tipp: tipp }); };
+    var grenzen = [];
+    if (!reps || reps.length < 2) return { items: [], grenzen: [], quellen: true, zuWenig: true };
+    var n = reps.length, late = n >= 6;
+    if (test === "liegestuetz") {
+      grenzen.push("Von der Seite nicht sichtbar: Ellbogenstellung zum Körper (zu weit ausgestellt), Kopfhaltung, Handposition. Filme dafür einmal von vorn oder schräg von vorn.");
+      var depth = mean(reps.map(function (r) { return r.l; }));
+      if (depth < 70) fix("Zu wenig Tiefe: Ellbogen nur bis etwa " + Math.round(180 - depth) + "° gebeugt.", "Senke die Brust bis etwa eine Faust breit über den Boden ab, Ellbogen etwa 90°. Schaffst du das nicht für alle Wiederholungen: erhöhte Hände (Tisch oder Bank) oder auf den Knien, dafür volle Tiefe. Ganze Wiederholungen in sauberer Form bringen mehr als viele halbe.");
+      else ok("Tiefe passt (Ellbogen etwa " + Math.round(180 - depth) + "° gebeugt).");
+      var sag = mean(reps.map(function (r) { return r.agg ? r.agg.sag : 0; })), pike = mean(reps.map(function (r) { return r.agg ? r.agg.pike : 0; }));
+      if (sag > 12) fix("Die Hüfte hängt durch (bis etwa " + Math.round(sag) + "°).", "Bauch und Gesäß fest anspannen, als wolltest du ein Brett sein, Rippen Richtung Becken ziehen. Hält das nicht bis zum Ende: Satz früher beenden oder auf erhöhte Hände wechseln. Ergänzend Unterarmstütz (Plank), 3 × 20 bis 30 s.");
+      else if (pike < -12) fix("Die Hüfte ist zu hoch (etwa " + Math.round(-pike) + "°).", "Körper von Kopf bis Ferse in einer Linie, Blick etwa eine Handbreit vor die Hände, Schultern über den Händen. Gesäß leicht anspannen und das Becken nicht in die Luft schieben.");
+      else ok("Körperlinie bleibt gerade.");
+      var down = mean(reps.map(function (r) { return r.agg ? r.agg.down : 1; }));
+      if (down < 0.7) fix("Du lässt dich sehr schnell fallen (etwa " + down.toFixed(1) + " s nach unten).", "Kontrolliert absenken, etwa 2 Sekunden nach unten, unten kurz halten, dann hochdrücken. Das schont die Schultern und trainiert Brust und Trizeps stärker.");
+      var rest = mean(reps.map(function (r) { return r.agg ? r.agg.rest : 0; }));
+      if (rest > 12) fix("Oben nicht ganz durchgestreckt (Ellbogen noch etwa " + Math.round(rest) + "° gebeugt).", "Oben die Arme voll strecken und die Schulterblätter kurz nach vorn schieben, dann erst die nächste Wiederholung.");
+      if (late) {
+        var d = thirds(reps, function (r) { return r.l; }), g = thirds(reps, function (r) { return r.agg ? r.agg.sag : 0; });
+        if (d.first - d.last > 15) fix("Die Tiefe lässt zum Ende nach (von " + Math.round(d.first) + "° auf " + Math.round(d.last) + "°).", "Hör auf, sobald die Tiefe spürbar schwindet, oder mach danach ein paar Wiederholungen in leichterer Variante (Knie). Qualität vor Zahl.");
+        if (g.last - g.first > 8) fix("Gegen Ende hängt die Hüfte stärker durch.", "Das ist das Zeichen für Ermüdung der Körpermitte. Satz dort beenden, Pause, neuer Satz mit sauberer Form.");
+      }
+    } else if (test === "kniebeuge") {
+      var kn = reps.map(function (r) { return r.agg ? r.agg.knie : null; }).filter(function (x) { return x != null; });
+      var front = kn.length > 0;
+      grenzen.push(front ? "Von vorn nicht sicher beurteilbar: Vorlage des Oberkörpers, Rückenrundung, Fersen. Filme dafür einmal von der Seite." : "Von der Seite nicht sichtbar: Knie nach innen, Seitenunterschied. Filme dafür einmal von vorn.");
+      var dep = mean(reps.map(function (r) { return (r.l + r.r) / 2; }));
+      if (dep < 80) fix("Zu flach: Knie nur bis etwa " + Math.round(dep) + "° gebeugt.", "Geh tiefer, bis die Hüftfalte etwa auf Kniehöhe oder darunter kommt (Knie grob 100° oder mehr). Dafür Knie nach außen drücken, Brust hoch, Fersen am Boden. Hilft es nicht: Fersen leicht erhöhen, Goblet-Kniebeuge mit leichtem Gewicht, Sprunggelenk und Hüfte dehnen.");
+      else if (dep < 100) ok("Fast parallel (Knie etwa " + Math.round(dep) + "° gebeugt). Noch etwas tiefer wäre ideal.");
+      else ok("Tiefe gut (Knie etwa " + Math.round(dep) + "° gebeugt).");
+      if (front) {
+        var kr = mean(kn);
+        if (kr < 0.85) fix("Die Knie fallen nach innen (Knieabstand nur " + Math.round(kr * 100) + " % des Fußabstands).", "Knie aktiv nach außen über die Füße drücken, Füße etwa 15 bis 30° nach außen drehen, Druck auf den ganzen Fuß. Zum Lernen ein Miniband knapp über den Knien. Gesäß- und Hüftaußendreher kräftigen (Clamshell, Glute Bridge).");
+        else ok("Die Knie bleiben über den Füßen.");
+        var sy = symmetry(mean(reps.map(function (r) { return r.l; })), mean(reps.map(function (r) { return r.r; })));
+        if (sy < 90) fix("Seitenunterschied in der Beugung (Symmetrie " + sy + " %).", "Gewicht gleichmäßig auf beide Füße, vor dem Spiegel üben. Einseitige Übungen (Ausfallschritt, Split Squat) gleichen Unterschiede aus.");
+        var lean = mean(reps.map(function (r) { return r.agg ? r.agg.rumpf : 0; }));
+        if (lean > 10) fix("Der Oberkörper neigt sich zur Seite (etwa " + Math.round(lean) + "°).", "Oft ein Zeichen, dass eine Seite mehr Last übernimmt. Bewusst mittig absenken, Blick geradeaus, Gewicht in der Fußmitte.");
+      } else {
+        var vl = mean(reps.map(function (r) { return r.agg ? r.agg.rumpf : 0; }));
+        if (vl > 50) fix("Starke Vorlage des Oberkörpers (bis etwa " + Math.round(vl) + "° zur Senkrechten).", "Brust hoch, Blick etwas nach vorn unten, Knie weiter nach vorn erlauben. Oft fehlt Beweglichkeit im Sprunggelenk oder der Rumpf ist zu schwach: Goblet-Kniebeuge, Fersen leicht erhöht. Ein Teil der Vorlage ist normal und hängt von Körperbau ab.");
+        else ok("Oberkörper bleibt aufrecht genug (bis etwa " + Math.round(vl) + "° Vorlage).");
+      }
+      var dw = mean(reps.map(function (r) { return r.agg ? r.agg.down : 1; }));
+      if (dw < 0.8) fix("Du fällst schnell nach unten (etwa " + dw.toFixed(1) + " s).", "Etwa 2 Sekunden kontrolliert absenken, unten nicht abfedern, dann kraftvoll hoch. Das stabilisiert Knie und Rücken.");
+      if (late) {
+        var dd = thirds(reps, function (r) { return (r.l + r.r) / 2; });
+        if (dd.first - dd.last > 12) fix("Die Tiefe lässt zum Ende nach.", "Satz beenden, wenn die Tiefe schwindet, Pause, neu ansetzen.");
+      }
+    } else if (test === "situp") {
+      grenzen.push("Nicht sichtbar: Nackenhaltung und Zug an den Händen, Lendenwirbelsäule.");
+      var up = mean(reps.map(function (r) { return r.l; }));
+      if (up < 60) fix("Nicht ganz aufgerichtet (nur bis etwa " + Math.round(up) + "°).", "Rolle den Oberkörper bis etwa senkrecht hoch, Bauch anspannen. Füße fixieren (Sofa, Partner) hilft, Arme vor der Brust statt am Kopf ziehen.");
+      else ok("Gut aufgerichtet.");
+      var sw = mean(reps.map(function (r) { return r.dauer; }));
+      if (sw < 1.2) fix("Sehr schnelle Wiederholungen (Ø " + sw.toFixed(1) + " s): wahrscheinlich mit Schwung.", "Langsam hoch und langsam ab, etwa 1 bis 2 Sekunden je Richtung, dann arbeitet der Bauch statt des Schwungs.");
+    }
+    return { items: items, grenzen: grenzen, quellen: true };
+  }
+
   // Symmetry in percent: 100 = both sides equal.
   function symmetry(l, r) {
     var m = Math.max(l, r);
@@ -272,6 +345,7 @@
     var best = (out.links + out.rechts) / 2;
     if (best < t.goal * 0.8) out.hinweise.push("Bewegungsausmaß unter dem Richtwert von " + t.goal + "°.");
     else out.hinweise.push("Bewegungsausmaß im Richtwert (ab " + t.goal + "°).");
+    out.coach = coach(test, reps);
     if (test === "liegestuetz" || test === "situp") {
       var ln = reps.map(function (x) { return x.extra && x.extra.linie; }).filter(function (x) { return x != null && !isNaN(x); });
       if (ln.length) out.linie = round1(ln.reduce(function (s, x) { return s + x; }, 0) / ln.length);

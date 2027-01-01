@@ -139,3 +139,27 @@ test("Vergleich: spiegelverkehrt wird erkannt", () => {
   assert.ok(r.mirrored);
   assert.ok(r.score >= 85);
 });
+
+test("Coach: Liegestuetz mit haengender Huefte und wenig Tiefe", () => {
+  const c = B.makeCounter("liegestuetz"); let t = 0;
+  for (let i = 0; i < 4; i++) for (const a of [0, 20, 40, 55, 40, 20, 0]) c.push(B.frameValues("liegestuetz", side(a, 0.15)), (t += 200));
+  const s = B.summarizeAny("liegestuetz", c, t);
+  const fixes = s.coach.items.filter(i => i.typ === "fix");
+  assert.ok(fixes.some(f => f.text.includes("Zu wenig Tiefe") && f.tipp));
+  assert.ok(fixes.some(f => f.text.includes("Hüfte hängt durch")));
+});
+
+test("Coach: Kniebeuge mit Knie nach innen", () => {
+  const c = B.makeCounter("kniebeuge"); let t = 0;
+  for (let i = 0; i < 3; i++) for (const a of [0, 30, 70, 100, 70, 30, 0]) {
+    const lm = pose(a); lm[B.LM.LK].x += 0.0008 * a; lm[B.LM.RK].x -= 0.0008 * a;
+    c.push(B.frameValues("kniebeuge", lm), (t += 300));
+  }
+  const s = B.summarizeAny("kniebeuge", c, t);
+  assert.ok(s.coach.items.some(f => f.typ === "fix" && f.text.includes("Knie fallen nach innen")));
+  assert.ok(s.coach.grenzen.length >= 1);
+});
+
+test("Coach: zu wenige Wiederholungen ergeben nichts", () => {
+  assert.ok(B.summarize("liegestuetz", [{nr:1,l:90,r:90,dauer:2,extra:{linie:0}}]).coach.zuWenig);
+});
